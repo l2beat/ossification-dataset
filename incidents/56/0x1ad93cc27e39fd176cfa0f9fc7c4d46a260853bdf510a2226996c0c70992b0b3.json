@@ -1,0 +1,46 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "NewFi",
+  "name": "NewFi StakedV3 Invest rebalance at manipulated pool price",
+  "summary": "StakedV3.Invest is public and, when the vault's PancakeSwap V3 farm position is out of range at the current pool price, withdraws it, swaps almost the whole balance with a minimum output quoted from the same pool's current state, and re-mints around the current tick. In the anchor, contract 0x59145855 flash-borrowed about 20M USDT, swapped it to BUSD in the BUSD/USDT 0.01% pool, called Invest(1, 1 USDT, ...) so the vault sold 171,603 USDT of its pool-1 position for 147 BUSD, and swapped back. Thirteen blocks later, contract 0x18703a4f did the mirror image with 12M BUSD against pool 2, selling about 36,100 BUSD for 1,627 USDT.",
+  "targets": [
+    {
+      "address": "0xb8dc09eec82cab2e86c7edc8dd5882dd92d22411",
+      "reset": {
+        "kind": "config",
+        "tx": "0x215b8706f99aefdd8f81bfa7ac3fc75aa91b3b3f2b1409c567d5b9a7634b8776",
+        "address": "0xb8dc09eec82cab2e86c7edc8dd5882dd92d22411",
+        "slot": "0xd421a5181c571bba3f01190c922c3b2a896fc1d84e86c9f17ac10e67ebef8b5e"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:56:0x557628123d137ea49564e4dccff5f5d1e508607e96dd20fe99a670519b679cb5"
+  ],
+  "loss": {
+    "usd": 208034.34,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "88056.393180194687245568",
+        "usd": 88018.79
+      },
+      {
+        "token": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+        "symbol": "BUSD",
+        "amount": "119917.873648692227157373",
+        "usd": 120015.55
+      }
+    ]
+  },
+  "refs": [
+    "https://twitter.com/Phalcon_xyz/status/1680961588323557376",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2023-07/NewFi_exp.sol"
+  ],
+  "notes": [
+    "The anchor is the pool-1 exploit 0x1ad93cc2 by 0x248b0c44, 13 blocks before the DeFiHackLabs transaction 0x557628 by 0x3a10408f, which is the campaign's second leg. campaign.mjs traced every Invest call from pool 1's listing on: all others before and after (through 90 days) were sent directly by EOAs or were the owner's NFT receipts, so none moved the pool price within its transaction.",
+    "The reset is the owner's poolCreat for pool id 1 (USDT/BUSD in pool 0x4f3126d5, farm and isFarm set), the market listing the anchor rebalanced, 56 blocks after deployment. Pool 2's listing eight minutes later (0x4bb84419) was needed only by the second leg. Later poolControl calls only toggled outStatus and rewrote weights that the exploited branch overrides; resets.mjs shows only Invest accounting after the reset.",
+    "Loss is the vault's depletion per leg: its USDT and BUSD balances plus the token amounts of the exercised position at the pool price before and after each transaction (NonfungiblePositionManager positions and slot0), with the attacker's 1-token deposit added as input. Leg 1: 73,801.55 USDT and 97,679.76 BUSD; leg 2: 14,254.85 USDT and 22,238.11 BUSD; priced at DefiLlama's quotes for each transaction. Counting the V3 pool and the vault together, as loss.mjs does, gives $201,683, lower because it nets the fees the attacker's swaps paid to the pool's other LPs against the vault's loss; harvested CAKE is not subtracted."
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "CoreVault / InsurancePool (BNIX farming)",
+  "name": "CoreVault prices principal redemptions with a WBNB average that admits the current block's spot sample",
+  "summary": "CoreVault 0x302f5084 pays a redeemed first-position principal in BNB, converting its USD value at the wbnbPerUsd of OracleLib.getAccountingPrices(). That function pushes the current PancakeSwap USDT/WBNB spot ratio into a three-sample window whenever three minutes have passed since the last sample and returns the plain mean, with no median, TWAP or deviation check, so a spot price skewed inside the transaction is a full third of the price. Treasury.payoutBnb covers any shortfall from the InsurancePool 0xf40e0d52. The attacker opened an 8 BNB position on 2026-11-02 and, after the lockup, flash-borrowed 207,358 WBNB from Moolah, sold 195,000 WBNB into the USDT/WBNB pair (700 to about 7.16 USD per BNB), topped the InsurancePool up with 1.13 BNB and redeemed: the 5,480.47 USD principal paid 260.22 BNB instead of about 7.8, emptying the InsurancePool. It unwound the swap and kept 160.26 BNB.",
+  "targets": [
+    {
+      "address": "0x302f5084ba0e4a2d4de5e6bc5dd5247028f5d674",
+      "code": "0x11d9df62e9c2919cbe583387473c36d0b894fe21",
+      "reset": {
+        "kind": "config",
+        "tx": "0xca238234ff94858c82e81440395af888741f0e7e3cf92a528d1b8959d6c313de",
+        "address": "0xfc1b8abb7414b68daf2b64604f0ac3b8ef159ef5",
+        "call": "0x34da3788"
+      }
+    },
+    {
+      "address": "0x302f5084ba0e4a2d4de5e6bc5dd5247028f5d674",
+      "code": "0xb5ecba5212b0298de25537b817de9da870ab77de",
+      "reset": {
+        "kind": "config",
+        "tx": "0xca238234ff94858c82e81440395af888741f0e7e3cf92a528d1b8959d6c313de",
+        "address": "0xfc1b8abb7414b68daf2b64604f0ac3b8ef159ef5",
+        "call": "0x34da3788"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 175451.04,
+    "assets": [
+      {
+        "symbol": "BNB",
+        "amount": "251.092783959966824034",
+        "usd": 175451.04
+      }
+    ]
+  },
+  "refs": [
+    "https://x.com/TenArmorAlert/status/2117794176079376390",
+    "eip155:56:0x6c81cd42315a3a67cf9359d8f90626d83da371463c283b0ff0adfd94d411c452"
+  ],
+  "notes": [
+    "Targets: CoreVault's immutable logic facet 0x11d9df62, whose redeemPrincipal converts at the accounting price, and the linked OracleLib library 0xb5ecba52, whose window mean admits the live spot sample; both run in CoreVault's context and were created with it (blocks 124334035 and 124334096) with no setter for either. Reset: Treasury.setFarmVault(CoreVault) (0xca238234, block 124335632), after which farmVault() names CoreVault; payoutBnb reverts for any other caller, so it was the last change that first made the BNB redemption usable (rule 8). The price feed (setWbnbUsdtPair, block 124334188) and InsurancePool.setTreasury (124334125) came earlier; the later setAStaking, setOskFistPair, setFistStakingPool and setFeewallet1 writes only feed the OSK yield leg or the fee wallet. No setWbnbPerUsd override was ever written, and the owner Safe's only calls to CoreVault and Treasury were renounceOwnership.",
+    "No earlier exercise: CoreVault's 48 redemptions before the anchor all imply 693 to 751 USD per BNB, and the InsurancePool's 48 earlier ReserveWithdrawn events are at most 8.93 BNB each (48.66 BNB in all). Its 18 later withdrawals are at most 0.1 BNB each, so the anchor is the only leg.",
+    "Loss is the InsurancePool's BNB depletion: 259.16 BNB before and 0.07 after, which nets the attacker's in-transaction 1.13 BNB top-up, less the attacker's whole 8 BNB position deposit (eip155 ref) as an asset it put in and took back (rule 11), at DefiLlama's WBNB price of 698.75 USD. Reports cite 112.3k USD, the attacker's profit after it lost 98.84 WBNB to the pair on its own swap round trip. The 3,414.53 OSK of pending yield the redemption paid the attacker's helper is not counted: it is the position's accrued yield, not a product of the mispricing, and the attacker sold it for 0.06 BNB."
+  ]
+}

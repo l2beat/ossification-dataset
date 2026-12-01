@@ -1,0 +1,56 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Token 8633",
+  "name": "Token 8633 public autoSwapAndAddToMarketing sandwiched",
+  "summary": "The Token 8633 (\"9419\", 0x86335cb6) repurchase helper 0x11cd2168 exposed autoSwapAndAddToMarketing() to any caller; the token calls it once per taxed transfer, and each call sells 0.1% of the helper's Token6827 balance along Token6827 -> USDT -> 8633 with zero minimum output, sending the 8633 to the marketing helper 0x128112af. In the anchor, contract 0x62a0c174 (EOA 0x6b711209) flash-borrowed 2.3M USDT, bought 8633 to pump its USDT pair, called the helper 360 times so it bought 8633 at the inflated price, and sold its 8633 back, keeping 66,067 USDT. Three more transactions repeated this within 1,359 blocks, and two more on 2023-11-16 after the helper's Token6827 balance had been refilled, the first of them with 900 calls under a 1.1M USDT flash loan.",
+  "targets": [
+    {
+      "address": "0x11cd2168fc420ae1375626655ab8f355f0075bd6",
+      "reset": {
+        "kind": "config",
+        "tx": "0xef277032f8b3873b2084b6fcaa41781410b853e7686aa162dbf562d8fd0e653a",
+        "address": "0x5b4d39f3d6ab3ee426bc5b15ff65b1eed8bb68c2",
+        "slot": "0x8"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:56:0x28011168f7f1693a5018c361aa77db3d0390615afd46805dd45d297739a4c2e6",
+    "eip155:56:0x3571b5482897f048ff687ad986f28c72ea52f13e745438375b8db7795601cfb0",
+    "eip155:56:0xa1c4156d2b540dea99acf123286278926551034b14251e5371c747389255c95d",
+    "eip155:56:0xf6ec3c22b718c3da17746416992bac7b65a4ef42ccf5b43cf0716c82bffc2844",
+    "eip155:56:0xb51b79d038a51d8257817aadc60c09de5a9bb20986ce44bdd104ee1be5d443d5"
+  ],
+  "loss": {
+    "usd": 125962.62,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "125982.032474422347126288",
+        "usd": 125962.62
+      },
+      {
+        "token": "0xea8db921475764f7fb8e2548d77f5a6425605b45",
+        "symbol": "6827",
+        "amount": "696146073.53012513692375561",
+        "usd": 0
+      },
+      {
+        "token": "0x86335cb69e4e28fad231dae3e206ce90849a5477",
+        "symbol": "9419",
+        "amount": "1569478231585.553268919967181061",
+        "usd": 0
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-11/Token8633_9419_exp.sol"
+  ],
+  "notes": [
+    "The helper is unverified; the trace shows each autoSwapAndAddToMarketing call swapping the helper's Token6827 via swapExactTokensForTokensSupportingFeeOnTransferTokens with amountOutMin 0 along 6827 -> USDT -> 8633 to 0x128112af. The reset is the first liquidity of the 8633/USDT pair 0x5b4d39f3 (addLiquidity by 0xbf101381, block 27535783, writing the pair's reserves in slot 8 from zero), the last hop of that swap and the pair the attacker pumps: before it the helper's swap could not run, so it first made the path usable (rule 8). It follows the deployer setting the token the helper sells (slot 6, 0x13ca8411, 5.4 hours earlier, which would give 7,461,236 s), setMarketingPoolAddress, which only chose the recipient, and the Token6827/USDT pair's first liquidity at block 27535501; the helper's first swap is at block 27537240 and its owner renounced at block 27623036. resets.mjs shows only reserves and balances changing afterwards.",
+    "The sibling helper 0x128112af3af5478008c84d77c63561885fbbc438 (autoAddLp, also public with zero minimums) is not a target: the attackers called it before the pump (funding it with 18,327 USDT in the anchor and 12,963 USDT on 2023-11-16), so it added liquidity at the unmanipulated price and kept the LP tokens. 0x5a522c94 is the deployer's 9419 exchange contract, used only to route the attackers' own 8633 purchases.",
+    "Loss nets the deployer's helpers 0x11cd2168 and 0x128112af and the Token6827/USDT and 8633/USDT pairs together per transaction (loss.mjs) over all six transactions: in the anchor the Token6827 the helper sold drained 88,424 USDT from its pair, of which 21,860 USDT stayed in the 8633/USDT pair, and the USDT the attacker donated to 0x128112af for autoAddLp stayed in the set. The Token6827 and 8633 that left the set have no market price and are valued at zero (rule 12). The attackers' USDT gains plus flash fees total 122,861 USDT.",
+    "Earlier exploits: the anchor 0x7b188476 (2023-07-16) predates the DeFiHackLabs transaction 0xf6ec3c22 by four months. campaign.mjs traced all 5,138 helper calls with its swap event from the reset to block 33600000: all 739 before the anchor and every later one came from the 8633 token's own transfer hook, except the anchor and five transactions by attack contracts calling the helper directly, which form the campaign (0x28011168 by 0xd070490b and 0x3571b548 by the anchor's EOA within 27 blocks, 0xa1c4156d by 0x10703f71 at block 30012180, and on 2023-11-16 0xf6ec3c22 by 0xe9fac789 and 0xb51b79d0 by 0x7cb74265). The helper calls inside the 3913 v1 attacks of 2023-10-15 also came from the token's hook and belong to that incident (eip155:56:0x327d17e2)."
+  ]
+}

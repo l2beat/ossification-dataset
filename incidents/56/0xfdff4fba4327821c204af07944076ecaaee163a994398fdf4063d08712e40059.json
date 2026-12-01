@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "TENDRIL",
+  "name": "TENDRIL taxed sell triggers unbounded controller burn of the pair reserve",
+  "summary": "Every taxed sell of TENDRIL 0xb1afdfd8 into its USDT pair 0x5de08247 sends the 30% tax to the token's pool controller and calls the controller's sellToken(), which sells the tax into the pair, has the token controlburn() TENDRIL straight out of the pair reserve and syncs, with no bound against the reserve or a reference price. The attacker flash-borrowed 30.64m USDT from the PancakeSwap Infinity Vault, bought 4.10m USDT of TENDRIL from the pair to skew it, then sold 39.05bn TENDRIL: the controller burned the pair's whole TENDRIL reserve but 6,678 wei, and the untaxed remainder of the sell took 4.42m USDT, leaving the pair 2 wei.",
+  "targets": [
+    {
+      "address": "0xd00be871eb7a5cb8a69aea41e4c95affc92e54fe",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xbba96ce2f3e12e684353cc60bd14ddf1bd0995199604d074f0252ace766c46d7"
+      }
+    },
+    {
+      "address": "0xb1afdfd850da168f2cc9f742e11cdda5273973d2",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x9cebacccdbc0f345dbda619a3f41a0d65cbe6c87a4bc36514c3a543d13c5b33f"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 555256.43,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "555670.538752928908475139",
+        "usd": 555256.43
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/3fc50d028dd340f4664348cfb238b59dd97e9217/src/test/2026-11/TENDRIL_exp.sol",
+    "https://x.com/CertiKAlert/status/2118242639212658985"
+  ],
+  "notes": [
+    "Targets: the token, which hands any seller the sellToken() trigger and the controller an unbounded controlburn(), and the unverified controller 0xd00be871, whose sellToken burns the reserve (read from the anchor's trace and logs). Reset: the owner's setContract (0xbba96ce2, block 103382905) pointed the token's _poolControl (slot 11) from 0xa1e94ccc to this controller, 7,364 blocks after the controller's deployment; no later setContract preceded the owner's renounceOwnership at block 104727711. The registry the controller reads its recipients from last changed at block 103381777, before it, and the operator's setApplyLock toggles and scheduled burn() calls write slots sellToken does not read.",
+    "No earlier exercise: Etherscan USDT transfers of the pair from its creation (block 98564857) to the anchor show no transaction with a net pair outflow above 2,581.39 USDT, and the pair's USDT balance sampled at 601 evenly spaced blocks over that range never falls more than 2.5% between samples. The pair holds 2 wei afterwards.",
+    "Loss is the pair's USDT reserve, 555,670.54 USDT at block 131653426, drained to 2 wei, at DefiLlama's USDT price of 0.99925; the attacker's 4.10m USDT skew buy into the pair is netted within the transaction. The 232,164.82 USDT the controller paid to registry-listed recipients is still pair depletion and is not deducted. The pair's LP tokens are held by the zero address."
+  ]
+}

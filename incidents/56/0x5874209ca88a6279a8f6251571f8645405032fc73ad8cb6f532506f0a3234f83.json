@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "SVT",
+  "name": "SVTv2 taxed transfers to the pair burn the pair's SVT and sync",
+  "summary": "SVTv2 0x8346de32 treats any transfer to its SVT/WBNB pair 0x696827a9 from an address other than the router as a sell. While fewer than 90,000 SVT have been burned, the sell tax path burns up to 3% of the pair's SVT balance straight out of the pair and calls sync() before the transferred tokens are credited, so the credit sits above the new reserve and skim() returns it. The attacker flash-borrowed 112.50 WBNB from Moolah, bought 39,100 SVT with the router as recipient (which the token does not treat as a buy, skipping the quota and tax) and swept it with a dust removeLiquidity, then ran 185 transfer-to-pair and skim rounds that cut the pair's SVT reserve from 75,085 to about 125 while its WBNB stayed. It sold the SVT into the starved pair for 102.44 of its 103.17 WBNB.",
+  "targets": [
+    {
+      "address": "0x8346de321d8a9984d047dbef7110a133f631a074",
+      "reset": {
+        "kind": "config",
+        "tx": "0x136cb20a35f10a8dc4afc9c28bda928d026be778eba71d4901c8f0be0ee3dea5",
+        "address": "0x8346de321d8a9984d047dbef7110a133f631a074",
+        "call": "0x4ada218b"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 56553.62,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "102.437764914244662036",
+        "usd": 56553.62
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/3fc50d028dd340f4664348cfb238b59dd97e9217/src/test/2026-11/SVT_exp.sol"
+  ],
+  "notes": [
+    "Reset: launch() (0x136cb20a, block 116884562), which set tradingEnabled() from false to true. Before it every pair transfer by a non-exempt address reverts, so the taxed sell path and its reserve burn first became usable then (rule 8); launch() runs only once. The burn cap (300 bp), minimum pool reserve (100 SVT) and quota token are constructor defaults never changed, and the owner's other calls were two setFeeExempt calls, transferOwnership and a final transfer of ownership to 0x\u2026dEaD.",
+    "No earlier exercise: totalSellBurned only grows and was 1.88 SVT before the anchor, the token's only earlier PoolBurn event is that 1.88 SVT ordinary sell at block 119471583, and the pair's WBNB balance sampled at 601 evenly spaced blocks from deployment to the anchor never falls. Afterwards the pair holds 0.73 WBNB, so no later drain could reach the loss floor.",
+    "Loss is the pair's WBNB depletion: 103.17 WBNB before and 0.73 after, which nets the attacker's flash-funded buy and LP seed (112.38 WBNB in, 214.81 out). Burned SVT is not valued. Distinct from the 2023 SVT pool incident (0xf2a0c957), a different contract and defect."
+  ]
+}

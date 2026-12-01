@@ -1,0 +1,52 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "MORE Markets",
+  "name": "MORE Markets flash-loan borrow validated against a stale e-mode category",
+  "summary": "MORE Markets' Pool, an Aave v3.0 fork, copies the caller's e-mode category into the flash-loan parameters before the receiver callback. After the callback, it validates a flash loan taken as debt (interestRateMode 2) against that copy. Inside the callback a receiver can call setUserEMode(0), which passes its health check because no debt exists yet. The WFLOW debt is then admitted at e-mode category 1's 97% LTV, although the account has left e-mode. At ankrFLOW's 81% non-e-mode liquidation threshold the position is liquidatable at once, and a self-liquidation with ankrFLOW's 6% bonus seizes all collateral and leaves the WFLOW debt unbacked. Each of the attacker's 11 transactions ran 14 such rounds through fresh clones, flash-borrowing the ankrFLOW collateral, and drained the WFLOW reserve from 18.63m to 0.27m WFLOW.",
+  "targets": [
+    {
+      "address": "0xbc92aac2dbbf42215248b5688eb3d3d2b32f2c8d",
+      "code": "0x91eb147463a84112a57dad27a180cdfdd628806b",
+      "reset": {
+        "kind": "config",
+        "tx": "0x748852352d6ad261acd96059e8e656f26a8599c7186318c15f04b789d4469503",
+        "address": "0xbc92aac2dbbf42215248b5688eb3d3d2b32f2c8d",
+        "slot": "0x058d0a947823069d5902e52023ea2e71571a9b3d9e7a496bb678874f39a05425"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:747:0xb18d3cf90d8b39a1ff6736b4692a4efd0064dbb23f5e7800e245272aff50ce8c",
+    "eip155:747:0xcb47d6bc68226be0b1f609095c97e3abc0fe0eace4ebc924d7898a3a7da9d046",
+    "eip155:747:0x6743b6fade27a407a251781910e526d927863165ce1e6a59c8b27d01376c4aae",
+    "eip155:747:0xdd6dce5796d9f17bdd81363c7cbcd156be6d624fe080df387e095ae3e26231b6",
+    "eip155:747:0x9979cedf3a5c55f888a3fb142c82adc55d0d8b3b0670c603ab905132193f52cc",
+    "eip155:747:0xaf1336e3199aa3c369a59b0b56cb2a5abf4ae9170df838ad77d38c83852e8b2b",
+    "eip155:747:0xf2fbc2d3900b770c7a0fb862571eff24626cd214d29466a868eaa57aef695cbc",
+    "eip155:747:0x604867f877952e617d77b57b4b24c8a99dfd01b2d5046ff4a97952e74e7ef138",
+    "eip155:747:0x41c8cb0dc975ecc6796d9dc2e459ec13144d8ce260a87f26ff10b9c369c3a716",
+    "eip155:747:0x59f730f44bbff02b3927c294279e00767dcd24aa7716969253a21244dd5667ad"
+  ],
+  "loss": {
+    "usd": 310229.16,
+    "assets": [
+      {
+        "token": "0xd3bf53dac106a0290b0483ecbc89d40fcc961f3e",
+        "symbol": "WFLOW",
+        "amount": "18356170.908824840827489033",
+        "usd": 310229.16
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/3fc50d028dd340f4664348cfb238b59dd97e9217/src/test/2026-11/MOREDeFi_exp.sol",
+    "eip155:747:0xcbc3166fe5a0a2f3280fe111f59b0544f58999f7de8483ba189b037d03bf6341"
+  ],
+  "notes": [
+    "Reset: the Pool proxy has run implementation 0x91eb1474 since its creation (0x730542c2, block 14043978). The exploit also needs ankrFLOW and WFLOW in an e-mode category whose LTV exceeds ankrFLOW's non-e-mode liquidation threshold, with a liquidation bonus above about 3.1%. Category 1 (LTV 97%, threshold 97.5%, bonus 1%) was added at block 14044591 and never changed. WFLOW joined it at block 14044606, and ankrFLOW joined last, in 0x74885235 (block 14044625, 2025-01-13), which wrote e-mode bits 168-175 of _reserves[ankrFLOW].configuration (rule 8, a market listing). ankrFLOW's later threshold and bonus values (79-87.5%, 6-7.5%) all kept the condition, so those changes only sized the loss.",
+    "On 2026-01-02 (0x02424ae4, block 51742254) the admin paused the reserves and set every reserve's liquidation protocol fee to 100%, which would have left a self-liquidation no bonus. On 2026-01-16 it unpaused, restored ankrFLOW's 78.5%/81% (0x1c51ab21, block 53064180) and restored the 10% fee (0xfa683d88, block 53080564). These are treated as pause state, because they restored exactly the configuration the market had run under since January 2025. Aging from the fee restoration would give 26,263,773 seconds instead of 58,087,546. Later reserve pauses, such as the one that ended at block 82296353, and the interest-rate strategy swaps are pause state or loss size.",
+    "Earliest exploit and campaign: the Pool emitted 4,679 FlashLoan events from its creation to block 86906804, and only 154 of them use a debt mode (interestRateMode 2). All 154 are in the anchor and the 10 campaign transactions, which the attacker EOA 0xe1ea6f23 sent through orchestrator 0x9a8cc604 in blocks 85326751-85327267. Each runs 14 clones that call setUserEMode(1), take an ankrFLOW flash loan and supply it, take a nested debt-mode WFLOW flash loan with setUserEMode(0) inside, then liquidate themselves. No debt-mode flash loan came before the anchor.",
+    "Loss: the WFLOW reserve's aToken 0x02bf4bd0 lost 18,356,170.91 WFLOW net across the 11 transactions (loss.mjs); its balance fell from 18,629,352.93 to 273,182.02 WFLOW. The clones' ankrFLOW collateral was all seized, so the WFLOW debt they left is unbacked. ankrFLOW that the attacker staked from drained FLOW and spent on flash-loan premiums and liquidation fees is recycled loot and is not subtracted. DefiLlama has no WFLOW price at the anchor, so WFLOW is valued at its 1:1 FLOW price, $0.0169005, 19 seconds before the anchor. The admin paused the reserves at block 85328857 (0xcbc3166f)."
+  ]
+}
