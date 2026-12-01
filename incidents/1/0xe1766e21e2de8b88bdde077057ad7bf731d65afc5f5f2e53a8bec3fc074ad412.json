@@ -1,0 +1,46 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "LAURA (PumpToken clone)",
+  "name": "PumpToken public removeLiquidityWhenKIncreases burns pair tokens and syncs",
+  "summary": "LAURA is a clone of the PumpToken template, whose public removeLiquidityWhenKIncreases() deducts tokenReserve*(currentK-INITIAL_K)/currentK from the pair's LAURA balance and syncs whenever the pair's K exceeds 105% of its initial value. After the bonding curve ended only outside callers triggered it, so excess K accumulated. The first attacker flash-borrowed 1,700 WETH, bought LAURA, called the function to strip the pair's LAURA and sold back for 1.45 WETH more than it paid. Three actors repeated it, later adding liquidity first to multiply K, across LAURA and the sibling clones LUKE and dEGG until the three pairs held dust.",
+  "targets": [
+    {
+      "address": "0x05641e33fd15baf819729df55500b07b82eb8e89",
+      "code": "0x539d54074e052ae82de4936ae6bb213ab773559e",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x118d6b786d44b6fa3dfac6396a3127eb6abc050fc5c1a1230cf700a08ac7c8f5"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 65101.15,
+    "assets": [
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "19.53661888880501367",
+        "usd": 65101.15
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:1:0x37d816ebbb40784403596f766623f2aec7557497d5d6fee13ee29e71144bb678",
+    "eip155:1:0xc398f08bae6242b7c34bdf382a477037045915bfc4a8b31bce1e315c39b4183c",
+    "eip155:1:0x342e3f326c2f9fec5dfc639166b00de9ad619c7abf68838b9890c6295f0be68e",
+    "eip155:1:0x624d4b6ef7d83d387336db270b6654ed9f8fc3f451400de02827935fa943dbd4",
+    "eip155:1:0xcc134294bec0f6713bac929c595f612c35555d06f8801a024725c12254f6afcf",
+    "eip155:1:0xef34f4fdf03e403e3c94e96539354fb4fe0b79a5ec927eacc63bc04108dbf420",
+    "eip155:1:0xd7ca224fb6391c83cee3e2a3254f8740c7850d566908a417f30ce6e4ff820dc8",
+    "eip155:1:0xc5fdf77a54d3a4eeb7172a8cca1022a10aeff65344b7eb624e0dbcb719610aa0",
+    "eip155:1:0xa5f365589846eb1c8fb46f1fc3b76972d7fdcc832f5071b8efab2ec028c63437"
+  ],
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2025-01/LAURAToken_exp.sol"
+  ],
+  "notes": [
+    "Anchored on the first call of removeLiquidityWhenKIncreases (0x05c03bc1) into the PumpToken master by any clone: a trace_filter scan of the master from its creation finds ten such transactions, each a net WETH outflow from the pair it hit, starting with this one. The DeFiHackLabs transaction 0xef34f4fd, 31 hours later, is the seventh and is a campaign leg. LUKE 0xf8aba619 and dEGG 0xe7e19031 are clones from the same factory, so their legs belong to this incident (rule 4).",
+    "Reset is the clone's creation (rule 9). The bonding curve ended through ordinary trading 12 blocks later; that is not a reset, since the public function ignores the flag and the switch only let excess K accumulate.",
+    "Loss is the WETH depletion of the LAURA, LUKE and dEGG pairs across the ten transactions, each priced at its own block; flash-loaned WETH nets out and the burned pair tokens are not valued. The factory's other clones VEN and SSSTI were never exercised."
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "3913",
+  "name": "3913 v1 public pullOffer sells the 9419 vault into a pumped 3913 price",
+  "summary": "The first 3913 token (T3913 v1) exposes pullOffer() to any caller: while its Market_1 vault holds less 3913 than 10% of the 3913/USDT pair's balance, each call sells 0.1% of the token's 9419 vault 0xde59191d for USDT and buys 3913 on the 3913/USDT pair 0xb7b104c2, both swaps with amountOutMin 0. The token calls it once per sell, but nothing stops repeated calls. In the anchor, contract 0x91809810 (EOA 0x7cb74265) flash-borrowed 300,000 USDT, bought 3913 to pump its price, called pullOffer() 241 times so the vault's 9419 bought 3913 at the pumped price, and sold the 3913 back, keeping 13,501 USDT. It and 0x9709d7bf repeated this in seven more transactions within 67 blocks, and 0xb29f18b8 in nine more about six hours later.",
+  "targets": [
+    {
+      "address": "0x9cc5a958b78af1d2fa3966dd91194d6443a7e024",
+      "reset": {
+        "kind": "config",
+        "tx": "0xa0d2f8040ee348b39781bc177c4e9e4277c66db89884c1a728a4d442acd90fde",
+        "address": "0xb7b104c21e6d99732ec942270fb6469e4b2ed9bd",
+        "slot": "0x8"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:56:0xeb093fef715f2ec00ec03ccc0687a8933e58badde147eac569d0a5a67133c87c",
+    "eip155:56:0xa34b702b4984de90626505166d5e30854b480abf51107204178093aea8643a3d",
+    "eip155:56:0xfb790bc21dcbcfb01411a052c32feff5fb1a2f891b9a1067ec0c64d6e4542b15",
+    "eip155:56:0x131af868633acd7362fab0893270c020c2d8df88d36ddbeb94513126ce838e74",
+    "eip155:56:0x3ba97ac73d351e194d5da5a4ffa7850941a2a90ba4353ae64de9bd40daf66533",
+    "eip155:56:0x820c0a6fe70ca0e77507c9b2fbab96a16e504d6bb36edca97d8ce8a6a31a68d1",
+    "eip155:56:0x8816a8626402abb6fa3fe8a4e0fb1667e007ffb0e2d05b022e13323b103c978f",
+    "eip155:56:0xa9f64a0229e4bb35d795c28f53c04d479a693a54865e4b1b74e4ad35f0cd09d1",
+    "eip155:56:0xfee6d0675dd3abba83a3a2766847cbb99e5ca4af5a343fb737be2b963249c824",
+    "eip155:56:0x427a0cf6cbd23e344fe8b9b6d55808971e71b9810cbc9f847c3abcbdc9e47cb1",
+    "eip155:56:0x20990dcb29b9f69a9fda8eaedde8505509b669a73d4f72434e18db3b7bae40f1",
+    "eip155:56:0x5134e89e113e0fcd370bd2b4dda861299c2709e90df70b10ff02b09ad94b2fe2",
+    "eip155:56:0x01aead172b69a2b5c635e85dfe5c14a7cfe62145152c32ad814ce421faa85009",
+    "eip155:56:0x3c221a99dd02fb1fa3165675a26ab716a553fcb58b8b7b25ee77853ee80d22bc",
+    "eip155:56:0xf618514cc103b1831f35bb7b51a29291de4da17be75368cac648c7913c0ee266",
+    "eip155:56:0x1d595aba4ce7825ddd15c00226702deee79e1e1a9b9b554aa4885b80204d5987"
+  ],
+  "loss": {
+    "usd": 46310.82,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "46310.918433414602272316",
+        "usd": 46310.82
+      },
+      {
+        "token": "0x86335cb69e4e28fad231dae3e206ce90849a5477",
+        "symbol": "9419",
+        "amount": "69496961282.3273943924641009",
+        "usd": 0
+      },
+      {
+        "token": "0x9cc5a958b78af1d2fa3966dd91194d6443a7e024",
+        "symbol": "3913",
+        "amount": "747146527.55764431534128045",
+        "usd": 0
+      },
+      {
+        "token": "0xea8db921475764f7fb8e2548d77f5a6425605b45",
+        "symbol": "6827",
+        "amount": "9585669.99779694369727584",
+        "usd": 0
+      }
+    ]
+  },
+  "refs": [
+    "https://bscscan.com/address/0x9cc5a958b78af1d2fa3966dd91194d6443a7e024#code",
+    "eip155:56:0x1fb6d31b5a793853c5594b3c85b94a7e4b8b27cf6affec3d11860f7edc4ad02a"
+  ],
+  "notes": [
+    "A separate incident from the 2023-11-02 3913 record (eip155:56:0x8163738d): that drained the redeployed token 0xd74f28c6, which has no pullOffer(), through skimmable pair surplus, a different contract and defect (rule 4).",
+    "Earliest exploit: of the 931 transactions with a 9419 Transfer out of the vault from the token's deployment to block 33300000, all but 17 have exactly one, the token's own call on a sell; the 17, with 70 to 257 outflows each, are the anchor and campaign, and campaign.mjs --outflows ranks them as the vault's 17 largest outflows. The only earlier direct pullOffer() transaction (0xd9991406, block 31871033) emitted no logs because the gate was closed.",
+    "The reset is the first liquidity of the 3913/USDT pair (addLiquidity of 15,000 USDT and 150bn 3913 by 0xa6e860b3, writing the pair's reserves in slot 8 from zero): before it pullOffer()'s USDT -> 3913 buy could not run, so it first made the path usable (rule 8). The vault was created with the token and funded with 9419 earlier, and the 9419/USDT pair had liquidity since April 2023. Later owner calls only set dividend and invite rates, and setPullAssignRate(200) closes the gate sooner; ownership went to 0x...01 at block 31878006. From the token's deployment the age would be 2,895,516 s.",
+    "Loss is the net USDT outflow per transaction of the 9419/USDT, 3913/USDT and 6827/USDT pairs, the 3913 token, its Market_1, Market_2 and 9419 vaults, the 9419 token and the 9419 and 6827 helpers 0x11cd2168, 0x128112af and 0x1e6cb84c (loss.mjs); it equals the attackers' USDT gain plus the 30 USDT flash fee in each of the first eight transactions. The 9419, 3913 and 6827 leaving that set have no market price and are valued at zero, since the attackers realised them as the USDT counted (rule 12). 0xb29f18b8 parked its 7,303.27 USDT in its own pair 0xc6e1bd1e and withdrew it in 0x1fb6d31b.",
+    "The 9419 helper 0x11cd2168 calls inside these transactions come from the 9419 token's own hook on each vault sale, one per transfer, not from the attackers, so they are not part of the Token 8633 incident (eip155:56:0x7b188476)."
+  ]
+}

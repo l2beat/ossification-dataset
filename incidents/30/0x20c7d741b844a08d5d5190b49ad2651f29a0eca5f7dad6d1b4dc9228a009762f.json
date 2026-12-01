@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Sovryn",
+  "name": "Sovryn XUSD/WRBTC converter fee withdrawal pays out an injected route's reported output",
+  "summary": "Sovryn's XUSD/WRBTC LiquidityPoolV1Converter keeps accrued protocol fees in the same balance as its reserves. ConverterBase.withdrawFees, reachable by anyone through FeeSharingCollector.withdrawFeesAMM, converts the XUSD fee to WRBTC through SovrynSwapNetwork along the ConverterRegistry's path and transfers convert's reported return without checking that any WRBTC arrived. The attacker used the registry's permissionless removeConverter and setupConverter to replace the XUSD/WRBTC anchor with its own, whose converter took the 721.7 XUSD fee and reported 6.639 WRBTC it never delivered. The pool paid 6.646 WRBTC of reserves to the collector, and after a liquidity call synced the reserves, 0.0001 WRBTC bought 541,456 XUSD.",
+  "targets": [
+    {
+      "address": "0xa9c3d9681215ef7623dc28ea6b75bf87fdf285d9",
+      "reset": {
+        "kind": "config",
+        "tx": "0x1318b9140a62949b7054e944e3b7fe28d4e3ddfaee403660ee82f3fef063e51b",
+        "address": "0x3ab00befdd7bfc0667de6483d2d3b2f9a74af2da",
+        "call": "0xb0e21e8a"
+      }
+    },
+    {
+      "address": "0x31a0f8400c75d52fdb413372233f28e3bdfb1c06",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x97bf3413c0a8bf42a0765d95980f6723c0a4c4884f0006f45a5f545b02e6926d"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 482432.19,
+    "assets": [
+      {
+        "token": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+        "symbol": "XUSD",
+        "amount": "542184.024709880610686895",
+        "usd": 482432.19
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://forum.sovryn.com/t/sovryn-attack-disclosure-bob-rootstock-and-babelfis/3612",
+    "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611",
+    "eip155:30:0xc3a198167f72b2aebf991911a885921bd695ce98fdf0032ae34ea6ff9d4ec14a",
+    "eip155:30:0x8e71b7289841243e17f719c2b92f50f5c9cc510fecce697c83ed87b8aa109350"
+  ],
+  "notes": [
+    "Reset: SwapSettings protocolFee() went from 0 to 500 in 0x1318b914 (2021-12-21), 256 blocks after the converter was created with the fee at 0 and after its FeeSharingCollector whitelisting. Until fees accrue, withdrawFees never reaches the convert branch that pays the reported output, so this change first made the path usable. The converter is not upgradeable, and the later fee raise to 1000 changes only the loss size. The registry dates from 2020.",
+    "A separate incident from the 2026-10-31 lending drain: both used the registry's permissionless anchor replacement, but the unchecked payout here is the AMM converter's withdrawFees, not the lending protocol's swap library, and it drained AMM reserves rather than lending custody. Sovryn's disclosure reports it as a related actual-receipt verification failure with its own accounting.",
+    "Earliest exploit: the registry's first anchor delisting was the 2026-10-31 lending anchor. SovrynSwapNetwork's Conversion logs through the injected anchor, until Sovryn restored the genuine one in 0xc3a19816, show no other fee withdrawal. Nine later swaps by a third-party contract lost about 18 XUSD into the fake pool, and in the same block 0x8e71b728 bought 1,265 XUSD from the drained pool for 0.0013 WRBTC. Neither exercised the defect, so both are excluded. The Rootstock public RPC serves no traces or eth_getLogs, so the converter's execution is unverified onchain; its WithdrawFees events in the anchor receipt stand in for it.",
+    "Loss: the converter's net XUSD outflow per loss.mjs. The 6.646 WRBTC it paid to Sovryn's own FeeSharingCollector stayed in protocol custody and is excluded, as Sovryn's disclosure does. DefiLlama has no XUSD quote after 2026-10-31 13:14 UTC, so XUSD is valued at what the attacker realised (rule 12): Babelfish redeemed its 541,462.31 XUSD for 517,232.97 DLLR, priced at DefiLlama's 0.9315. The 721.71 XUSD fee left in the fake converter is valued at the same rate. At Sovryn's XUSD = 0.995 the loss would be about $539.5k."
+  ]
+}

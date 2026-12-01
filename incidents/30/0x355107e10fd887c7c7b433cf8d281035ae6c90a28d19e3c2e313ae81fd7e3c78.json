@@ -1,0 +1,64 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Sovryn",
+  "name": "Sovryn lending and margin swaps trust an injected route's reported output",
+  "summary": "Sovryn's protocol swaps collateral and loan tokens through SovrynSwapNetwork.convertByPath and SwapsUser books convertByPath's reported return as the amount received, without checking its balance. The ConverterRegistry lets anyone delist a pool through removeConverter with a fake converter whose token() names the real anchor, and register its own through setupConverter. The attacker swapped the XUSD/WRBTC anchor for one whose converter reported outputs it never delivered: iXUSD marginTrade booked phantom WRBTC collateral while the borrowed XUSD went to the attacker, and closeWithSwap sent the protocol's WRBTC to the fake converter and repaid the loan from other users' XUSD.",
+  "targets": [
+    {
+      "address": "0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7",
+      "code": "0x1d38628b6746b6b8097a380d8a17aa7111855cf3",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x8784aa6fd0489fd276c26e5433c718b9a7ac523514b85a15ccbcb3380d1145d8"
+      }
+    },
+    {
+      "address": "0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7",
+      "code": "0x000fec34466972987928d519948aa1b25eacd3e9",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xbb74b3cc112eb0ff4f63073a4bba4d8e5aeea983a52242b3f42e4078d899c8e8"
+      }
+    },
+    {
+      "address": "0x31a0f8400c75d52fdb413372233f28e3bdfb1c06",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x97bf3413c0a8bf42a0765d95980f6723c0a4c4884f0006f45a5f545b02e6926d"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:30:0xf6c947194ef8b73bfa4cf1e8ec72dab47ed719e9d1ffb1f28269f0a84c80819b",
+    "eip155:30:0xbde182addcb9cd4afdf834e88763f64c72c311518e4fe34ebd175e15d98203cb"
+  ],
+  "loss": {
+    "usd": 913700.24,
+    "assets": [
+      {
+        "token": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+        "symbol": "XUSD",
+        "amount": "604575.193895624229001237",
+        "usd": 601904.94
+      },
+      {
+        "token": "0x542fda317318ebf1d3deaf76e0b632741a7e677d",
+        "symbol": "WRBTC",
+        "amount": "4.027925087088520049",
+        "usd": 311795.3
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://forum.sovryn.com/t/sovryn-attack-disclosure-bob-rootstock-and-babelfis/3612",
+    "https://forum.sovryn.com/t/sovryn-incident-report-31-october-1-november-2026/3609",
+    "https://github.com/DistributedCollective/Sovryn-smart-contracts/blob/d3cecbfa4fd0309aacb3149b363bae40f7c9575d/contracts/swaps/connectors/SwapsImplSovrynSwapLib.sol"
+  ],
+  "notes": [
+    "Reset: the 2026-10-26 governance batch 0x8784aa6f installed LoanClosingsWithSwap 0x1d38628b (ProtocolModuleContractReplaced; logicTargets(closeWithSwap) reads 0xa3fcc9f8 at block 9358341 and 0x1d38628b from 9358342 to the exploit's parent), and the anchor's closeWithSwap ran it. The same unchecked-output swap logic was already in the LoanOpenings module installed in 2024, but rule 7 ages from the latest upgrade that made the system run the defect. Blockscout shows no further module replacement or protocol setting change before the exploit.",
+    "One incident with the two transactions from EOA 0x643234de about seven hours later: a small probe and a 329k XUSD drain repeating the anchor swap and the margin trade and close cycle through the same modules. The 2026-11-01 drain of the XUSD/WRBTC converter's fee path is a separate incident: it used the same registry injection, but its unchecked payout is the AMM converter's withdrawFees, separate code from the lending protocol's swap library, and Sovryn's disclosure accounts it separately as a related failure.",
+    "Earliest exploit: Blockscout lists six ConverterAnchorRemoved events of the registry from genesis, the first in this anchor, so no pool had been delisted before. Protocol and converter logs in the second fake-anchor window (blocks 9372576-9372582) show only the two campaign transactions. The Rootstock public RPC serves no traces or eth_getLogs, so the module execution is unverified onchain; the anchor receipt's Trade and CloseWithSwap events and the registry's own events stand in for it.",
+    "Loss: loss.mjs over the three transactions with the protocol, iXUSD, the Perimeter withdrawal queue and the exit-fee recipient as victims, priced at DefiLlama per transaction. The 66,134.07 XUSD of borrower refunds that Sovryn blocked in the queue and the 66.20 XUSD of retained exit fees never left protocol custody and net out. The result, 604,575.19 XUSD and 4.0279 WRBTC, matches Sovryn's reconciliation."
+  ]
+}

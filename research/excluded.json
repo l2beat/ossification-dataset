@@ -976,6 +976,18 @@
     "rule": "keys",
     "reason": "The drain ran through an attacker-authored implementation installed by the legitimate ProxyAdmin, twelve seconds before use. The first leg is a plain ERC20 transfer of 6,045,060.xx H (token proxy 0xcf5104d094e3864cfcbda43b82e1cefd26a016eb) from the Humanity hot wallet 0x0fd9c51999ae46a0e1b21a235e0a529bbcc4612a to 0x9e995952ef7665b243eeef0693acd7fed7150504 at block 25274211, 2026-06-08T17:32:23Z (0x94a4b4a37439ad5c01a84b504c7f58eb5c2ab560352f147f78e62802bf4ee015). The bridge TransparentUpgradeableProxy 0x44f161ae29361e332dea039dfa2f404e0bc5b5cc, created 2025-06-20T18:56:35Z with implementation 0xfe1a06260b3b68f49862ae5d617686d78f454dea, then emits exactly one further Upgraded event, to 0xee1bd9356fe66591f600d5769f3e0e03f012cafa at block 25274909, 2026-06-08T19:52:11Z (0xca98624bf0425cba8fa89081be6981e34d7b3023f810350d0a0158de0eb4c551); the very next block carries 0xa665998ca9a2fcfe66d687647edede62c7acd554c7d35ea13c93788b8a129e5b, in which 0xd1ea823d421e0c829ee11f772af487fd352678ea calls execute(address) (0x4b64e492) on that fresh implementation to sweep the escrow. The H token proxy was likewise upgraded to 0xa4dcfaf7a2c0a533bc00a8a6d93b9f25f4583bb7 at 2026-06-09T01:05:11Z and restored to its original implementation 0x761c06a46d3c85ecd87cf6917b3de329b95829be on 2026-06-22. On BNB Chain the same proxy address 0x44f161ae29361e332dea039dfa2f404e0bc5b5cc was made to mint 100,000,000 H per call via mint(address,uint256) (for example 0x5a8f82f1064a7846ab3eb77bd1d36ec52dfd773c3957ad0aeea28da95fe9c5fb). The published account is that a director's laptop was infected through a spear-phishing email impersonating Bithumb, giving the attacker seven production keys backed up a year earlier and never rotated - three of six signers on the Ethereum Safe, three of five on the BSC Safe, and the ProxyAdmin on both chains, which had no timelock. DefiLlama records private key compromise, Ethereum and BSC, about 32m USD. Access control was satisfied throughout, so no executed code failed an invariant."
   },
+  "eip155:1:0xa6d7cf63c4bac8902b3006f8395b3cc2b43e87a64529742509952675e18ed3b6": {
+    "name": "Demex bridge forged nLEND token-deployment report",
+    "date": "2026-09-25",
+    "rule": "non-evm",
+    "reason": "Demex's post-mortem (https://blog.dem.exchange/25-sep-2026-demex-exploit-post-mortem/) reports about 191,929 USD taken. The attacker had Demex's Carbon (Cosmos) bridge module register a callback mapping its nLEND denom to canonical WETH and WBNB: an Axelar-approved Carbon instruction made TokenController call an attacker deployer (0x064e20ae) that returned WETH without deploying anything (0x08781cd7, and 0x5d93effb on BSC), and burning 87.27 nLEND on Carbon then released 64.78 WETH from AxelarCarbonGateway 0x4ab44c7e (this transaction) and 22.49 WBNB on BSC (0xa004c195). Every EVM step executed an instruction authenticated as coming from the Carbon bridge module, as designed, and four earlier identical requests were rejected by Carbon. The decisions that admitted the forged pairing, and the withdrawal limit that priced nLEND instead of the released asset, are in the Carbon module; the post-mortem confirms no key or validator compromise.",
+    "refs": [
+      "https://blog.dem.exchange/25-sep-2026-demex-exploit-post-mortem/",
+      "eip155:1:0x08781cd73126e1fc042483ebbc3b37b8532c38ae10f11a6989d6c763bbb0e5a1",
+      "eip155:56:0xa004c195349d206cfc8a01c19ce34b2f85e3b18ea5fdec65b29aab42f6d6ae2f",
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "eip155:1:0xa6d90abe17d17743a9cecab84bcefb0fd0bbfa0c61bba60fd2f680b0a2f077fe": {
     "name": "GALA v2 dormant minter-role key compromise",
     "date": "2024-05-20",
@@ -1547,6 +1559,15 @@
     "date": "2023-05-22",
     "rule": "privileged",
     "reason": "The contract executed its own arithmetic correctly and the extraction was performed by the operators. FintochSTO 0x19a00e359990ec7daf6e9dd9a2fb7664014bb5f7, verified Solidity 0.5.16, was created at block 19461411 on 2022-07-11T16:05:37Z by 0x8a0deffb71a5dc17a779ab25fdc17fdeb249aa63. The anchor transaction at block 28433724 index 0, status 1, calls swapForUSDT(uint256,uint256) (selector 0x6952f221) with amountFTHIn = 20,001e18 and amountOutMin = 100,000 from the fresh EOA 0xec1a3d4ec207161d3b3341ce19542fecd660aa77, which had been funded with 34,341 FTH minutes earlier by the operator address 0xfce4d8fa21eba2f81bbec1f05f73b639d6023a20, and takes 31,666,317.817 BSC-USD out of the pool. _getUSDTOut implements the textbook constant-product formula amountOut = poolUSDT * amountIn / (poolFTH + amountIn) with no rounding or overflow error, so the entire pool came out only because the pool's FTH reserve was negligible next to the operators' off-pool FTH; the reverse leg swapForFTH is onlyOwner, so no third party could ever have restored the reserve. The contract additionally grants its owner mint, burn, poolBurn and recycleToken. ZachXBT, Hacken and Halborn classify Fintoch as a Ponzi exit scam falsely claiming Morgan Stanley backing with an actor as CEO, and an alleged organiser was later arrested in Thailand. Insider extraction through code working as intended yields no code-age observation."
+  },
+  "eip155:56:0xb4afba99752a799184c642046d9a9ef950c27f5204790f477901b83550136cd6": {
+    "name": "POTS Money operator-minted IBS sale",
+    "date": "2026-11-29",
+    "rule": "privileged",
+    "reason": "DefiLlama reports POTS Money at $5.72m. The transaction is sent by 0xed8b85788e15305c59de904fcaac0f2c9c4bd41b to proxy 0xcba922f6aff0ec8cb0703d44249456ef779a394c with swapToken(uint256,uint256): it mints 1e27 IBS to the proxy and sells it through PancakeRouter into the IBS/USDT pair 0x2a4b99a9. Replaying the same calldata with eth_call at the previous block succeeds from that sender and reverts from any other address (custom error 0xdccef964(address)), and the sender has called swapToken routinely since block 95937063, so it is the protocol's operator account. An access-controlled operator path was used, or misused after a compromise, as designed; no state it set was later exploited by someone else.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
   },
   "eip155:56:0xbc01ea37bd2ff8f6aa6afcfbe0406114ff27a01e9aa56102bfa4ad8a0c2f25ee": {
     "name": "SKP",
@@ -3109,6 +3130,15 @@
     "date": "2026-09-17",
     "rule": "non-evm",
     "reason": "DefiLlama records a $3.5m spot price manipulation on Starknet, which runs Cairo, not EVM."
+  },
+  "starknet:2026-10-31:troves": {
+    "name": "Troves replaced rebalancer kept vault permissions",
+    "date": "2026-10-31",
+    "rule": "non-evm",
+    "reason": "DefiLlama records Troves on Starknet, about $667k: a replaced rebalancer kept its vault permissions. Starknet is not an EVM chain.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
   },
   "stellar:2026-02-22:blend-pools-v2-oracle-manipulation": {
     "name": "Blend Pools V2 oracle manipulation",
