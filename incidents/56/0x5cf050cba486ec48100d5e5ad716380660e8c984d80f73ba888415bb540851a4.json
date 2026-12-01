@@ -5,7 +5,7 @@
     "name": "AIRWA",
     "slug": "airwa"
   },
-  "name": "AIRWA public setBurnRate()",
+  "name": "AIRWA public setBurnRate() lets anyone size the token's pair-reserve burn",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,92 @@
       "timestamp": 1743733985
     },
     "attackerAddresses": [
-      "0x70f0406e0a50c53304194b2668ec853d664a3d9c"
+      "0x70f0406e0a50c53304194b2668ec853d664a3d9c",
+      "0x2a011580f1b1533006967bd6dc63af7ae5c82363"
     ]
   },
-  "summary": "AIRWA.setBurnRate(uint256) has no owner check, so the attacker set the burn rate to 98%, triggered it with a zero-value transfer to the LP to destroy the pair's AIRWA, reset it and sold into the inflated price.",
+  "summary": "AIRWA 0x3af7da38 is an unverified tax token paired with USDT in Pancake pair 0xc3551400. On transfers into the pair it burns AIRWA from the pair's own balance to 0xdead and calls pair.sync(). The size of that burn is governed by burnRate (storage slot 0x12), and setBurnRate(uint256) (selector 0x189d165e) has no caller check. The attacker bought 12.83 AIRWA for 0.1 BNB. It set burnRate to 980 and sent a zero-value transfer to the pair, which burned 7,894.47 AIRWA, the whole reserve except 80,839 wei, and synced. It reset burnRate to 0 and sold its 12.06 AIRWA (after fees) for all 34,205.37 USDT in the pair, then swapped that for 57.34 BNB. The pair lost 34,146.17 USDT net.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 33552,
+      "amount": 34146.17037473227,
       "valuationTimestamp": 1743733985,
-      "method": "unspecified",
+      "method": "stablecoin-par",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-5"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "34146.170374732266206658",
+        "usdValue": 34146.17037473227,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1743733985,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The AIRWA/USDT pair's net USDT depletion in the anchor. USDT.balanceOf(pair 0xc3551400) was 34,146.170374732495991810 at block 48050723 and 0.000000000229785152 at 48050724. The attacker's 0.1 BNB buy put 59.201221 USDT into the pair (log 2), and the sale took 34,205.371595871575517923 out (log 15). The attacker swapped that USDT for 57.335139785878920 BNB in the deep WBNB/USDT pair 0x16b9a828, then tipped 0.5 BNB to 0x1266c6be and sent itself 56.835 BNB. The seed figure, 56.73 BNB x 591.44 = 33,552 USD, was the attacker's net BNB. The gross loss is the victim pair's USDT, at par. The burned AIRWA is not valued: the drained pair was AIRWA's market, so its value is endogenous to the USDT counted here. The pair held dust afterwards, so later transactions add nothing.",
+    "realizedAt": 1743733985
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x3af7da38c9f68df9549ce1980eef4ac6b635223a",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x3af7da38c9f68df9549ce1980eef4ac6b635223a",
+        "codeHash": "0x597f5ff7b8c4fb4731d6e199840ccfd18e65a31b9c087e6e42447d1a8eb0d3be"
+      },
       "deployment": {
+        "transactionHash": "0x54254d95eac1dbecbdc950fc792d39e77a3ed9c26c6c1e0827e3b60d7e172757",
+        "blockNumber": 48038311,
+        "transactionIndex": 175,
         "timestamp": 1743696746,
         "creatorAddress": "0xe16f74bf9bb4b8670bc4d39b8cc4abfae3b2a421"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Immutable direct token runtime: 11,922 bytes, hash 0x597f5ff7... at the creation block, 48050723 and 48050724. The pair (slot 0xe) is set at creation. The unguarded setBurnRate and the pair-burn-and-sync path exist from deployment. Later state writes do not create the condition. The owner's setBurnRate(0) (0x4d4081ac, block 48038347, burnRate 2 -> 0) is a value the attacker overrides. lastBurnTime (slot 0x11), set to 1743697655 by the first sell at block 48038614, is token-internal state. The first liquidity (block 48038529) is exposure."
       },
       "codeAgeSeconds": 37239,
-      "failureModeId": "provisional:eip155:56:0x5cf050cba486ec48100d5e5ad716380660e8c984d80f73ba888415bb540851a4:failure-1",
+      "failureModeId": "failure:airwa-unguarded-setburnrate-pair-reserve-burn",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-4",
+          "source-5"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-5"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "AIRWA is unverified on Etherscan. The missing access control on setBurnRate is established from the anchor trace, where the attacker contract's calls succeed, and from a read-only debug_traceCall from an unrelated address at block 48050723, which writes slot 0x12 = 980 without reverting. The burn on transfer into the pair, followed by pair.sync(), is established from receipt logs and callTracer. The exact burn-size formula, which depends on burnRate and lastBurnTime, was not decompiled. It does not affect the age basis or the loss."
+        ],
+        "reviewSourceIds": [
+          "source-5"
         ]
       }
     }
@@ -89,15 +126,27 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x54254d95eac1dbecbdc950fc792d39e77a3ed9c26c6c1e0827e3b60d7e172757"
+    },
+    {
+      "id": "source-5",
       "type": "review-note",
-      "note": "onchain review: victim 0x3af7da38c9f68df9549ce1980eef4ac6b635223a created 2025-04-03T16:12:26Z by 0xe16f74bf9bb4b8670bc4d39b8cc4abfae3b2a421, which is not the attack-tx sender 0x70f0406e0a50c53304194b2668ec853d664a3d9c; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain). 56.73 BNB x $591.44/BNB at the incident timestamp 1743733985 (DefiLlama coingecko:binancecoin) = $33,552."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:35:30Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer and prestateTracer diffMode, debug_traceCall, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getBlockReceipts). Etherscan v2 getsourcecode returns no source for 0x3af7da38. Selectors from the runtime, resolved with the 4byte directory, include setBurnRate(uint256) 0x189d165e, burnRate() 0xbed99850, lastBurnTime() 0xe3067449, pair() 0xa8aa1b31, setTax(uint256,uint256), buyTax() and sellTax() (both 6 at 48050723), and setExcluded(address[]).\n\nROOT CAUSE. burnRate() reads slot 0x12. A debug_traceCall of setBurnRate(980) from 0x...beef, an unrelated address that is not the owner 0xe16f74bf (slot 0), at block 48050723 succeeds, and its prestate diff writes slot 0x12 = 0x3d4. Any caller can therefore set the rate that drives the token's burn of the pair's own AIRWA on transfers into the pair.\n\nANCHOR. Source-1 (block 48050724, index 0): EOA 0x70f0406e calls contract 0x2a011580 (0x31cf5e4c) with 0.1 BNB. Router swapExactETHForTokensSupportingFeeOnTransferTokens goes WBNB -> USDT -> AIRWA: 59.201221139309311265 USDT into the AIRWA pair (log 2), with 12.833718972541219381 AIRWA to the contract and 0.819 AIRWA burned (logs 5-6). Sync log 7 shows the pair at 7,894.472296990979974936 AIRWA and 34,205.371595871805303075 USDT. The contract calls setBurnRate(0x3d4 = 980), then transfer(pair, 0). AIRWA moves 7,894.472296990979894097 AIRWA from the pair to 0xdead (log 9) and calls pair.sync() (0xfff6cae9 in callTracer; Sync log 10: reserve0 = 80,839 wei). It calls setBurnRate(0), so the prestate diff shows no net change to slot 0x12, which was 0 before. It then sells 12.833718972541219381 AIRWA through the router: 0.770 to fee wallet 0x4144d370, 12.063695834188746219 to the pair (logs 12-13), and 34,205.371595871575517923 USDT out (log 15, Swap log 17). The USDT is swapped for 57.335139785878920 WBNB in 0x16b9a828 (logs 18-20), unwrapped, and paid out as 0.5 BNB to 0x1266c6be and 56.835139785878920 BNB to the EOA.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs over pair 0xc3551400 from AIRWA creation block 48038311 to 48400000 returns 357 Sync, 339 Swap, 14 Mint and 3 Burn logs. AIRWA Transfer logs from the pair to 0xdead over the same range number 159. Before the anchor, the largest was 177.54 AIRWA (block 48039028), under 1% of the pair's AIRWA. The anchor's 7,894.47 removed the entire reserve. Per transaction, the pair's net USDT outflow exceeds 10% of the prior reserve only in four early ordinary sells (48039105, 48039113, 48039364 and 48039404; 3,928 / 1,006 / 626 / 491 USDT, with no burn above 1 AIRWA in those transactions) and in the anchor. burnRate (slot 0x12), sampled at 41 points over 48038311-48050723 and bisected, changes once: 2 -> 0 at 48038347 in 0x4d4081ac (index 169), the owner's setBurnRate(0). The pair held dust after the anchor, so there is no earlier exercise and no later leg.\n\nLOSS. USDT.balanceOf(pair) was 34,146.170374732495991810 at 48050723 and 0.000000000229785152 at 48050724, a change of -34,146.170374732266206658 USDT, valued at par.\n\nTARGET IDENTITY AND AGE. Bisecting eth_getCode gives empty code at 48038310 and code at 48038311. eth_getBlockReceipts gives creation tx 0x54254d95 (index 175, from 0xe16f74bf, contractAddress 0x3af7da38). keccak(runtime) is 0x597f5ff7b8c4fb4731d6e199840ccfd18e65a31b9c087e6e42447d1a8eb0d3be at 48038311, 48050723 and 48050724. Storage slots 0 (owner), 0xc, 0xd (fee wallet 0x4144d370), 0xe (pair) and 0xf/0x10 (taxes 6/6) are identical at creation and at 48050723. Slot 0x11 (lastBurnTime) goes 0 -> 0x67eeb6f7 at 48038614, written by the first sell (0xdd7e30d3 through router 0x00000047). Slot 0x12 behaves as above. The first liquidity is 40,000 AIRWA and 4,000 USDT at 48038529. Age: 1743733985 - 1743696746 = 37,239 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-04/AIRWA_exp.sol",
+    "seed:airwa:2025-04-04:airwa-public-setburnrate"
+  ]
 }

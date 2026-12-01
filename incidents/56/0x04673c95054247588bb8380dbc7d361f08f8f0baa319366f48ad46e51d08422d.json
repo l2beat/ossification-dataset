@@ -5,7 +5,7 @@
     "name": "HackDao",
     "slug": "hackdao"
   },
-  "name": "HackDao token pair-balance skim",
+  "name": "HackDao sell fee debited from a second pair skimmed into the fee pair",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,146 @@
       "timestamp": 1653374630
     },
     "attackerAddresses": [
-      "0xcfc591db031b760961fe8943a183741ed7cd1f82"
+      "0xcfc591db031b760961fe8943a183741ed7cd1f82",
+      "0x24cb6980995aeb7d5a9204e04b17dcd1e99a4694",
+      "0xafb20f668f37e832512ca91cab1dd9638f42b506"
     ]
   },
-  "summary": "The HackDao token's _transfer() burns/redistributes tokens out of the liquidity pair's own balance without calling sync(), so the attacker repeatedly skim()ed the resulting surplus and swapped it for the pair's WBNB.",
+  "summary": "On any transfer to its HackDao/USDT pair from a non-whitelisted sender, HackDao._transfer treats the transfer as a sell. It debits an extra 12% fee (_feeRatio) from the sender's balance on top of the amount sent. When the sender is another AMM pair, here the un-whitelisted HackDao/WBNB PancakeSwap pair 0xcd4cdaa8 sending through skim(), that fee comes out of the pair's own HackDao balance without a swap or K check. The attacker flash-borrowed 2,500 WBNB from 0x0fe261ae and bought HackDao on the WBNB pair. It transferred 9,077.55 HackDao back into that pair, called skim(USDT pair) so the pair lost the surplus plus the 12% fee, skimmed the tokens back out of the USDT pair, and called sync() on the WBNB pair to latch the depleted HackDao reserve. It then sold HackDao back for 2,170.06 WBNB. The same EOA repeated this 153 blocks later, and a copycat took the last 0.21 WBNB.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 57067,
+      "amount": 64200.76286085683,
       "valuationTimestamp": 1653374630,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-5",
+        "source-6",
+        "source-11",
+        "source-12",
+        "source-13"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "175.107850557090857986",
+        "usdValue": 57092.95727956324,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1653374630,
+          "unitPriceUsd": 326.0445325433829,
+          "sourceIds": [
+            "source-11"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "21.651246204995348512",
+        "usdValue": 7040.29036517731,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1653375090,
+          "unitPriceUsd": 325.1679048180138,
+          "sourceIds": [
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "0.209929360769102698",
+        "usdValue": 67.51521611627581,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1653385297,
+          "unitPriceUsd": 321.6092111600078,
+          "sourceIds": [
+            "source-13"
+          ]
+        },
+        "sourceIds": [
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1653385297,
+    "notes": "Gross WBNB depletion of the HackDao/WBNB PancakeSwap pair 0xcd4cdaa8e96ad88d82eabddae6b9857c010f4ef2, measured per leg as the pair's net WBNB Transfer change in the receipt. Source-1 (block 18073757): -175.107850557090857986 WBNB; WBNB.balanceOf(pair) was 196.806251218251435779 at block 18073756 and 21.698400661160577793 at 18073757. Source-5 (0x2453dee5, block 18073910, same EOA 0xcfc591db via new contract 0xafb20f66): -21.651246204995348512 WBNB; balance 21.718712903839819799 at 18073909 and 0.067466698844471287 at 18073910. Source-6 (0xeffab2e0, block 18077301, copycat EOA 0xac0ea087 via contract 0xd4f609f1): -0.209929360769102698 WBNB; balance 0.209940992039734698 at 18077300 and 0.000011631270632 at 18077301. Each leg contains a HackDao transfer from the WBNB pair to the USDT pair. The attacker's flash-loaned WBNB is netted inside each receipt. The anchor sent its proceeds through the attack contract (WBNB withdraw of 175.2 BNB, then a transfer to 0x86d7cbde). WBNB is valued at the DefiLlama price nearest each leg; BNB is deep-market, so the disposals do not set the price. The pair's HackDao and the USDT pair's balances are not counted."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x94e06c77b02ade8341489ab9a23451f68c13ec1c",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x94e06c77b02ade8341489ab9a23451f68c13ec1c",
+        "codeHash": "0x1e8a04ca090c07bea1e6f64f8c0e7ef29dd1766aeb8c62d4b74fb920de252d6d"
+      },
       "deployment": {
         "timestamp": 1644555915,
+        "blockNumber": 15153708,
+        "transactionHash": "0xc645d45e78af1d6d11b667bc55bffba456c3b5a781ec4cb4ddd2dab425414e77",
+        "transactionIndex": 150,
         "creatorAddress": "0xbc1424bfa11934ab06a67dcad17b5cd71a01b4a3"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1645209287,
+        "blockNumber": 15370947,
+        "transactionHash": "0x07e0518c8defdde763d4fd9c7c3eeaa74286b1c93140f117d004df50088cafd3",
+        "transactionIndex": 76,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x94e06c77b02ade8341489ab9a23451f68c13ec1c",
+          "storageSlot": "0x3f0258961d51cbc8212544ab5f73f7b3bd5b939e2a66a42a427ea03e896dd101",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "description": "The owner's setWhiteList(0xcd4cdaa8, false) cleared the HackDao/WBNB pair's whitelist flag (_whiteList is mapping slot 6), 237 blocks after setWhiteList(0xcd4cdaa8, true) at block 15370710 set it. _transfer skips the whole fee branch when the sender or recipient is whitelisted, so while the flag was set a skim from the WBNB pair into the USDT pair moved exactly the skimmed amount. This write restored the extra 12% debit from the pair's balance, and it is the latest change that established the exploited condition. Later owner calls do not touch the pair's debit: setLevel(1..7, 0) and setPoolRatio(8) at 15382133-15382162 only change the referral and pool amounts credited to other addresses; whitelist toggles at 15529517-15530811 concern unrelated addresses; setPoolAddress and transferOwnership(0x1) come at 15560757 and 15561062. The pair's liquidity (first Mint at 15332894) predates this write."
       },
-      "codeAgeSeconds": 8818715,
-      "failureModeId": "provisional:eip155:56:0x04673c95054247588bb8380dbc7d361f08f8f0baa319366f48ad46e51d08422d:failure-1",
+      "codeAgeSeconds": 8165343,
+      "failureModeId": "failure:hackdao-sell-fee-debited-from-skimming-pair-balance",
       "evidence": {
         "identitySourceIds": [
-          "source-2",
-          "source-4"
+          "source-1",
+          "source-7",
+          "source-8"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-8",
+          "source-9",
+          "source-10"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The un-whitelisted state also held from the WBNB pair's creation (block 15332894) until block 15370710. The reset is the latest write that re-established it, per the latest-change rule. Measured from the first un-whitelisted liquidity instead, the age would be 8,279,748 s, and from deployment 8,818,715 s."
+        ],
+        "reviewSourceIds": [
+          "source-14"
         ]
       }
     }
@@ -91,13 +182,80 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: HackDao 0x94e06c77b02Ade8341489Ab9A23451F68c13eC1C created 2022-02-11T05:05:15Z by 0xbc1424bfa11934ab06a67dcad17b5cd71a01b4a3, unrelated to attack sender 0xcfc591db031b760961fe8943a183741ed7cd1f82; no EIP-1967 Upgraded events, age measured from deployment. Loss verified onchain: 175.21 WBNB left the HackDao/WBNB pair to the attack contract 0x24cb6980995aeb7d5a9204e04b17dcd1e99a4694. Loss converted: 175.2083 WBNB x $325.71 at incidentTimestamp 1653374630 (DefiLlama coingecko:binancecoin) = $57,067."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x2453dee5e0b4780c5ed74154219c78767ea1ce2c9e5a1130284cafd36ec75c25"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xeffab2e09381693f8ba2f4b13c7039925c99de1e11912a8e8332eb5cd46d23f2"
+    },
+    {
+      "id": "source-7",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0x94e06c77b02ade8341489ab9a23451f68c13ec1c#code"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc645d45e78af1d6d11b667bc55bffba456c3b5a781ec4cb4ddd2dab425414e77"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xbbcb2f12893d0026dde1ff2efe2e427fe8c6945948c0415468322587584dd5ba"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x07e0518c8defdde763d4fd9c7c3eeaa74286b1c93140f117d004df50088cafd3"
+    },
+    {
+      "id": "source-11",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1653374630/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796079481
+    },
+    {
+      "id": "source-12",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1653375090/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796079484
+    },
+    {
+      "id": "source-13",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1653385297/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796079484
+    },
+    {
+      "id": "source-14",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:03:01Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, debug_traceTransaction callTracer and prestateTracer diffMode, debug_traceCall with state override) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist).\n\nROOT CAUSE. HackDao 0x94e06c77 is verified (contract Token, solc 0.8.7, not a proxy). Constructor args: owner 0xbc1424bf, poolAddress 0x4e67e7b7, defaultAddress 0xae643a9d, feeRatio 12, destroyRatio 4, poolRatio 2. The constructor also creates uniswapV2Pair = HackDao/USDT 0xbdb426a2. In _transfer, if neither party is whitelisted and the recipient is uniswapV2Pair, it requires senderBalance >= amount + fee and debits fee = amount x _feeRatio/100 from the sender in addition to amount. It credits destroy, pool and the seven referral levels, and the recipient gets the full amount. The sender is never checked to be anything but a seller. The HackDao/WBNB pair 0xcd4cdaa8 (PancakeSwap factory 0xca143ce3, created by 0xea04ee1e in 0x677ce42a at block 15332894 index 118 with its first Mint) is a second pool that is not uniswapV2Pair. Its skim(to = USDT pair) therefore pays 12% more HackDao than the surplus out of its own balance, with no K check. A debug_traceCall prestateTracer diff of transfer(USDT pair, 1,000e18) from the WBNB pair at block 18073756 lowers the pair's balance slot (mapping slot 0) from 11,335.604931335159291659 to 10,215.604931335159291659 (-1,120). With only the whitelist slot for the pair overridden to 1, it lowers it to 10,335.604931335159291659 (-1,000).\n\nANCHOR. Source-1 callTracer (block 18073757 index 96): EOA 0xcfc591db calls contract 0x24cb6980, which flash-borrows 2,500 WBNB from 0x0fe261ae and buys 10,315.40 HackDao on the WBNB pair (swapExactTokensForTokens of 1,994.92 WBNB). It transfers 9,077.55 HackDao to the WBNB pair and calls WBNB-pair skim(0xbdb426a2): the pair sends 7,988.25 HackDao to the USDT pair, and the 12% fee is also taken from it. It then calls USDT-pair skim(0x24cb6980) and WBNB-pair sync(), and sells 7,029.66 HackDao for 2,170.055 WBNB. Smaller swaps follow, it repays 2,500 WBNB, withdraws 175.208 BNB and forwards it to 0x86d7cbde.\n\nEARLIEST USE AND CAMPAIGN. eth_getLogs of every HackDao Transfer into the USDT pair from deployment 15153708 to 18073757 returns 2,302 logs from 1,000 distinct senders. Only one sender has pair code (token0 = HackDao): the WBNB pair, and its single log is in source-1. Every other sender is an EOA (or now a delegated EOA) or the attack contract. The same query over 18073758-18573757 returns only source-5 and source-6, and after source-6 the WBNB pair holds 0.0000116 WBNB.\n\nAGE. getcontractcreation and the receipt put creation at block 15153708 index 150 by 0xbc1424bf. keccak256(eth_getCode) is empty at 15153707 and 0x1e8a04ca... at 15153708, 18073756 and 18077301. All owner (0xbc1424bf) calls into the token before the anchor, from its txlist to block 18073757 (204 txs): setWhiteList x10 for team addresses at 15186353-15186857; setLevel(1|2, x) at 15369541-15369572; setWhiteList(0xcd4cdaa8, true) source-9 at 15370710 index 56; setWhiteList(0xcd4cdaa8, false) source-10 at 15370947 index 76; setLevel(1..7, 0) at 15382133-15382146; setPoolRatio(8) at 15382162; setWhiteList toggles for 0xa9f76663, 0x82eae50e and 0x825e7d9a (each back to false) at 15529517-15530811; setPoolAddress(0x46531eb3) at 15560757; transferOwnership(0x1) at 15561062 (LogOwnerChanged); no setFeeRatio. prestateTracer diffs: source-9 writes slot keccak(pair . 6) = 0x3f025896... 0 -> 1, and source-10 writes it 1 -> 0. eth_getStorageAt gives 1 at 15370946 and 0 at 15370947. isWhiteListed(pair) is false at 15332894 and 15370709, true at 15370710 and 15370946, and false at 15370947 and 18073756. The USDT pair, 0x24cb6980 and the three toggled addresses are not whitelisted at 18073756. Age = 1653374630 - 1645209287 = 8,165,343 s.\n\nLOSS. As in the loss notes; DefiLlama WBNB 326.0445 (point 1653374541), 325.1679 (1653375116) and 321.6092 (1653385412)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-14"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-05/HackDao_exp.sol",
+    "seed:hackdao:2022-05-24:hackdao-token-pair-balance-skim"
+  ]
 }

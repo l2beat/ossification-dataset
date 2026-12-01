@@ -5,7 +5,7 @@
     "name": "UnprotectedArbBot",
     "slug": "unprotected-arb-bot"
   },
-  "name": "UnprotectedArbBot",
+  "name": "Arbitrage bot 0xa31722ca's unauthenticated swap-and-sweep call spends its owner's WETH allowance",
   "incident": {
     "chainId": 8453,
     "exploit": {
@@ -15,49 +15,104 @@
       "timestamp": 1785397379
     },
     "attackerAddresses": [
-      "0xbdce6bdd52baceadd1fc91bf01f3bc6ab24df17a"
+      "0xbdce6bdd52baceadd1fc91bf01f3bc6ab24df17a",
+      "0x45e7503fae45bed10db4540decf97fc8f84c15cc",
+      "0x797c889d8df4498640f018d7e5d5f0df5bea6dc8"
     ]
   },
-  "summary": "Selector 0x42be3129 exposed an unauthenticated arbitrary call and token sweep, letting anyone spend the owner's pre-granted WETH allowance through the victim and receive the proceeds.",
+  "summary": "Unverified arbitrage bot 0xa31722ca on Base belongs to EOA 0x38621874, which deployed it and approved it to spend the EOA's WETH. Its selector 0x42be3129 takes (tokenIn, amountIn, tokenOut, minOut, target, data). It pulls amountIn of tokenIn from msg.sender to target, makes a raw CALL to target with data, checks its tokenOut balance against minOut and transfers that whole balance to msg.sender. The function never checks the caller, and target and data are unrestricted. The attacker's helper contract called it with target WETH and data WETH.transferFrom(owner, bot, 16.623 WETH). That amount is the owner's entire remaining allowance to the bot. The bot pulled the WETH from the owner and swept it to the helper, which forwarded it to the attacker.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 31700,
-      "valuationTimestamp": 1785397379,
-      "method": "unspecified",
-      "sourceIds": []
+      "amount": 31611.41939791185,
+      "valuationTimestamp": 1785397289,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-5"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH"
+        },
+        "amount": "16.623029776956898128",
+        "usdValue": 31611.41939791185,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1785397289,
+          "unitPriceUsd": 1901.664126339477,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The owner EOA 0x38621874 lost 16.623029776956898128 WETH: Transfer log 248 (owner to bot), then 249 (bot to helper) and 250 (helper to attacker EOA). The bot's WETH allowance from the owner fell from 16.623029776956898128 to 0, and the owner kept the 56.92 WETH above the allowance. No other token was at risk. At block 49304015 the owner's and operator 0x49b17900's allowances to the bot for cbETH, Cake, EURC, msETH and USDT were all 0, and the bot held no tokens and no ETH. The WETH is valued at DefiLlama's latest observation before the exploit, $1,901.664126 at 1785397289 (90 s earlier). The attacker made no disposal. The seed's $31.7k used $1,904.74 per WETH. On 2026-07-31 (tx 0x0d9238b9, block 49352124) the owner asked the attacker onchain to refund 9 WETH. No refund to the owner is in the WETH logs to block 49400000, and recoveries would not reduce gross loss in any case."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xa31722ca2a32695280d0e7e325b3dd6d699fc170",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xa31722ca2a32695280d0e7e325b3dd6d699fc170",
+        "codeHash": "0xdc46c2841be7f014cd2eac38bd73ec92b61faa3b824780ef6d7ce18287742a30"
+      },
       "deployment": {
-        "timestamp": 1744560111
+        "transactionHash": "0xd0ce2659afb200126562244489a85e718d99ade4e2083545bb64e4612e492a94",
+        "blockNumber": 28885382,
+        "transactionIndex": 52,
+        "timestamp": 1744560111,
+        "creatorAddress": "0x386218744a2053d949a1cafae0b7b49a35e03f53"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1744649373,
+        "blockNumber": 28930013,
+        "transactionHash": "0x21c785b0af32dd20c4d717c1767dacdb707f69fb7d38b00007c4ec93863f968b",
+        "transactionIndex": 78,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x4200000000000000000000000000000000000006",
+          "callData": "0xdd62ed3e000000000000000000000000386218744a2053d949a1cafae0b7b49a35e03f53000000000000000000000000a31722ca2a32695280d0e7e325b3dd6d699fc170",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000056bc75e2d63100000"
+        },
+        "description": "The owner's WETH.approve(bot, 100 WETH) moved WETH.allowance(owner, bot) from 0 to 100e18 (Approval log 285). The open 0x42be3129 path can only take the owner's WETH through this allowance, and it was 0 immediately before: the owner's earlier 70 WETH and 5 WETH approvals (blocks 28887929 and 28910160) had been used up by its own arbitrage. No Approval for this owner-spender pair follows. WETH9 allowances only fall through transferFrom, and the allowance was still 16.623 WETH at 49304015, so it stayed non-zero from this write until the exploit. This is the latest change the drain needed. How much of the allowance remained only sets the size of the loss."
       },
-      "codeAgeSeconds": 40837268,
-      "failureModeId": "provisional:eip155:8453:0xe831f3991132cbaffbb4a3738da7d1e254a6c02f0adce605a333229a61e27ad7:failure-1",
+      "codeAgeSeconds": 40748006,
+      "failureModeId": "failure:arb-bot-a31722-unauthenticated-swap-call-sweep",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-6"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-6"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The bot is unverified. The root cause is read from the exploit call trace and the disassembled dispatch path, not from source.",
+          "Age-basis alternative: the bot's deployment (block 28885382, 1744560111) gives 40,837,268 s, 89,262 s longer than the allowance re-enablement used here."
+        ],
+        "reviewSourceIds": [
+          "source-6"
         ]
       }
     }
@@ -75,13 +130,43 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "48c978bb245f8b624a28903267ce0ae887f15504",
       "path": "src/test/2026-07/UnprotectedArbBot_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0xd0ce2659afb200126562244489a85e718d99ade4e2083545bb64e4612e492a94"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x21c785b0af32dd20c4d717c1767dacdb707f69fb7d38b00007c4ec93863f968b"
+    },
+    {
+      "id": "source-5",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1785397300/base:0x4200000000000000000000000000000000000006?searchWidth=300",
+      "observedAt": 1796090674
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:06:55Z",
+      "note": "Reviewed on a Base archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_call, eth_getLogs, eth_getBlockReceipts, eth_getTransactionByBlockNumberAndIndex) and Etherscan v2 (chainid 8453). getsourcecode reports the bot as unverified; txlist was also used.\n\nROOT CAUSE. Runtime of 0xa31722ca at 49304015: 9,528 bytes, keccak 0xdc46c284.... The dispatcher routes 0x42be3129 to 0x00c8. That path checks callvalue, decodes, and at 0x0201 calls the safeTransferFrom helper 0x13f4 with (tokenIn, CALLER, target, amountIn). It then CALLs target with the caller's bytes and reverts 'swap failed' on failure, reads tokenOut.balanceOf(this) and reverts 'slippage' below minOut, and at 0x035c calls safeTransfer 0x14fe(tokenOut, CALLER, balance). The runtime has a single CALLER-EQ comparison (0x12bd), and it is not on this path. The owner's 31 direct calls to 0x42be3129 (blocks 28888009-41494512) pass pair.swap (0x022c0d9f) as data, so this is the bot's arbitrage entry point.\n\nANCHOR. Source-1 (block 49304016, index 92) is a contract creation from attacker EOA 0xbdce6bdd (nonce 4). Orchestrator 0x45e7503f creates helper 0x797c889d and reads WETH.balanceOf(owner) = 73.543 and WETH.allowance(owner, bot) = 16.623029776956898128. It calls helper.0x3b89bb86(owner, allowance). The helper calls bot.0x42be3129(WETH, 0, WETH, 16.623029776956898128e18, WETH, transferFrom(owner, bot, 16.623029776956898128e18)). The callTracer shows the bot doing WETH.transferFrom(helper, WETH, 0), then WETH.transferFrom(owner 0x38621874, bot, 16.623...) (log 248), balanceOf(bot), and WETH.transfer(helper, 16.623...) (log 249). The helper then calls WETH.transfer(attacker EOA, 16.623...) (log 250). The orchestrator requires the attacker's WETH balance to be at least 1e18.\n\nLOSS. 16.623029776956898128 WETH from owner EOA 0x38621874, priced at DefiLlama base:WETH $1,901.664126339477 (observation 1785397289, the latest before the exploit) = $31,611.42. Allowances to the bot at 49304015 for cbETH 0x2ae3f1ec, Cake 0x3055913c, EURC 0x60a3e35c, msETH 0x7ba6f017 and USDT 0xfde4c96c are 0, both from the owner and from operator 0x49b17900. These are every token with an Approval to the bot, found by eth_getLogs for Approval(any owner, bot) over 28885382-49400000 (80 logs). The bot's ETH and token balances are 0.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs over 28885382-49400000 returned 430 WETH Transfer logs from the owner (428 transactions). The sender of each was resolved by (blockNumber, transactionIndex) through eth_getTransactionByBlockNumberAndIndex. Of the 176 non-zero transfers, every one except the anchor was sent by the owner itself; the rest are zero-value address-poisoning transfers. For the five other approved tokens there are 168 non-zero Transfer logs from the owner or 0x49b17900, all in transactions those two addresses sent. All 33 Transfer logs out of the bot (any token) come from owner or operator transactions, except the anchor and the attacker's later zero-value attempt 0x5ced08f6 (block 49358525). Earlier attacker transactions, a failed Kyber router call and a contract creation at 48781896 that only emits one event, do not touch the bot. So no earlier exercise or later material leg exists.\n\nTARGET IDENTITY AND AGE. Bisecting eth_getCode gives first code at 28885382. eth_getBlockReceipts gives creation tx 0xd0ce2659 (index 52, from the owner, contractAddress 0xa31722ca). The runtime hash is identical at 28885382 and 49304015 (no proxy pattern: three dispatch selectors plus callbacks, and slot 0 holds 0x72ab388e). Every Approval(owner, bot) on WETH: block 28887929 (70 WETH), 28910160 (5 WETH) and 28930013 (100 WETH, tx 0x21c785b0, index 78, log 285, approve 0x095ea7b3 from the owner). eth_call allowance(owner, bot) returns 0 at 28887928, 70e18 at 28887929, 1.18e18 at 28910159, 5e18 at 28910160, 0 at 28930012, 100e18 at 28930013, 25.25e18 at 29000000, 16.624e18 at 35000000 and 16.623029776956898128e18 at 49304015. The 28930013 write is the last change from zero to a usable allowance, and the age is measured from it: 1785397379 - 1744649373 = 40,748,006 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2026-07/UnprotectedArbBot_exp.sol",
+    "seed:unprotected-arb-bot:2026-07-30:unprotectedarbbot"
+  ]
 }

@@ -5,7 +5,7 @@
     "name": "VTF Token",
     "slug": "vtf"
   },
-  "name": "VTF reward calculation flaw",
+  "name": "VTF holding reward accrues retroactively from a stale balance timestamp",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,100 @@
       "timestamp": 1666863608
     },
     "attackerAddresses": [
-      "0x57c112cf4f1e4e381158735b12aaf8384b60e1ce"
+      "0x57c112cf4f1e4e381158735b12aaf8384b60e1ce",
+      "0x450595e4a42cc08c14091b08dbab654a68b0a877"
     ]
   },
-  "summary": "VTF's reward accounting credits a holder's share from their instantaneous balance rather than an accrued stake, so the attacker cycled a large borrowed balance through the reward claim and drained the contract's USDT.",
+  "summary": "VTF mints a holding reward of 1% per day on a holder's current raw balance times the time since userBalanceTime. The public updateUserBalance sets that timestamp for any address on first call, even with a zero balance, and only refreshes it when it mints something, which never happens while the address holds less than 100 VTF. A balance moved into a long-registered empty address therefore earns reward for the whole time since registration. Two days before the exploit the attacker created 400 helper contracts and registered all 401 addresses. It then flash-borrowed 100,000 USDT, bought VTF, and passed the balance through the 400 helpers, calling updateUserBalance at each hop. Each hop minted about 2.2% of the balance, compounding 118,192 VTF into 419.9 million VTF, which it sold into the VTF/USDT pair for 158,450.65 USDT. The attacker kept 58,450.65 USDT, and the pair lost 59,060.63 USDT.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 58451,
+      "amount": 59060.634299711755,
       "valuationTimestamp": 1666863608,
-      "method": "unspecified",
+      "method": "stablecoin-par",
       "sourceIds": [
-        "source-4"
+        "source-1"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "59060.634299711755079085",
+        "usdValue": 59060.634299711755,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1666863608,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "USDT depletion of the VTF/USDT pair 0x825ef6a0f26a06367d6415fd34f9c9174fdf11e1 in source-1: USDT.balanceOf(pair) was 59,084.242709210571510313 at block 22535102 and 23.608409498816431228 at block 22535103, a drop of 59,060.634299711755079085 USDT. The receipt's USDT logs show the 100,000 USDT flash-loan buy going into the pair (logs 0x34 and 0x3d). They also show the token's own swapAndLiquify: 10,063.01 USDT went out to the warp contract and 9,453.03 USDT was added back as liquidity, leaving 609.98 USDT in the VTF contract. The attacker's dump drew 158,450.654966349811745996 USDT from the pair (log 0x373), it repaid 100,000 USDT to 0x26d0c625 (log 0x376) and sent 58,450.654966349820134604 USDT to its EOA (log 0x377). The loss is counted at the pair (its LPs); the attacker's flash-loan principal is not victim loss. USDT (BSC-USD) is valued at par. This is a single-transaction campaign: the attacker's earlier attempt 0x5a8aa7ab (block 22394456) and its retries 0x7315a1c3 and 0x82f557bd after the anchor all reverted."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xc6548caf18e20f88cc437a52b6d388b0d54d830d",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xc6548caf18e20f88cc437a52b6d388b0d54d830d",
+        "codeHash": "0xec0884ba65a6f8be060f9f321b7837f1997b91af9ca6145c86d5a56407e29606"
+      },
       "deployment": {
         "timestamp": 1665322990,
+        "blockNumber": 22027989,
+        "transactionHash": "0x66397e56747ba887a0bf1b04113a57bc2a56993cbcedae69afbb683999328562",
+        "transactionIndex": 45,
         "creatorAddress": "0xf3303397e89d2e7557b02bf7a44f11d0ebf9ceff"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1665411073,
+        "blockNumber": 22057151,
+        "transactionHash": "0x291d6aacf80c63c9930542292302c2e42f7e33e0c70b6979574a1359a836815b",
+        "transactionIndex": 70,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x825ef6a0f26a06367d6415fd34f9c9174fdf11e1",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x63442801000000001969368974c05b000000000000000ed2b525841adfc00000"
+        },
+        "description": "The first addLiquidity, by 0xa8154b6e through router 0x7529740e, seeded the empty VTF/USDT pair with 70,000 USDT and 120,000 VTF. It wrote the pair's packed reserves (slot 8) from zero, locked 1,000 LP at the zero address, and set VTF startSwapTime (slot 0x27) to 1665411073. Before this the pair, created in the constructor, held no reserves, so retroactively minted VTF could not be turned into USDT. This is the latest persistent change without which the exploited path had nothing to drain, the same treatment as the pool initialisation in the AES and MARS records. Later liquidity changes only set its size. The only owner setter calls are changeSwapWarp (block 22028078, before this), transferOwnership, and excludeFromFees, which only exempts fees and never touched attacker addresses. No call to changeTokenStartTime or changeManagerCanMint, the reward gates, was ever made."
       },
-      "codeAgeSeconds": 1540618,
-      "failureModeId": "provisional:eip155:56:0xeeaf7e9662a7488ea724223c5156e209b630cdc21c961b85868fe45b64d9b086:failure-1",
+      "codeAgeSeconds": 1452535,
+      "failureModeId": "failure:vtf-stale-balance-timestamp-retroactive-holding-reward",
       "evidence": {
         "identitySourceIds": [
-          "source-2",
-          "source-4"
+          "source-1",
+          "source-5",
+          "source-6"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-6",
+          "source-7",
+          "source-8"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reset is the pair's first liquidity provision, not an owner parameter. It is treated as the causal configuration change because it created the only USDT the retroactive reward could be sold for, as in the AES and MARS records. Measured from deployment instead, the age would be 1,540,618 s.",
+          "Earlier-exercise scan: no pre-anchor transaction mints VTF to an address after that address received at least 100 VTF in the same transaction, which is the deliberate form of the defect. Ordinary holders who fell below 100 VTF and later topped up across transactions also received small stale-window accruals; these are treated as ordinary use, not exploits. The pair's USDT reserve stayed between 56.6k and 59.1k USDT from block 22200000 to the anchor."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
       }
     }
@@ -91,13 +136,47 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: VTF 0xc6548caF18e20F88cC437a52B6D388b0D54d830D created 2022-10-09T13:43:10Z by 0xf3303397e89d2e7557b02bf7a44f11d0ebf9ceff, unrelated to attack sender 0x57c112cf4f1e4e381158735b12aaf8384b60e1ce; no EIP-1967 Upgraded events, age measured from deployment. Loss verified onchain: 59,060.63 USDT left 0x825ef6a0f26a06367d6415fd34f9c9174fdf11e1 and 58,450.66 USDT reached the attacker."
+    },
+    {
+      "id": "source-5",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0xc6548caf18e20f88cc437a52b6d388b0d54d830d#code"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x66397e56747ba887a0bf1b04113a57bc2a56993cbcedae69afbb683999328562"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x291d6aacf80c63c9930542292302c2e42f7e33e0c70b6979574a1359a836815b"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x74c63833219e751a38908860b9092b4acda3fb10fecefed3c480f7f85a346742"
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:03:01Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call with state override, eth_getLogs, debug_traceTransaction callTracer and prestateTracer diffMode) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist).\n\nROOT CAUSE. VTF 0xc6548caf is verified (contract VTF, solc 0.8.7, not a proxy). balanceOf adds getUserCanMint(account), which is zero unless userBalanceTime > 0, the raw balance is at least 100e18, tokenStartTime < now, maxCanMint and managerCanMint; otherwise it is raw/100/86400 x (now - userBalanceTime). updateUserBalance(_user) is public. When userBalanceTime is zero it sets it to now; otherwise it mints canMint and refreshes the timestamp only when canMint > 0. _transfer calls it for the parties before moving tokens, so an address holding under 100 VTF keeps a stale timestamp, and the next call after it receives a balance mints reward on that balance for the whole stale window. Storage slots: raw balances are mapping slot 2 and userBalanceTime is mapping slot 32. Hop-1 helper 0x1dd55741 has userBalanceTime 0x6357642e (1666671662) and raw balance 0 at block 22535102. eth_call getUserCanMint(0x1dd55741) at 22535102 returns 0 unmodified, and 22.215624999999857820 VTF with only its slot-2 balance overridden to 1,000 VTF, i.e. 1,000/100/86400 x 191,943 s of a balance it never held.\n\nATTACK. The attacker EOA 0x57c112cf created contract 0x450595e4 at 22471982. Registration tx source-8 (0x74c63833, block 22471986) CREATEs 400 helpers and makes 401 updateUserBalance calls. In source-1 (block 22535103, index 30) 0x26d0c625 lends 100,000 USDT, the contract buys VTF via router 0x7529740e and runs 401 updateUserBalance calls plus 400 helper transfers. The receipt has 812 VTF Transfer logs, of which 399 mints to an address that had just received over 100 VTF in the same transaction; the first is 2,625.74 VTF to 0x0057da39 on 118,191.77 VTF. The contract sells into the pair (VTF reserve after: 419,897,018 VTF) and the USDT flows are as in the loss notes. The EOA's earlier contracts 0xc8384424 and 0x03a5b99f (created at 22394230 and 22394233, each sent a 0x320bd352 registration call at 22394305 and 22394309) preceded an attempt through 0xc8384424, 0x5a8aa7ab at 22394456, which reverted; so did the post-anchor retries 0x7315a1c3 and 0x82f557bd through 0xc8384424. The EOA's txlist (21 txs) has no other call into VTF.\n\nEARLIEST USE. eth_getLogs for every VTF Transfer from deployment to 22535102 returns 9,335 logs in 1,923 transactions, 5,331 of them mints. A same-transaction receive-then-mint scan (a mint to X after a non-mint transfer of at least 100 VTF into X in the same transaction) has zero pre-anchor hits and 399 hits in source-1. The largest pre-anchor mints (25-46k VTF each, blocks 22321011-22337358) are 11-level inviterUserBalance rewards on tiny buys and wallet-to-wallet transfers of the resulting upline balances. inviterUserBalance mints getUserCanMint without refreshing the timestamp, a distinct missing checkpoint that is not merged here. The pair's USDT reserve, sampled from 22057151 to 22535102, never fell below 56,610 USDT, so no earlier drain exists.\n\nAGE. getcontractcreation and the receipt put creation at block 22027989 index 45 by 0xf3303397 (constructor arg tokenOwner 0x77b84a68). keccak256(eth_getCode) is empty at 22027988 and 0xec0884ba... at 22027989, 22057151 and 22535102. Successful direct txs before the anchor are changeSwapWarp(0x7ac8ba52) at 22028078 by 0xf3303397, transferOwnership(0xcc7dcaf5) at 22049813, 113 excludeFromFees(x, true) calls from 22052783 to 22401944 (none for 0x57c112cf, 0x450595e4, 0xc8384424 or 0x03a5b99f), approves and transfers. There are no changeTokenStartTime, changeManagerCanMint, updateUniswapV2Router or setSwapAndLiquifyEnabled calls, and managerCanMint and maxCanMint are true and tokenStartTime is 1665322990 at 22535102. The pair's first Mint is source-7 (0x291d6aac, block 22057151 index 70). Its prestateTracer diff writes pair slot 8 from 0 to 0x63442801|120,000e18 VTF|70,000e18 USDT, LP balanceOf(0x0) to 1000, and VTF slot 0x27 (startSwapTime) to 0x63442801. eth_getStorageAt of slot 8 is 0 at 22057150 and has that value at 22057151, and getReserves is (0, 0) at 22057150. Age = 1666863608 - 1665411073 = 1,452,535 s.\n\nLOSS. As in the loss notes; stablecoin par."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-10/VTF_exp.sol",
+    "seed:vtf:2022-10-27:vtf-reward-calculation-flaw"
+  ]
 }

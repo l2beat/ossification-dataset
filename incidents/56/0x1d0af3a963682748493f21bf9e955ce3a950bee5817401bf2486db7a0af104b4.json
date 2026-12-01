@@ -5,7 +5,7 @@
     "name": "Burns Defi",
     "slug": "burns-defi"
   },
-  "name": "BurnsBuild burnToHolder / receiveRewards",
+  "name": "BurnsBuild burnToHolder pays BNB at a live spot quote",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,53 +15,104 @@
       "timestamp": 1707102128
     },
     "attackerAddresses": [
-      "0xc9fbcf3eb24385491f73bbf691b13a6f8be7c339"
+      "0xc9fbcf3eb24385491f73bbf691b13a6f8be7c339",
+      "0xb5eebf73448e22ce6a556f848360057f6aadd4e7"
     ]
   },
-  "summary": "BurnsBuild.burnToHolder() credits the caller with rewards proportional to a burn it does not otherwise account for, so a flash-loan-funded burn/receiveRewards cycle drained the reward pool.",
+  "summary": "BurnsBuild.burnToHolder prices the BURNS a caller burns with uniswapRouter.getAmountsOut against WBNB and has the BurnsDeFi token send that many BNB from its reward pool into BurnsBuild, crediting the caller with deserved/1e9 reflection units that receiveRewards later pays out at 1e9 wei each (capped at twice the burn credit). The quote is the live BURNS/WBNB pair spot price, so nine seconds after trading launched the attacker flash-borrowed 250,000 USDT from DODO, bought BURNS with 807.2 WBNB to pump the pair, burned 34,274 and 246,430 BURNS at the inflated quote (50 and 284.456 BNB, the token's entire pool), claimed 311.62 BNB through receiveRewards, sold the remaining BURNS back and repaid the loan, keeping 64,324.71 USDT.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 67000,
+      "amount": 80783.30173128538,
       "valuationTimestamp": 1707102128,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-9"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": null,
+          "symbol": "BNB"
+        },
+        "amount": "266.523595286325883038",
+        "usdValue": 80783.30173128538,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707102128,
+          "unitPriceUsd": 303.1,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-10"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Net native-BNB depletion of the burn-reward pool held by the BurnsDeFi token 0x91f1d3c7ddb8d5e290e71f893bad45f16e8bd7ba and BurnsBuild 0x4fb9657ac5d311dd54b37a75cfb873b127eb21fd in source-1, from prestateTracer diffMode balances: token 334.456317385659142067 -> 45.097795719674116962 BNB, BurnsBuild 5.342952216591049391 -> 28.177878596250191458 BNB, net -266.523595286325883038 BNB, equal to the WBNB contract's native increase in the same transaction. The 45.098 BNB the token received back comes from its own fee-swap of BURNS into the pair during the attacker's dump, funded by the attacker's pump WBNB, so it is netted as an attacker input. The BURNS/WBNB pair 0x928cd66dfa268c69a37be93bf7759dc8ee676bf8 ended 49.78 WBNB richer and 286,860.49 BURNS poorer; its WBNB gain is not deducted and burned or retained BURNS is not valued. The attacker's realised profit was 64,324.708722666231791969 USDT plus 56,140.90 BURNS; the difference from the pool depletion is the 49.78 WBNB left in the pair and slippage on the USDT/WBNB pair. BNB at DefiLlama 303.1 USD (point 1707102021); BNB is deep-market, so the attacker's disposal does not set its price. Single-transaction campaign (see review note)."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x4fb9657ac5d311dd54b37a75cfb873b127eb21fd",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x4fb9657ac5d311dd54b37a75cfb873b127eb21fd",
+        "codeHash": "0xf3e98a3fb70c4bf3b7b3c9bed91776e34c95cd2b63503bbe8e6a5ee348fea22d"
+      },
       "deployment": {
         "timestamp": 1707072402,
+        "blockNumber": 35848296,
+        "transactionHash": "0x352d38b9562b9269030987d02820c55d5d5c37bb824351b673876a50e6b506f4",
+        "transactionIndex": 50,
         "creatorAddress": "0xf59fc943f22e976bc74b29fffe1fc711dfab5600"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1707102119,
+        "blockNumber": 35858187,
+        "transactionHash": "0xb20a4d6079546a2b8f1df3fa0f1c3abbbac7e0ef75e6ac816ced07bba269aeac",
+        "transactionIndex": 3,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x91f1d3c7ddb8d5e290e71f893bad45f16e8bd7ba",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000012",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000100",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000101"
+        },
+        "description": "The 150,000th airdrop claim made BurnsAirdrop 0x4ecc38094cd9f06567625a04a6b723c5447e4cd7 call BurnsDeFi.setLaunch(true), writing launch (byte 0 of token slot 0x12) 0 -> 1, and forward its 331.87 BNB to the token. BurnsDeFi.burnToholder and every non-exempt BURNS transfer (including buys from the pair) revert 'unlaunch' until then, so this write armed BurnsBuild's spot-quoted payout; the BNB funding only sets its size. BurnsBuild had been wired to the token by setMainToken at block 35849247 and the token to BurnsBuild by setburnsHolder at 35849234."
       },
-      "codeAgeSeconds": 29726,
-      "failureModeId": "provisional:eip155:56:0x1d0af3a963682748493f21bf9e955ce3a950bee5817401bf2486db7a0af104b4:failure-1",
+      "codeAgeSeconds": 9,
+      "failureModeId": "failure:burnsbuild-burntoholder-spot-quote-payout",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-5",
+          "source-10"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-7",
+          "source-8",
+          "source-10"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The launch write was made by a public airdrop claim rather than an owner setter; it is treated as the causal configuration change because it is the latest persistent write without which neither burnToHolder nor buying BURNS from the pair was possible (as in the MARS record). Measured from setMainToken (block 35849247) the age would be 26871 s, from deployment 29726 s."
+        ],
+        "reviewSourceIds": [
+          "source-10"
         ]
       }
     }
@@ -89,13 +140,55 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: victim 0x4fb9657Ac5d311dD54B37A75cFB873b127Eb21FD created 2024-02-04T18:46:42Z by 0xf59fc943f22e976bc74b29fffe1fc711dfab5600, which is not the attack-tx sender 0xc9fbcf3eb24385491f73bbf691b13a6f8be7c339; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain)."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x352d38b9562b9269030987d02820c55d5d5c37bb824351b673876a50e6b506f4"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xbf6efb1301d292a6c81747b2cadc94356fc5e51cecce056387edb1390e7f7e0e"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x61f4e338833cc90cfa96dabc5c19186f8b6526ac49c3ce954f6376f61c322961"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xb20a4d6079546a2b8f1df3fa0f1c3abbbac7e0ef75e6ac816ced07bba269aeac"
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1707102128/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796076309
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T22:06:41Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and age history on BSC archive RPC (eth_getCode, eth_call with state override, eth_getStorageAt, debug_traceTransaction callTracer and prestateTracer diffMode) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, txlistinternal). ROOT CAUSE. BurnsBuild 0x4fb9657a (verified, BurnsBuild, solc 0.8.23, not a proxy) burnToHolder(amount, inv): deserved = uniswapRouter.getAmountsOut(amount, [_burnsToken, WETH])[1]; _burnsToken.burnToholder(sender, amount, deserved) (verified BurnsDeFi 0x91f1d3c7: only burnsHolder, require(launch), moves amount BURNS from sender to BurnsBuild and sends deserved BNB from its own balance to BurnsBuild); then BURNS to dEaD and burnFeeRewards credits deserved/1e9 reflection units (burnAmount) and redistributes via arriveRewards. receiveRewards pays canRewards = min(balance - burnAmount, 2*burnAmount) times 1e9 wei. Source-1 callTracer: DODO 0xd5f05644 flash 250,000 USDT -> USDT/WBNB pair 0x16b9a828 (807.204 WBNB) -> BURNS/WBNB pair 0x928cd66d (1,669,207 BURNS to attack contract 0xb5eebf73) -> burnToHolder x2 (token sends 50 and 284.456317385659142067 BNB, its entire balance, to BurnsBuild; receipt logs 309-317) -> receiveRewards 0x991a7476 pays 311.621391006 BNB -> BURNS dumped (logs 326-336) -> 64,324.708722666231791969 USDT to EOA 0xc9fbcf3e (log 343). AGE. getcontractcreation and source-5 receipt: BurnsBuild created at block 35848296 index 50 by 0xf59fc943; keccak256(eth_getCode) empty at 35848295 and 0xf3e98a3f... at 35848296, 35849215, 35849216 and 35858189. Owner 0xf59fc943 txlist 35840000-35900000 (13 txs): setMainToken(0xc683c7ff, 35848299), setburnsHolder on an earlier token 0xc464db51 (35849102), token 0x91f1d3c7 created 35849216 (runtime 0x9b430804...), token.setburnsHolder(BurnsBuild) source-7 (35849234 index 36), BurnsBuild.setMainToken(0x91f1d3c7) source-6 (35849247 index 47; _burnsToken() 0xc683c7ff at 35849246, 0x91f1d3c7 at 35849247), then renounceOwnership on both at 35859532/35859560, after the exploit. Binary search of launch() over 35849216-35858190: false at 35858186, true at 35858187. Token txlistinternal: the only airdrop->token BNB transfer is in source-8 (block 35858187 index 3, from EOA 0x62705047 claiming 0.002 BNB), whose prestateTracer diff writes token slot 0x12 0x100 -> 0x101 and raises the token balance from 0.528 to 333.827 BNB; slot 0x12 is 0x101 at 35858189. eth_call of burnToHolder(100e18, 0) from holder 0x62705047 at block 35858186 reverts 'unlaunch'; the same call with only slot 0x12 overridden to 0x101 succeeds, and it succeeds unmodified at 35858187, so the launch write (not the BNB funding) is the necessary gate. Age 1707102128 - 1707102119 = 9 s. EARLIEST USE AND CAMPAIGN. BurnsBuild direct txlist 35848296-36468052 (16,965 txs) and txlistinternal from 35848296 (15,090 entries to block 58640946): the first burnToHolder is at 35858188; every token->BurnsBuild or BurnsBuild->caller BNB transfer in 35848296-36468052 belongs to a direct EOA call except source-1, the only contract-mediated (flash-loan capable) one. Pre-anchor payouts are ordinary burns of at most 1.25 BNB. The six largest later payouts (11.9-19.9 BNB, blocks 37012560-42050663) are direct EOA receiveRewards calls; no other token->BurnsBuild transfer exceeds 10.84 BNB. LOSS. As in the loss notes; DefiLlama WBNB 303.1 USD (source-9). Separate codebase from the ZZF/ZongZi record (runtime 0x916f1ca4..., March 2024), which repeats the design in a different deployment and campaign."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-02/BurnsDefi_exp.sol",
+    "seed:burns-defi:2024-02-05:burnsbuild-burntoholder-receiverewards"
+  ]
 }

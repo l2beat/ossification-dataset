@@ -5,7 +5,7 @@
     "name": "AIS",
     "slug": "ais"
   },
-  "name": "AIS",
+  "name": "AIS market-mint inflation drained through the market vault's unprotected setAdmin",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,220 @@
       "timestamp": 1701262684
     },
     "attackerAddresses": [
-      "0x84f37f6cc75ccde5fe9ba99093824a11cfdc329d"
+      "0x7cb74265e3e2d2b707122bf45aea66137c6c8891",
+      "0x15ffd1d02b3918c9e56f75e30d23786d3ef2b5bc",
+      "0x84f37f6cc75ccde5fe9ba99093824a11cfdc329d",
+      "0x19c7849d10333188678fad560d2436cec11071a6",
+      "0xc4f82210c2952fcec77efe734ab2d9b14e858469"
     ]
   },
-  "summary": "unprotected setAdmin/harvestMarket let attacker seize admin and transfer out token reserves",
+  "summary": "The AISPACE token 0x6844ef18 adds 8% of every transfer into a registered pair, and 4% of every transfer out of one, to PendingMint. It does not check that a trade happened, so tokens sent to the AIS/USDT pair 0x1219f269 and returned with skim() inflate it freely. The public harvestMarket() then mints PendingMint - MintPosition to the market vault 0xffac2ed6. The vault's setAdmin has no access control, and its admin-only transferToken sends any token anywhere. In the anchor, a front-running bot replicated an exploit contract that 0x84f37f6c had just deployed. It flash-borrowed 3M USDT, bought AIS, and ran 100 transfer-and-skim loops that raised PendingMint from 293.9 to 18.9M AIS. It then harvested 1,543,728 AIS into the vault, made itself vault admin, pulled 1,389,358 AIS out, and sold them into the pair for 62,186.88 USDT. Three repeats within 1,095 blocks took the remaining 601.73 USDT.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 61000,
+      "amount": 62788.61756975918,
       "valuationTimestamp": 1701262684,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-2",
+        "source-3",
+        "source-4"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "62186.884783691370295991",
+        "usdValue": 62186.88478369137,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1701262684,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "68.110136332394560694",
+        "usdValue": 68.11013633239456,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1701262708,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-2"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "485.855938365105034123",
+        "usdValue": 485.85593836510503,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1701263773,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-3"
+          ]
+        },
+        "sourceIds": [
+          "source-3"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "47.766711370314153688",
+        "usdValue": 47.766711370314155,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1701265993,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1701265993,
+    "notes": "Each component is the net USDT outflow of the AIS/USDT PancakeSwap pair 0x1219f2699893bd05fe03559aa78e0923559cf0cf in one exploit transaction, from receipt Transfer logs. The attackers' flash-loaned 3M USDT buys and sells are netted within each transaction, and the 1,500 USDT PancakeV3 flash fee is attacker cost. (1) Anchor source-1, front-running bot 0x7cb74265 via 0x15ffd1d0, profit 60,686.88 USDT to 0x859444a2. (2) source-2, 0x19c7849d via 0xe0c27b99. (3) source-3, the original author 0x84f37f6c via 0x84589248. (4) source-4, 0xc4f82210 via 0x5313f4f0. All three repeat the same harvestMarket/setAdmin/transferToken sequence. Afterwards the pair held 4.93 USDT. AIS minted and sold is not valued separately, because its realised value is this USDT. USDT at par."
   },
   "targets": [
     {
       "id": "target-1",
-      "executionAddress": "0x6844ef18012a383c14e9a76a93602616ee9d6132",
-      "relationship": "unknown",
+      "executionAddress": "0xffac2ed69d61cf4a92347dcd394d36e32443d9d7",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xffac2ed69d61cf4a92347dcd394d36e32443d9d7",
+        "codeHash": "0x0037fd46398fbe701873e5db6655c6c4c024e63b66177a6a23afaae9887bdcf1"
+      },
       "deployment": {
-        "timestamp": 1700636998
+        "timestamp": 1700556329,
+        "blockNumber": 33681988,
+        "transactionHash": "0x36b39eb143621b75c77bf733f7afd6a85bcf8d846428ed1518ca7c7e1d3649bd",
+        "transactionIndex": 57,
+        "creatorAddress": "0x8ecdf988633f546c24c1b0b944f2d4ef496cb0f0"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1700640083,
+        "blockNumber": 33709836,
+        "transactionHash": "0xddb344f40b74eddf2a9f89c9e1431146d8847a05de718bc4e5397e57901f89ea",
+        "transactionIndex": 52,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xffac2ed69d61cf4a92347dcd394d36e32443d9d7",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000004",
+          "valueBefore": "0x00000000000000000000000024f7376c09df6fc0e1bd2080e73732e070ce73b5",
+          "valueAfter": "0x0000000000000000000000006844ef18012a383c14e9a76a93602616ee9d6132"
+        },
+        "description": "Owner 0x8ecdf988 called setAIS(0x6844ef18), moving the vault's AIS pointer (slots 3 and 4) from the earlier token 0x24f7376c to AISPACE. addMarketValue requires CALLER == slot 4, so until this write every AIS transfer to or from the pair reverted. It is the last necessary wiring of the exploited combination, 32 blocks after AISPACE registered the pair (target-2). Admin changes by the deployer are irrelevant because setAdmin is open."
       },
-      "codeAgeSeconds": 625686,
-      "failureModeId": "provisional:eip155:56:0x0be817b6a522a111e06293435c233dab6576d7437d0e148b45efcf7ab8a10de0:failure-1",
+      "codeAgeSeconds": 622601,
+      "failureModeId": "failure:ais-marketvault-unprotected-setadmin",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-7",
+          "source-11"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-7",
+          "source-9",
+          "source-11"
+        ]
       },
       "verification": {
-        "tier": "provisional",
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-11"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x6844ef18012a383c14e9a76a93602616ee9d6132",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x6844ef18012a383c14e9a76a93602616ee9d6132",
+        "codeHash": "0x796af905ff3f94266e289cd1f90faafa15f9d8626488caa4296df3b57bac8a60"
+      },
+      "deployment": {
+        "timestamp": 1700636998,
+        "blockNumber": 33708809,
+        "transactionHash": "0xdda2d55b648cf3bd5a2a5f5ec9c64129fb18dd21eb26ee46514b0f01471ea8de",
+        "transactionIndex": 53,
+        "creatorAddress": "0x8ecdf988633f546c24c1b0b944f2d4ef496cb0f0"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1700639987,
+        "blockNumber": 33709804,
+        "transactionHash": "0x7f77fa90ee35e72123d4fdbc2c4f1ab2a1dd437da75f5f2122a688959667e06a",
+        "transactionIndex": 50,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x6844ef18012a383c14e9a76a93602616ee9d6132",
+          "callData": "0xf70490ee0000000000000000000000001219f2699893bd05fe03559aa78e0923559cf0cf",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "Owner 0x8ecdf988 called setSwapPairs(0x1219f269), so Pairs(pair) went from false to true. Transfers to and from the AIS/USDT pair then began accruing PendingMint, the counter the transfer-and-skim loop inflates. MarketAddress had been set to the vault at 33708849."
+      },
+      "codeAgeSeconds": 622697,
+      "failureModeId": "failure:ais-pair-transfer-skim-inflates-harvestable-market-mint",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-5",
+          "source-6",
+          "source-11"
+        ],
+        "ageSourceIds": [
+          "source-6",
+          "source-8",
+          "source-11"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
         "curveEligible": false,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Not the knot: the pair registration at block 33709804 precedes the vault's setAIS wiring (target-1, block 33709836), which completed the exploitable combination."
+        ],
+        "reviewSourceIds": [
+          "source-11"
         ]
       }
     }
@@ -71,17 +242,75 @@
     },
     {
       "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0a805cb283f6b1942c3cf82bdb7e4f247fdc8d73bacb6119d043d7c94115c171"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x5662e85d648ef3c0368648fe0cafe13ee69cd012e466642f464fdb3eca2bde08"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x76feb4a8eda7cc2b638c6cdb85e72b9f4a50a8e329e777f9c65be9c360e3de54"
+    },
+    {
+      "id": "source-5",
       "type": "source-code",
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2023-11/AIS_exp.sol"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xdda2d55b648cf3bd5a2a5f5ec9c64129fb18dd21eb26ee46514b0f01471ea8de"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x36b39eb143621b75c77bf733f7afd6a85bcf8d846428ed1518ca7c7e1d3649bd"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x7f77fa90ee35e72123d4fdbc2c4f1ab2a1dd437da75f5f2122a688959667e06a"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xddb344f40b74eddf2a9f89c9e1431146d8847a05de718bc4e5397e57901f89ea"
+    },
+    {
+      "id": "source-10",
+      "type": "post-mortem",
+      "url": "https://twitter.com/Phalcon_xyz/status/1729861048004391306"
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:24:56Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history on a BSC archive RPC (eth_getTransactionReceipt, eth_getCode, eth_getStorageAt, eth_call, debug_traceTransaction callTracer) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, getLogs). The AIS token AISPACE 0x6844ef18 is verified (solc 0.8.20). The market vault 0xffac2ed6 is unverified: it was read from bytecode (cast disassemble) and 4byte names (setAIS 82f640a7, transferAIS b6a79858, setAdmin 704b6c02, transferToken f5537ede, addMarketValue 78c1a778).\n\nROOT CAUSE. AISPACE._transferAIS: a transfer from an address with Pairs[from] adds 4% of the value to PendingMint, and a transfer to an address with Pairs[to] adds 8%. Both also call IMarketVault(MarketAddress).addMarketValue. It does not matter whether a trade happened: tokens sent to the pair and returned with skim() are counted both ways. harvestMarket() is public and mints PendingMint - MintPosition to MarketAddress, the vault. setSwapPairs is public ('//onlyOwner' is commented out). Vault bytecode: setAdmin (dispatch 0xa3 -> 0xb1-0xd2) writes slot 2 (admin) from calldata with no caller check. transferToken (0x181 -> 0x33f) requires CALLER == slot 2 ('Not admin') and then calls token.transfer(to, amount). addMarketValue (0xdd -> 0x1a8) requires CALLER == slot 4 ('OnlyAIS') and adds to slot 1. setAIS (0x20b) is onlyOwner and writes slots 4 and 3.\n\nAnchor callTracer, source-1: a PancakeV3 flash of 3,000,000 USDT from 0x4f31fa98 buys AIS from the AIS/USDT pair 0x1219f269. The attacker then runs 100 loops of AIS.transfer(pair, 90% of balance) plus skim (201 skim calls), each feeding addMarketValue (78c1a778 calls). PendingMint rose from 293.90 to 18,875,403.62 AIS (eth_call at blocks 33916687 and 33916688). Next come AIS.harvestMarket (4a9dd34a), which minted 1,543,728.29 AIS from 0x0 to the vault (whose prior balance was 2.28 AIS), vault.setAdmin(0x15ffd1d0), vault.transferToken(AIS, 0x15ffd1d0, 1,389,357.51 AIS), and AIS.setSwapPairs(0x15ffd1d0); the last lets the final sell take the Pairs[from] branch and skip the 111% balance check. The attacker sells everything into the pair and repays 3,001,500 USDT. Pair USDT net change: -62,186.884783691370295991. The flash pool receives a 1,500 USDT fee, and 0x859444a2 receives 60,686.88 USDT. failure:ais-pair-transfer-skim-inflates-harvestable-market-mint (token) and failure:ais-marketvault-unprotected-setadmin (vault) are distinct defects in two artifacts. Both are needed: without the inflation the vault held 2.28 AIS, and without setAdmin the minted AIS could not leave the vault.\n\nANCHOR. The sender of source-1 (block 33916688, idx 0) is 0x7cb74265, a generalised front-running bot (contract 0x15ffd1d0, which it calls repeatedly with 2e2f2315/23368b86 over blocks 33802862-33851420). The bot replicated the exploit contract 0xf6f60b0e that 0x84f37f6c had deployed in the previous block (33916687, idx 57; the deployment receipt has 0 logs). The contract was never called (empty Etherscan txlist and txlistinternal). The exploit had not been exercised earlier. Vault txlist 33681988-34500000: setAdmin was called only by deployer 0x8ecdf988 (33682158 -> 0x285bd8c7; 33849935 -> 0xf6e070d0) before the exploit. AIS Transfer logs from the vault and from 0x0 over 33708809-33916687 show only the 1e9 genesis mint, two harvestMarket mints (20.79 AIS at 33737013 and 227.61 AIS at 33904209, called by those admins) and two transferAIS calls to the pair creator 0x47354787 (20.58 and 225.54 AIS). PendingMint was 293.90 AIS at block 33916687, so no earlier inflation. CAMPAIGN. USDT Transfer logs into and out of the pair over 33916689-33960000 show three later drains whose callTracers repeat the same sequence: 201 skims, harvestMarket, setAdmin, transferToken and setSwapPairs. They are source-2 (0x19c7849d via 0xe0c27b99, block 33916696, -68.110136332394560694 USDT), source-3 (the original author 0x84f37f6c via 0x84589248, block 33917043, -485.855938365105034123 USDT) and source-4 (0xc4f82210 via 0x5313f4f0, block 33917783, -47.766711370314153688 USDT). The pair held 4.93 USDT afterwards and at block 34500000. 0x07372917's later setAdmin and transferAIS of 19,348,565 AIS from the vault (block 33917737) found no USDT left to extract.\n\nAGE. keccak(eth_getCode): AIS is empty at 33708808 and 0x796af905... at 33708809 and 33916687. The vault is empty at 33681987 and 0x0037fd46... at 33681988 and 33916687. Neither is a proxy, and both were created by 0x8ecdf988 (sources 6 and 7). Configuration history from the owner's txlist on both contracts: AIS setMarketAddress(vault) at 33708849 (MarketAddress 0 -> vault across 33708848/33708849); AIS setSwapPairs(pair 0x1219f269) at 33709804, idx 50 (source-8; Pairs(pair) false at 33709803, true at 33709804 and 33916687; the pair was created at 33709741). Vault: setAIS(0x24f7376c) at 33682129, then setAIS(AIS) at 33709836, idx 52 (source-9; slots 3 and 4 0x24f7376c... at 33709835 and 0x6844ef18... at 33709836 and 33916687). Until that write, addMarketValue reverted for calls from AIS, so every AIS transfer to or from the pair reverted. It is the last necessary wiring of the exploited combination, so the vault target (32 blocks after setSwapPairs) is the knot. The admin changes by the deployer do not matter, because setAdmin is open. Ages: vault 1701262684 - 1700640083 = 622,601 s; token 1701262684 - 1700639987 = 622,697 s.\n\nLOSS. Gross victim depletion is the AIS/USDT pair's net USDT outflow per transaction (receipt Transfer logs), valued at par. The attacker's own flash-loaned buys and sells are netted inside each transaction. The total over the anchor and three repeats is 62,788.617569759184044496 USDT."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-11"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-11/AIS_exp.sol",
+    "seed:ais:2023-11-29:ais"
+  ]
 }

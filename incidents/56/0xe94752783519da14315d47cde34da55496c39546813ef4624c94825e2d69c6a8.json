@@ -5,7 +5,7 @@
     "name": "Stepp2p",
     "slug": "stepp2p"
   },
-  "name": "Stepp2p",
+  "name": "Stepp2p cancelled sale keeps its remaining balance, so modifySaleOrder refunds it a second time",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,94 @@
       "timestamp": 1752988397
     },
     "attackerAddresses": [
-      "0xd7235d08a48cbd3f63b9faa16130f2fdb50b2341"
+      "0xd7235d08a48cbd3f63b9faa16130f2fdb50b2341",
+      "0x399eff46b7d458575ebbbb572098e62e38f3c993",
+      "0xd4f04374385341da7333b82b230cd223143c4d62",
+      "0x5100357b4d5690bc1cc8a460d94a467ca3fb5762"
     ]
   },
-  "summary": "cancelSaleOrder and modifySaleOrder both transfer funds for the same saleId, producing a double spend.",
+  "summary": "Stepp2p 0x99855380 is a USDT P2P escrow. cancelSaleOrder refunds sale.remaining to the seller and sets active = false, but it leaves sale.remaining in place. modifySaleOrder(saleId, amount, false) checks only that msg.sender is the seller and that remaining >= amount. It never checks active, so it pays the same remaining out again. The attacker flash-borrowed 50,000 USDT from PancakeV3 pool 0x4f31fa98 and created sale 4796 for exactly the contract's USDT balance, 43,782.4059 USDT. It cancelled the sale, which refunded that amount, then called modifySaleOrder to withdraw it again, which drained every other seller's escrow. It repaid 50,025 USDT. 95 blocks later a second actor repeated the sequence on sale 4798 and took the 3,727 USDT a user had escrowed in the meantime.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 43000,
+      "amount": 47509.4059282857,
       "valuationTimestamp": 1752988397,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-4"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "47509.4059282857",
+        "usdValue": 47509.4059282857,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1752988397,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The contract's net USDT outflow from receipt Transfer logs. Anchor: in 43,782.4059282857 (log 805, the attacker's flash-funded createSaleOrder), out 2 x 43,782.4059282857 (log 808 cancel refund, log 810 modify refund). Net -43,782.4059282857, equal to the full pre-exploit balance (balanceOf 0x94572f06ea5c1c68900 at block 54653986, 0 at 54653987). Second leg 0x2777930c (block 54654082, index 1): in 3,727, out 2 x 3,727, net -3,727. That equals the balance at 54654081, which came from sale 4797 registered by 0x0c34b810 at 54654079, and the balance was 0 afterwards. The 25 USDT flash fees are financing and are not deducted. USDT is valued at par.",
+    "realizedAt": 1752988468
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x99855380e5f48db0a6babeae312b80885a816dce",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x99855380e5f48db0a6babeae312b80885a816dce",
+        "codeHash": "0x3ede914f26dc49cb370123a5ad0b4f87f23f0e56a30fe2608899a1180762eecf"
+      },
       "deployment": {
-        "timestamp": 1746623034
+        "transactionHash": "0xbcd37be24c3a0dedd8789ba5aeeaa1f20333812062941465de21e9f60f36d33d",
+        "blockNumber": 49253299,
+        "transactionIndex": 91,
+        "timestamp": 1746623034,
+        "creatorAddress": "0xf38637018381be1066cbbfb3a4020315bffadf4f"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Immutable direct runtime. The cancel/modify state mismatch exists from deployment, and USDT was fixed in the constructor (USDT() unchanged at 54653986). The owner's setSellFee(0) at block 49532602 only removed the fee-refund transferFrom from feeAccount. Cancels worked before it, because feeAccount kept a USDT allowance to the contract, so it is exposure, not enablement."
       },
       "codeAgeSeconds": 6365363,
-      "failureModeId": "provisional:eip155:56:0xe94752783519da14315d47cde34da55496c39546813ef4624c94825e2d69c6a8:failure-1",
+      "failureModeId": "failure:stepp2p-modify-sale-ignores-cancelled-remaining",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-5"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-5"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternative: setSellFee(5 -> 0) in 0xc5c9c662 (block 49532602, index 127, 1747042090), giving 5,946,307 s. It is not used because the double refund also works with the 0.5% fee whenever feeAccount's allowance covers the refund fee, and feeAccount maintained such an allowance (bisected allowance changes from block 49350218 on)."
+        ],
+        "reviewSourceIds": [
+          "source-5"
         ]
       }
     }
@@ -75,13 +120,36 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2025-07/Stepp2p_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xbcd37be24c3a0dedd8789ba5aeeaa1f20333812062941465de21e9f60f36d33d"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x2777930c3db6314e22ddca546c62fe2b156b795cf0dd099aa7e9d85c6322feea"
+    },
+    {
+      "id": "source-5",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:25:22Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_call, eth_getLogs, eth_getBlockReceipts) and Etherscan v2 getsourcecode. Log-derived transaction hashes were re-resolved by (block, index) with eth_getTransactionByBlockNumberAndIndex.\n\nROOT CAUSE. Stepp2p 0x99855380 is verified (contract Stepp2p, solc 0.8.28, Ownable and ReentrancyGuard, no proxy). cancelSaleOrder(saleId) (0xb17c6ab8) requires seller or owner and remaining > 0 && active. It sets active = false, optionally pulls a fee refund from feeAccount, and transfers sale.remaining to the seller, without zeroing remaining. modifySaleOrder(saleId, amount, false) (0x47850c20) requires sales[saleId].seller == msg.sender and remaining >= amount, decrements remaining and transfers amount to msg.sender. It never checks active. So a cancelled sale's remaining can be withdrawn a second time from other sellers' escrow. nonReentrant does not help, because the calls are sequential.\n\nANCHOR. Source-1 (block 54653987, index 95): EOA 0xd7235d08 calls contract 0x399eff46 (0x09b8790a). It flash-borrows 50,000 USDT from PancakeV3 pool 0x4f31fa98 (log 803). In the callback it calls createSaleOrder(43,782.4059282857), and the router pulls that amount in log 805. SaleRegistered (log 807) gives saleId 4796 (0x12bc). sellFee() is 0, so there is no fee leg. It then calls cancelSaleOrder(4796), which refunds 43,782.4059282857 (log 808; SaleCanceled, log 809), and modifySaleOrder(4796, 43,782.4059282857, false), which refunds the same amount again (log 810; SaleModifyed, log 811, remaining 0). It repays 50,025 USDT (log 812). USDT.balanceOf(Stepp2p) is 43,782.4059282857 at 54653986 and 0 at 54653987.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs over Stepp2p from creation block 49253299 to 136716914 (48 windows, 0 errors) for SaleRegistered 0xcc5547cc, SaleCanceled 0xbc3d8540, SaleModifyed 0x5bf4e7a9 and SalePartiallyCompleted 0x72927710 returns 45,593 logs: 4,798 registrations, 3,973 cancels, 36,820 partial purchases and only 2 SaleModifyed events. Both follow a cancel of the same sale: sale 4796 in the anchor, and sale 4798 in 0x2777930c (block 54654082, index 1, EOA 0xd4f04374, contract 0x5100357b, the same 50,000 USDT flash loan from 0x4f31fa98, 3,727 USDT in and out twice). The 3,727 USDT was sale 4797, escrowed by 0x0c34b810 at block 54654079. USDT.balanceOf(Stepp2p) is 3,727 at 54654081 and 0 at 54654082 and 54700000. No earlier exercise exists.\n\nLOSS. 43,782.4059282857 + 3,727 = 47,509.4059282857 USDT at par.\n\nTARGET IDENTITY AND AGE. The creation block was found by bisecting eth_getCode: empty at 49253298, code at 49253299. eth_getBlockReceipts shows contractAddress 0x99855380 for tx 0xbcd37be2 (index 91, from 0xf3863701, to = null), confirmed by eth_getTransactionByBlockNumberAndIndex. Its constructor args are sellFee 5, buyFee 0, feeAccount 0xf3863701 and USDT 0x55d39832. keccak(eth_getCode) is empty at 49253298 and 0x3ede914f... (13,331 bytes) at 49253299, 54653986 and 54653987. Config, read by eth_call at 49253299 and 54653986: USDT(), feeAccount() and owner() are unchanged, buyFee is 0, and sellFee is 5 then 0. Bisecting sellFee() over 49253299-54653986 finds one change, at block 49532602. That block's only transaction to the contract is 0xc5c9c662 (index 127, owner 0xf3863701, setSellFee 0x8b4cee08(0)). With sellFee > 0, cancel and modify-sub also pull 0.5% from feeAccount through transferFrom. feeAccount kept a USDT allowance to the contract, which normal cancels consumed (bisection of USDT.allowance(feeAccount, Stepp2p) shows it changing from 49350218 on), so the double refund was reachable before the fee change. The change only removed an allowance-sized cap, so it is exposure. Age is measured from deployment: 1752988397 - 1746623034 = 6,365,363 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-07/Stepp2p_exp.sol",
+    "seed:stepp2p:2025-07-20:stepp2p"
+  ]
 }

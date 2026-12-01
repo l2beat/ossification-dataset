@@ -2,10 +2,10 @@
   "$schema": "../../schema/incident.schema.json",
   "id": "eip155:56:0x75a26224da9faf37c2b3a4a634a096af7fec561f631a02c93e11e4a19d159477",
   "protocol": {
-    "name": "ShibaToken 0x13b1",
+    "name": "SHIBAINU DAO (SHIBA 0x13b1)",
     "slug": "shibatoken-0x13b1"
   },
-  "name": "ShibaToken batchTransferLockToken access control",
+  "name": "SHIBA token's public transferLockToken/batchTransferLockToken skip the sender's lock check",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,53 +15,105 @@
       "timestamp": 1700095294
     },
     "attackerAddresses": [
-      "0xb9bdc2537c6f4b587a5c81a67e7e3a4e6ddda189"
+      "0xb9bdc2537c6f4b587a5c81a67e7e3a4e6ddda189",
+      "0xda148143379ae54e06d2429a5c80b19d4a9d6734"
     ]
   },
-  "summary": "batchTransferLockToken(Airdrop[]) has no owner check, so the attacker allocated itself 5.08e26 tokens and sold them into the pair.",
+  "summary": "SHIBA (SHIBAINU DAO) 0x13b1f2e2 is a BSC token whose ICO 0xa4227de3 sells it at 100,000 SHIBA per USD as locked balance: the ICO calls token.transferLockToken(buyer, amount), which records the amount in users[buyer].lockedBalance. The token's transfer and transferFrom overrides require amount <= balance - lockedBalance of the sender, so bought tokens can only leave the wallet as they vest (1% per 30 days). transferLockToken and batchTransferLockToken are public, have no caller check, and move tokens with super.transfer, so they skip that check on the sender; they only add the amount to the recipient's lockedBalance. Locked tokens can therefore be sent straight into the SHIBA/USDT Pancake pair 0xa19d2674, which prices 69.0M SHIBA against 35,167 USDT (about 51 times the ICO price) and pays out on its balance. The attacker flash-borrowed 20 WBNB, bought 507,677,278.57 locked SHIBA from the ICO with 20 BNB, called batchTransferLockToken([{pair, 507,677,278.57}]) and swapped. The pair paid 30,948.07 of its 35,167.04 USDT. The seed's description that the attacker allocated itself tokens is inaccurate: the tokens were bought; the defect is the lock bypass.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 31000,
+      "amount": 30948.07391646764,
       "valuationTimestamp": 1700095294,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-7"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "30948.07391646764071909",
+        "usdValue": 30948.07391646764,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1700095294,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "USDT depletion of the SHIBA/USDT pair 0xa19d2674 in the anchor: USDT.balanceOf(pair) was 35,167.040796079813244219 at block 33528882 and 4,218.966879612172525129 at 33528883, a change of 30,948.073916467640719090, equal to the pair's USDT Transfer to attacker contract 0xda148143 (log 335) and its Sync (log 336). Valued at par. The 20 BNB the attacker paid the ICO (buyByBnb, referrer zero, so it stayed in the ICO for the owner's withdraw()) is an attacker input, not victim loss, and is not netted. The attacker swapped the USDT for 121.697 WBNB through pair 0x16b9a828, repaid the 20 WBNB flash loan to 0xfeafe253 and sent 101.697 WBNB to 0x1874726c. The 507.68M SHIBA left in the pair are not valued: that pair was SHIBA's only market (Pancake getPair(SHIBA, WBNB) and getPair(SHIBA, BUSD) are zero) and its price is endogenous to the USDT counted here. One later actor repeated the bypass (tx 0x53cb19b4, block 33595423, index 75: contract 0x73b3ccf1 bought 2,409.72 locked SHIBA for 0.0001 BNB and moved them into the pair with transferLockToken) and received 0.000011672901413070 USDT; it is below the reporting precision and not added. The pair's later USDT decline (to 2.81 USDT) came from LP burns and ordinary sells of unlocked balances, none through the lock functions."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x13b1f2e227ca6f8e08ac80368fd637f5084f10a5",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x13b1f2e227ca6f8e08ac80368fd637f5084f10a5",
+        "codeHash": "0x4460c86d0418b6e00a02420f13f4aeb881b06e653ce0af3855a3384a0724ff51"
+      },
       "deployment": {
+        "transactionHash": "0x89c45946605406baa75f75064f4fd85c8ff2a73ec4b4a064e3048265fd590da9",
+        "blockNumber": 33259271,
+        "transactionIndex": 126,
         "timestamp": 1699283200,
         "creatorAddress": "0x8db1ee0bd5411d0f6f1f0ef309c6eb32dcebe2e9"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1699900808,
+        "blockNumber": 33464364,
+        "transactionHash": "0x2e5981d99e42aca5fb6ad7708e2280a42b009ea81bcc83134f7ffd2c1811dd66",
+        "transactionIndex": 117,
+        "logIndex": 284,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xa19d2674a8e2709a92e04403f721d8448f802e1f",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x65526d8800000000010f0cf064dd59200000000000108af3f65e54cab5600000"
+        },
+        "description": "This is the creation and first liquidity of the SHIBA/USDT PancakeSwap pair 0xa19d2674, the pool the attacker drained and SHIBA's only market. 0x42c77c10 called the router's addLiquidity with 19,999,000 SHIBA and 5,000 USDT. The call created the pair (PancakeFactory PairCreated, log 277), minted the first LP (Mint, log 284) and wrote the pair's packed reserves (slot 8) from zero. Before it, locked SHIBA moved with the lock bypass could not be sold for anything, so this is the latest persistent change the drain needed. The token runtime never changed and the bypass reads no setting: unlockTime, unlockPercent and duration still hold their constructor values (1696118400, 1, 2592000) at block 33528882 and no setter was called. The ICO that sells locked SHIBA was deployed at block 33259276 and sold from block 33274870, both earlier. Later liquidity additions (to block 33475617) and the ICO's token balance set the size only."
       },
-      "codeAgeSeconds": 812094,
-      "failureModeId": "provisional:eip155:56:0x75a26224da9faf37c2b3a4a634a096af7fec561f631a02c93e11e4a19d159477:failure-1",
+      "codeAgeSeconds": 194486,
+      "failureModeId": "failure:shiba-dao-transferlocktoken-sender-lock-bypass",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-4",
+          "source-7"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-5",
+          "source-7"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reset is the drained pair's creation and first liquidity, not a token parameter, following the pool-seeding treatment of the LPC, ROI, 9419 and 3913 records. Measured from the immutable token deployment instead (block 33259271), the age would be 812,094 s.",
+          "The ICO 0xa4227de3 is not a separate target. Its buyByBnb divides msg.value by a BUSD/BNB feed and applies the fixed 100,000 SHIBA per USD rate as designed; it only supplied the locked balance, which the token's lock was meant to keep off the market."
+        ],
+        "reviewSourceIds": [
+          "source-7"
         ]
       }
     }
@@ -87,15 +139,39 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x89c45946605406baa75f75064f4fd85c8ff2a73ec4b4a064e3048265fd590da9"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x2e5981d99e42aca5fb6ad7708e2280a42b009ea81bcc83134f7ffd2c1811dd66"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x53cb19b4879cb99e3c75f4f97ff8f2d75904fca65e8e1d4915c55961a1233ae4"
+    },
+    {
+      "id": "source-7",
       "type": "review-note",
-      "note": "onchain review: victim 0x13b1f2e227ca6f8e08ac80368fd637f5084f10a5 created 2023-11-06T15:06:40Z by 0x8db1ee0bd5411d0f6f1f0ef309c6eb32dcebe2e9, which is not the attack-tx sender 0xb9bdc2537c6f4b587a5c81a67e7e3a4e6ddda189; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain)."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:19:42Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex) and Etherscan v2 (chainid 56) getsourcecode and txlist.\n\nROOT CAUSE. 0x13b1f2e2 is verified as Token (SHIBAINU DAO / SHIBA, solc 0.8.17, ERC20PresetMinterPauser + Ownable, not a proxy). transfer() and transferFrom() require getAvailableBalance(sender) = balanceOf - users[sender].lockedBalance >= amount. transferLockToken(address,uint256) (0xf2e9e4fd) and batchTransferLockToken((address,uint256)[]) (0x33711d4a) are public with no modifier; they add the amount to users[wallet].lockedBalance and call super.transfer(wallet, amount), which never checks the sender's lockedBalance. ICO 0xa4227de3 (verified, same compilation) sells SHIBA through buyByBnb/buyByUsdt/buyByBusd by calling token.transferLockToken(msg.sender, amount); at block 33528882 amountPerStable() = 100000, priceFeed() = 0x87ea38c9 ('BUSD / BNB', 18 decimals, answer 3.9395e15), startTime 1599318800, endTime 1701306000. Token unlockTime 1696118400, unlockPercent 1, duration 2592000 (constructor values).\n\nANCHOR. Source-1 (block 33528883, index 80; EOA 0xb9bdc253 nonce 44 calls its contract 0xda148143, created at block 33528819 by tx 0x8839e760...). callTracer: 0xfeafe253 lends 20 WBNB (log 330), 0xda148143 unwraps it and calls ICO.buyByBnb(0) with 20 BNB; the ICO reads the feed and calls SHIBA.transferLockToken(0xda148143, 507,677,278.5701252023615e18) (Transfer log 333). 0xda148143 then calls SHIBA.batchTransferLockToken([{0xa19d2674, 507,677,278.57e18}]) (Transfer to the pair, log 334) and pair.swap directly: USDT Transfer pair -> 0xda148143 30,948.07391646764071909 (log 335), Sync (log 336: 576,712,881.42 SHIBA, 4,218.97 USDT). It swaps that USDT to 121.697224718492366219 WBNB via pair 0x16b9a828 (log 343), repays 20 WBNB (log 346) and sends 101.697224718492366219 WBNB to 0x1874726c (log 347). After the tx users(pair).lockedBalance = 507,677,278.57e18 and users(0xda148143).lockedBalance = 507,677,278.57e18 with zero balance, confirming the tokens left a fully locked wallet. Pancake getPair(SHIBA, WBNB) and getPair(SHIBA, BUSD) return zero.\n\nLOSS. USDT.balanceOf(0xa19d2674) 35,167.040796079813244219 at 33528882 and 4,218.966879612172525129 at 33528883; delta 30,948.07391646764071909, the full log-335 amount, so no other transaction in the block moved the pair's USDT. Par valuation.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs for SHIBA over 33259271-136700000 returns 233 logs (215 Transfer). Each of the 213 transactions with a SHIBA Transfer was resolved by (blockNumber, transactionIndex) with eth_getTransactionByBlockNumberAndIndex and traced with callTracer. Calls to the token with 0xf2e9e4fd or 0x33711d4a: 70 from the ICO (its sales, from block 33274870; the ICO holds no locked balance), the anchor's batchTransferLockToken from 0xda148143, and one later transferLockToken from contract 0x73b3ccf1 (tx 0x53cb19b4, block 33595423, index 75, sent by 0x061271c0), which bought 2,409.72 locked SHIBA for 0.0001 BNB, moved them to the pair and received 0.000011672901413070 USDT. Etherscan txlist for the token (29 txs) shows only deployment, transfer and approve calls; no direct call to either lock function and no owner setter call. No lock-bypass call precedes the anchor. Pair logs over 33259271-136700000 (286): the first Mint is block 33464364; Mints until 33475617 raise USDT to 35,191.52; small trades follow; the anchor takes 30,948.07; afterwards there are LP Burns (33534868, 33534990, 34372967-34372997) and sells of unlocked SHIBA from block 33548311, none involving the lock functions. The pair holds 2.81 USDT at block 136700000.\n\nTARGET IDENTITY AND AGE. Etherscan txlist and eth_getTransactionReceipt give creation tx 0x89c45946 (block 33259271, index 126, from 0x8db1ee0b, contractAddress 0x13b1f2e2); eth_getCode is empty at 33259270, and keccak(runtime) is 0x4460c86d... at 33259271 and at 33528882. Pair 0xa19d2674 has no code at 33464363. Tx 0x2e5981d9 (block 33464364, index 117, from 0x42c77c10 to router 0x10ed43c7, addLiquidity 0xe8e33700) emits PairCreated(SHIBA, USDT, 0xa19d2674) at log 277, SHIBA and USDT transfers in (19,999,000 SHIBA, 5,000 USDT, logs 278-279) and Mint at log 284; pair slot 8 goes from 0 to 0x65526d88...0108af3f65e54cab5600000 (blockTimestampLast 0x65526d88 = 1699900808). Age: 1700095294 - 1699900808 = 194,486 s. The deployment basis would give 812,094 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-11/ShibaToken_exp.sol",
+    "seed:shibatoken-0x13b1:2023-11-16:shibatoken-batchtransferlocktoken-access-control"
+  ]
 }

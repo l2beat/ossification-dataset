@@ -5,7 +5,7 @@
     "name": "BFCToken",
     "slug": "bfctoken"
   },
-  "name": "BFCToken",
+  "name": "BFCToken deferred 2% sell burn is charged to the pair even for transfers skimmed straight back",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,103 @@
       "timestamp": 1694286995
     },
     "attackerAddresses": [
-      "0x7cb74265e3e2d2b707122bf45aea66137c6c8891"
+      "0x7cb74265e3e2d2b707122bf45aea66137c6c8891",
+      "0x9180981034364f683ea25bcce0cff5e03a595bef",
+      "0xa2120a9147a4f6c834fc9b73a5d0ec454e2ae45d"
     ]
   },
-  "summary": "BFC reflection-token balance handling lets repeated transfer+skim inflate attacker balance and drain the BUSDT/BFC pair.",
+  "summary": "BFCToken (BFC, BSC, 0x595eac4a) is a non-upgradeable fee token with one PancakeSwap pair, BFC/USDT 0x71e1949a. In _transfer, every fee-bearing transfer to the pair adds 2% of the gross amount to a global lastTx. The next such transfer first burns lastTx out of the pair's own balance (super._transfer(pair, DEAD, lastTx)) and calls pair.sync(). The amount can be any transfer to the pair, including one that the pair's skim() returns at once (less the 0.5% burn and 2.5% fee on each leg). Nothing bounds the queued burn by real sales. So a holder can repeat transfer-to-pair, skim, then a zero transfer, and burn the pair's BFC reserve to dust while its USDT reserve stays put. In the anchor, attacker contract 0x91809810 deployed helper 0xa2120a91 and flash-borrowed 400,000 USDT from PancakeSwap pair 0x16b9a828. It bought BFC, ran 21 skim rounds that collapsed the pair's BFC from 2,163 to 1e-18, and sold 2,667 BFC for the pair's whole 440,287 USDT. After repaying 401,203.61 USDT it kept 39,083.62 USDT, swapped to 179.87 WBNB.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 38000,
+      "amount": 40287.23389350624,
       "valuationTimestamp": 1694286995,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-5"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "40287.233893506239553239",
+        "usdValue": 40287.23389350624,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1694286995,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The loss is the USDT the attacker took net from the BFC/USDT pair 0x71e1949a, whose liquidity providers bore it. The attacker helper 0xa2120a91 paid the pair 42,342.665553163949036807 USDT (log 3) and 357,657.334446836050963193 USDT (log 16), exactly the 400,000 flash-loan principal. It received 440,287.233893506239553239 USDT (log 280). Net: 40,287.233893506239553239 USDT. The flash-loan fee (1,203.61 USDT) is attacker cost and is not deducted. The pair also paid 2,055.431659657709483397 USDT (log 12) to the project's fund wallet 0xba821895. That was the token's own swap of 279.89 BFC of collected fees, executed at the price the attacker's first buy had doubled. It stayed with the project, so it is not counted; the pair's full depletion is 42,342.665553163949036636 USDT. USDT.balanceOf(pair) is 42,342.665553163949036807 at block 31599443 and 171 wei at 31599444. The pair's BFC side (22,419 BFC before) has no reliable price after the drain and is not valued. The anchor is the last material pair activity: afterwards the pair moved at most 1 USDT (block 44466691) plus BFC-only liquidity removals. The seed's ~38,000 USD figure is the attacker's rounded profit."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x595eac4a0ce9b7175a99094680fbe55a774b5464",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x595eac4a0ce9b7175a99094680fbe55a774b5464",
+        "codeHash": "0x5d8ebc188bedc37a50edb48c7e4bdf9b85ccd7b8f46218c9d5d3a4fd325528c3"
+      },
       "deployment": {
-        "timestamp": 1694057998
+        "timestamp": 1694057998,
+        "blockNumber": 31523319,
+        "transactionHash": "0x4b7874d74de87c34e5fe51a740a69d01468f401c8d1e5b9619e2f3250c92b4cb",
+        "transactionIndex": 58,
+        "creatorAddress": "0xcaa79eef4811417956c239365df46f44c10a918c"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1694264957,
+        "blockNumber": 31592124,
+        "transactionHash": "0x17f345f20d7151cca0f86eaaaa526cd75285c48feec27a5b1434da402dbb15e7",
+        "transactionIndex": 109,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x595eac4a0ce9b7175a99094680fbe55a774b5464",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x00000000000000000000000000000000000000000000000000000000000003e3",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000019"
+        },
+        "description": "Owner 0x502e1a4e calls setToUsdtFee(25), which writes toUsdtFee (slot 8) from 995 to 25. Together with burnFee 5, the value 995 took 100% of every pair-side transfer. Buys delivered nothing (0xfb06f26f paid 2,000 USDT for 1e-18 BFC at 31583749). A transfer to the pair landed nothing that skim could return, so each round's 2% queued burn cost the full transfer. Wiping the pair's 22,419 BFC would have needed about 1.12 million BFC, more than the 1,000,000 supply. Restoring 25 opened trading: the first buy is in the same block at index 116. It also made the transfer-and-skim loop cheap (about 6% per round). The fee had been 995 since 31525893, before the first liquidity at 31525943. The constructor default of 25 never applied while the pair had liquidity. The later setToUsdtFee(25) at 31592131 wrote no new value. Liquidity size is exposure."
       },
-      "codeAgeSeconds": 228997,
-      "failureModeId": "provisional:eip155:56:0x8ee76291c1b46d267431d2a528fa7f3ea7035629500bba4f87a69b88fcaf6e23:failure-1",
+      "codeAgeSeconds": 22038,
+      "failureModeId": "failure:bfctoken-deferred-pair-burn-sized-by-skimmable-transfer",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-3",
+          "source-5"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-5"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Measured from the token's deployment instead of the trading-enabling fee change, the age would be 228,997 s."
+        ],
+        "reviewSourceIds": [
+          "source-5"
         ]
       }
     }
@@ -75,13 +129,36 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2023-09/BFCToken_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x4b7874d74de87c34e5fe51a740a69d01468f401c8d1e5b9619e2f3250c92b4cb"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x17f345f20d7151cca0f86eaaaa526cd75285c48feec27a5b1434da402dbb15e7"
+    },
+    {
+      "id": "source-5",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:38:06Z",
+      "note": "Data came from a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getStorageAt, eth_getCode, eth_call) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx).\n\nROOT CAUSE. Verified source (BFCToken, solc 0.8.19, not a proxy) at 0x595eac4a. In _transfer's fee branch (neither side isExcludedFromFees, not add/remove liquidity), a transfer with ammPairs[to] first does the following when lastTx != 0: super._transfer(uniswapV2PairUSDT, DESTROY, lastTx), _totalSupply -= lastTx, pair.sync(), lastTx = 0. It then adds amount/100*2 to lastTx. Every pair-side transfer also pays burnFee 5/1000 to DEAD and toUsdtFee/1000 to the token. lastTx is sized by the gross transfer amount, whether or not the transfer is a real sale, and skim() lets the sender recover what lands in the pair. failure:bfctoken-deferred-pair-burn-sized-by-skimmable-transfer.\n\nANCHOR. Block 31599444, index 1, timestamp 1694286995, status 1, 292 logs. EOA 0x7cb74265 calls 0x91809810.0x23368b86. That contract CREATE2s helper 0xa2120a91 and flash-swaps 400,000 USDT from 0x16b9a828 (log 0). The helper buys with 42,342.67 USDT (equal to the pair's USDT balance, log 3), which triggers the token's fee swap (logs 11-14). It transfers BFC to the token and buys again with 357,657.33 USDT (log 16). The trace then holds 21 pair.skim calls (0xbc25cf77) from 0xa2120a91 and 22 pair.sync calls (0xfff6cae9) from the token. In each round, BFC goes to the pair, skim returns it, and a zero transfer burns the queued lastTx out of the pair (for example log 32: 181.20 BFC from the pair to DEAD, which is 2% of the 9,059.98 gross transfer at logs 25-27). Sync reserves (USDT, BFC) fall from 440,287.23/2,163.28 (log 21) to 440,287.23/1e-18 (log 273). The final sale of 2,587.47 net BFC returns 440,287.233893506239553239 USDT (log 280). The helper repays 401,203.61 USDT (log 283) and swaps 39,083.62 USDT to 179.87 WBNB.\n\nEARLIEST EXERCISE. Etherscan tokentx for the pair returns 431 transfers (well under the cap), from the first addLiquidity at 31525943 to block 44466814. Grouped by transaction, every pre-anchor transaction is an addLiquidity, an ordinary router or bot swap, or the token's fee swap to fund 0xba821895. The 74 pre-anchor transactions have at most 5 pair transfers each, and none has a skim pattern. The largest net USDT outflows are the back-run legs of MEV sandwiches at 31592127-31592146. For example, bot 0x00000000001f8b68 bought with 9,625.79 USDT at 31592135 index 0 and sold 5,252.65 BFC for 9,918.23 USDT at index 2. Each is a sale matched by its own earlier buy. The anchor has 160 pair transfers. Afterwards the pair saw only BFC-only liquidity removals and a 1 USDT round trip at 44466690-44466691. The anchor is therefore the first and only exercise.\n\nAGE. Deployment tx 0x4b7874d7 is at block 31523319, index 58, timestamp 1694057998, from creator EOA 0xcaa79eef; the receipt's contractAddress is 0x595eac4a. Runtime hash 0x5d8ebc18...28c3 is the same at 31523319 and 31599443. The token's full txlist (687 transactions) holds transferOwnership to 0x502e1a4e (31523337), 139 setIsParter calls (31532188-31592122), 18 approves, 525 transfers and three setToUsdtFee calls: 995 at 31525893 (index 40), 25 at 31592124 (index 109, source-4) and 25 at 31592131. It has no setAmmPairs, setCannotBurn or setBurnFee. eth_getStorageAt slot 8 and toUsdtFee() read 0x19 at 31523319 and 31525892, 0x3e3 at 31525893 and 31592123, and 0x19 at 31592124 and 31599443. burnFee() is 5 throughout. setIsParter only changes LP-removal accounting for named partners, not the exploited fee branch. The first pair liquidity (31525943) came while the fee was 995. The only pre-31592124 buy (0xfb06f26f, 2,000 USDT at 31583749) received 1e-18 BFC. The first post-change buy is at 31592124 index 116. Pair BFC before the anchor was 22,419.09 (getReserves at 31599443). At 995 a skimmable transfer returns nothing, so burning that reserve would cost about 50 x 22,419 BFC, more than the 1,000,000 supply. So the change at 31592124 created the exploitable condition. Code age 1694286995 - 1694264957 = 22,038 s.\n\nLOSS. See loss.notes. Transfer amounts come from receipt logs. Balances and reserves come from eth_call at 31599443/31599444 (pair token0 is USDT)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-09/BFCToken_exp.sol",
+    "seed:bfctoken:2023-09-09:bfctoken"
+  ]
 }

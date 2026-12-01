@@ -1,0 +1,335 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:122:0x6067d01bd11d6842b9bbd35a0fbf68c7c6c88413e14d3276e666382c6115c150",
+  "protocol": {
+    "name": "Ola Finance",
+    "slug": "ola-finance"
+  },
+  "name": "Ola Finance Fuse lending network ERC-677 borrow reentrancy",
+  "incident": {
+    "chainId": 122,
+    "exploit": {
+      "transactionHash": "0x6067d01bd11d6842b9bbd35a0fbf68c7c6c88413e14d3276e666382c6115c150",
+      "blockNumber": 16255583,
+      "transactionIndex": 29,
+      "timestamp": 1648683790
+    },
+    "attackerAddresses": [
+      "0x09546c4a92a243852c3be67ce76fdd12d38eebc5",
+      "0x611c50dd08764bf0f4156a9e0c8a3d9ec7e5cf05",
+      "0x371d7c9e4464576d45f11b27cf88578983d63d75",
+      "0x632942c9bef1a1127353e1b99e817651e2390cff"
+    ]
+  },
+  "summary": "Ola's Compound-fork oToken (CErc20DelegateV0_02) sends the borrowed underlying with doTransferOut before it writes the new borrow balance. Fuse's bridged tokens are ERC-677 and call onTokenTransfer on a contract recipient during transfer, so the borrower regains control while its debt still reads zero. In that callback it transferred its collateral oTokens of another market away; the comptroller's transferAllowed check used the stale zero debt and allowed it, leaving the new debt uncollateralised. The per-market nonReentrant guard does not cover the other market's oToken. After a 0.002 WBTC trial, the attacker repeated this across the oWETH, oWBTC, oUSDC and oBUSD markets. It then recycled the stolen WETH as collateral for fUSD and FUSE borrows and took that WETH back the same way.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 4757920.410655946,
+      "valuationTimestamp": 1648692390,
+      "method": "other",
+      "sourceIds": [
+        "source-2",
+        "source-10"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 122,
+          "tokenAddress": "0xa722c13135930332eb3d749b2f0906559d2c5b99",
+          "symbol": "WETH"
+        },
+        "amount": "552.094147311824127184",
+        "usdValue": 1886954.172241699,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1648692514,
+          "unitPriceUsd": 3417.8123086965866,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 122,
+          "tokenAddress": "0x33284f95ccb7b948d9d352e1439561cf83d8d00d",
+          "symbol": "WBTC"
+        },
+        "amount": "26.24886316",
+        "usdValue": 1243480.5964855268,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1648692194,
+          "unitPriceUsd": 47372.7410176162,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 122,
+          "tokenAddress": "0x620fd5fa44be6af63715ef4e65ddfa0387ad13f5",
+          "symbol": "USDC"
+        },
+        "amount": "216964.175909",
+        "usdValue": 216964.175909,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1648692390,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 122,
+          "tokenAddress": "0x6a5f6a8121592becd6747a38d67451b310f7f156",
+          "symbol": "BUSD"
+        },
+        "amount": "507216.675774656617913695",
+        "usdValue": 507216.67577465664,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1648692390,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 122,
+          "tokenAddress": "0x249be57637d8b013ad64785404b24aebae9b098b",
+          "symbol": "fUSD"
+        },
+        "amount": "200000",
+        "usdValue": 200000,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1648692390,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 122,
+          "tokenAddress": null,
+          "symbol": "FUSE"
+        },
+        "amount": "1240000",
+        "usdValue": 703304.7902450631,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1648692246,
+          "unitPriceUsd": 0.5671812824556961,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Components are each Ola market's net underlying change across every successful transaction of the two attacker EOAs that touched a market (source-2, blocks 16255583..16257428). The change is read from the underlying ERC-677 Transfer logs to and from each market in the receipts, and, for the native-FUSE market, from CALL values in debug_traceTransaction. oWETH 0x139eb08579eec664d461f0b754c1f8b569044611 net -552.094147311824127184 WETH. That figure nets the attacker's own 550.4461473 WETH deposit (0xc508e714, made from round-one proceeds and taken back by the round-two reentrant borrows) and the 0.3 WETH trial deposit and redemption. It includes the 1.648 WETH flash-loan fee the attacker paid the Voltage WBTC/WETH pair out of oWETH proceeds; the attacker kept 550.446 WETH. oWBTC 0x3882ba8bd0e8abaf56f86e6744b103dab6a9ba4c net -26.24886316 WBTC: 0.002 in the anchor trial, 20 in 0xe800f55f and 6.24686328 in 0x719ec16e, less 10 satoshi of rounding the attacker left behind. oUSDC 0xbf9199bd9c1b23fd3282f5a284d2c262c1251ac2 -216964.175909 USDC (0x0df8dce1). oBUSD 0xbaafd1f5e3846c67465fcbb536a52d5d8f484abc -507216.675774656617913695 BUSD (0x1b3e06b6). ofUSD 0x98fee9f4c3c97c26147ae7314f9c93b965a9bc44 -200000 fUSD (0x17883e8a). oFUSE 0x025b0ff0920298e087308f3b2de0cf6399685909 -1240000 native FUSE (0x8223170a). The ofUSD and oFUSE borrows were ordinary borrows against the attacker's WETH deposit. The attacker then removed the deposit's backing by draining oWETH cash through the reentrancy, so these borrows count as campaign loss, as in the post-mortem's asset list. USDC, BUSD and fUSD are valued at par. DefiLlama quoted BUSD at 1.0023, USDC at 1.0066 and coingecko:fuse-dollar at 1.0364 at the valuation time; par is the conservative choice. WETH, WBTC and FUSE use DefiLlama coingecko:ethereum, coingecko:wrapped-bitcoin and coingecko:fuse-network-token at the main drain's start (block 16257303, 1648692390); DefiLlama has no fuse:<token> prices for these bridged tokens. The total exceeds the reported ~4.67m USD because PeckShield and Ola counted the attacker's 550.45 WETH net of the flash-loan fee and used their own prices. Nothing was recovered.",
+    "realizedAt": 1648693015
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x3882ba8bd0e8abaf56f86e6744b103dab6a9ba4c",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xd3f5070d524780cd204af5a64d6b7d722f686729",
+        "codeHash": "0xc6666fda17e366f610d264d2873cb5cce8b1d290e214e6e6acd53bb1b675741c"
+      },
+      "deployment": {
+        "timestamp": 1632387890,
+        "blockNumber": 13081607,
+        "transactionHash": "0x605da369c1e9566eebc7d741eb8a2811cb3a66a41546e0dac2a9d6b31f151049",
+        "transactionIndex": 1,
+        "creatorAddress": "0x3b928a605114ad70f93851a80901cc6b18d9bcda"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1632388110,
+        "blockNumber": 13081646,
+        "transactionHash": "0xdde1b7789c69fd4f44bfb9646be23a42e0a94b1385e0217168624e9a287bbc27",
+        "transactionIndex": 2,
+        "logIndex": 4,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x26a562b713648d7f3d1e1031dcc0860a4f3fa340",
+          "callData": "0x8e8f294b000000000000000000000000139eb08579eec664d461f0b754c1f8b569044611",
+          "valueBefore": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a688906bd8b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000009b6e64a8ec600000000000000000000000000000000000000000000000000000a688906bd8b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "description": "The comptroller's _setCollateralFactor (0xe4028eee) raised oWETH's collateralFactorMantissa from 0 to 0.7e18 (NewCollateralFactor log 4); the liquidation factor of 0.75e18 had been set one block earlier. The anchor borrows WBTC from oWBTC against oWETH collateral and moves that oWETH out inside the ERC-677 callback, so oWETH collateral eligibility is necessary to the exercised condition. It is the latest such change: oWBTC was listed at 13081607, oWETH at 13081609 and oWBTC's own collateral factor set at 13081642. Neither market's implementation changed after creation, and the oWETH collateral factor still reads 0.7e18 at block 16255582."
+      },
+      "codeAgeSeconds": 16295680,
+      "failureModeId": "failure:compound-fork-erc677-borrow-reentrancy",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-5",
+          "source-6",
+          "source-13"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-13"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-13"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 122,
+      "transactionHash": "0x6067d01bd11d6842b9bbd35a0fbf68c7c6c88413e14d3276e666382c6115c150"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction-set",
+      "chainId": 122,
+      "transactionHashes": [
+        "0x6067d01bd11d6842b9bbd35a0fbf68c7c6c88413e14d3276e666382c6115c150",
+        "0xf91174f8af65ee259804a43d2fb10cbcd0b9cb326dfe5c3a4419f81a0f6711dd",
+        "0xe800f55fe6c81baba1151245ebc43692735d4019107f1f96eeb9f05648c79938",
+        "0xb8ef2744647027047e383b6cdd660a950b4f6c6bbbc96378ef1e359b4369ffc1",
+        "0xff4fa726d0967bda03124fb71d58f0aa32d8132029804cdcf0c517761f4acd74",
+        "0xf06a9b830dc2577e62016df45ee6f824d9112d32d3f66f4e1e31639d15a3812d",
+        "0xb535823c71bf753e6468e40ce009f00ab473e716900417719377a0c50892816f",
+        "0xf1ac951de9eda1be73fd99adf9cca902b0ff28515ec3061b487e52cf352f5b6a",
+        "0x719ec16e785463adf78e8ebf32286f837f7546e4301d9bce620da08af435bb3a",
+        "0x0df8dce11993a2efff59a416aa967b64b9ebe0ab66f996cfdb41a463b952dd86",
+        "0x1b3e06b6b310886dfd90a5df8ddbaf515750eda7126cf5f69874e92761b1dc90",
+        "0xc508e714cb3db9dedcb02fe6e75ec10d93f39063151776f0f43522d6247abf54",
+        "0x17883e8a1bcfc85b80f00f8faa730f2da17b1d9fe48c1922c05e51a1a9e01a2c",
+        "0x8223170a722eba6d4583845f377ba5f353e8e589d0d16b6a4fb0a2feaad94a8c",
+        "0xc50b673873c506089889ddcbe642a6b7b84b68efc76f5ae659b53343fd8256db",
+        "0xe05e5b6db63386012f47e01d35717ccba44dfc03d6a4cc81a7acb542db7c6ab2",
+        "0x01de79de90be75030ec4e64434c20009d6f33942f4d047afd28b176341731bec",
+        "0x43bc5058b64e6c1481f207942ba68fd308ac388758ebb3088638cd8f0814a709",
+        "0x53666970d6137f9dad6d3ff7fab258ceb1ac4861d6c5d6a8ebd5a13e16fb3f8d",
+        "0x0ae4cb742fe8567a42e1f1bf7a04a80b8527fc4a90b37c4c17de817fdea2b0cf"
+      ]
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 122,
+      "transactionHash": "0x605da369c1e9566eebc7d741eb8a2811cb3a66a41546e0dac2a9d6b31f151049"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 122,
+      "transactionHash": "0xdde1b7789c69fd4f44bfb9646be23a42e0a94b1385e0217168624e9a287bbc27"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 122,
+      "transactionHash": "0x10d85c070b039aff25fa82e339941ea23a2a12ff17b8b8cc0662807e5861a556"
+    },
+    {
+      "id": "source-6",
+      "type": "source-code",
+      "repository": "https://github.com/NaryaAI/postmortem",
+      "commit": "88833527d57554f6f0de0d14dc84c35ec0c6313c",
+      "path": "2022/ola"
+    },
+    {
+      "id": "source-7",
+      "type": "post-mortem",
+      "url": "https://www.coindesk.com/tech/2022/04/01/ola-finance-says-attackers-stole-47m-in-re-entrancy-exploit/"
+    },
+    {
+      "id": "source-8",
+      "type": "post-mortem",
+      "url": "https://therecord.media/ola-finance-defi-platform-hacked-nearly-5-million-stolen/"
+    },
+    {
+      "id": "source-9",
+      "type": "post-mortem",
+      "url": "https://narya-ai.notion.site/The-Ola-Finance-Hack-Explained-fee785610bfa47788d888f86cec75584"
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1648692390/coingecko:ethereum,coingecko:wrapped-bitcoin,coingecko:fuse-network-token,coingecko:usd-coin,coingecko:binance-usd,coingecko:fuse-dollar",
+      "observedAt": 1796068070
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:58:23Z",
+      "note": "Reviewed anchor, root cause and earliest exercise. Fuse's public rpc.fuse.io and fuse.liquify.com are pruned (MissingTrieNodeException on historical eth_getStorageAt), but https://explorer-node.fuse.io (eth_chainId 0x7a = 122), the archive node behind Blockscout, serves historical state, debug_traceTransaction (callTracer, prestateTracer) and trace_transaction. All anchors below were reproduced against it (verifier run with RPC_URL_FOR_CHAIN_122=https://explorer-node.fuse.io: PASS_ANCHORS, every check PASS). Markets come from comptroller Unitroller 0x26a562b713648d7f3d1e1031dcc0860a4f3fa340 getAllMarkets(): oUSDC 0xbf9199bd, oWBTC 0x3882ba8b, oWETH 0x139eb085, oFUSE 0x025b0ff0 (native, ONativeDelegateV0_02 0xacc8dd4b), ofUSD 0x98fee9f4 and oBUSD 0xbaafd1f5. All ERC-20 markets delegate to CErc20DelegateV0_02 0xd3f5070d524780cd204af5a64d6b7d722f686729. Defect (verified Blockscout source, CErc20DelegateV0_02, solc 0.5.16+commit.9c3226ce, SourceCode SHA-256 3c4e4fa8d5154f99feb667887f3dc43a948b47f4e36142f5d68f4885289b6ddf): borrowFresh calls doTransferOut(borrower, borrowAmount), i.e. token.transfer, before writing accountBorrows and totalBorrows. Fuse bridge tokens (WETH 0xa722c131 -> impl 0x5de15b55, WBTC 0x33284f95 -> impl 0x4042f43e) call onTokenTransfer (0xa4c0ed36) on contract recipients inside transfer. The nonReentrant guard is per oToken, so a transfer of a different market's oToken is allowed, and Comptroller.transferAllowed checks liquidity with the still-zero borrow. Anchor 0x6067d01b (block 16255583, index 29, status 1, timestamp 1648683790): EOA 0x09546c4a calls its contract 0x611c50dd (selector 0x1f809af8). The contract mints oWETH with 0.3 WETH (Mint log), enters the market, then calls oWBTC.borrow(200000). Receipt order: log 13 is the WBTC Transfer oWBTC -> 0x611c50dd for 200000; log 16 is the oWETH Transfer 0x611c50dd -> 0x09546c4a for 1487069746 oWETH, emitted inside WBTC's onTokenTransfer callback per callTracer; log 18 is the oWBTC Borrow. The EOA redeemed that oWETH for 0.300000000687415911 WETH in 0xf91174f8 (block 16255619), so the 0.002 WBTC borrow is unbacked. The same EOA made trial deployments from block 16204619 (2022-03-27), and it and the main EOA 0x371d7c9e call their contracts' withdraw function with the same selector 0x9894ba7c. Main campaign by EOA 0x371d7c9e through contract 0x632942c9 (created in 0xba740c63, block 16257294): 0xe800f55f (16257303) flash-borrows 515 WETH from the Voltage WBTC/WETH pair 0x97f4f45f and borrows 20 WBTC from oWBTC against oWETH that a child contract moves out in the callback (logs 15/18/20), and a second child borrows 100 WETH against oWBTC the same way (logs 38/41/43). Repeat legs follow: oWETH 100+100+100+100+52.094 WETH; oWBTC 6.24686328 WBTC (0x719ec16e); oUSDC 216964.175909 (0x0df8dce1); oBUSD 507216.68 (0x1b3e06b6). Then a normal deposit of 550.4461473 WETH (0xc508e714), borrows of 200000 fUSD (0x17883e8a) and 1240000 FUSE (0x8223170a), and six more reentrant oWETH borrows backed by WBTC collateral (blocks 16257408..16257428) recovering that WETH. Earliest-exercise scan: eth_getLogs over blocks 13000000..16400000 (creation of all markets through 2022-04-08) for Borrow (0x13ed6866) and Transfer on all six markets found 10264 borrow transactions, 181 with an oToken outflow from the borrower in the same transaction. Receipts were then checked for a borrower oToken Transfer whose logIndex falls between the borrow's underlying Transfer out and its Borrow log. Exactly 17 ERC-677 hits: the anchor and the 16 main-campaign legs listed above. There are no earlier ones and no third-party repeats through block 16400000. The other 164 hits are oFUSE borrows, which emit no underlying Transfer; ONativeDelegateV0_02.doTransferOut uses to.transfer (2300-gas stipend), which cannot reach an oToken transfer, so those are ordinary same-transaction transfers or redeems before the borrow. The ERC-677 markets' collateral, borrow and reentrancy conditions match NaryaAI's reproduction (source-6) and the reported mechanism (source-7, source-8, source-9)."
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:58:23Z",
+      "note": "Reviewed loss. Successful transactions of EOA 0x371d7c9e (Blockscout api?module=account&action=txlist, 72 rows, blocks 16257251..16258350) plus the trial EOA's anchor and redemption were replayed from receipts via explorer-node.fuse.io. Per transaction, the net underlying flow of each market came from ERC-20 Transfer logs whose from or to is the market. oFUSE's native flow came from CALL values in debug_traceTransaction callTracer frames to and from 0x025b0ff0. Only the 20 transactions in source-2 change any market balance. Later attacker transactions are approvals, transferAndCall bridge-outs, Voltage router swaps and FUSE transfers to 0xd617774b, none touching a market. Net totals in base units: oWETH -552094147311824127184, oWBTC -2624886316, oUSDC -216964175909, oBUSD -507216675774656617913695, ofUSD -200000000000000000000000, oFUSE -1240000000000000000000000. These reconcile with the attacker's final sweep 0xe0446987 (2624686316 WBTC sat, 550.446147300150361276 WETH, 507216.6757 BUSD, 216964.175909 USDC) plus the 200000 fUSD and 1240000 FUSE borrowed to the EOA. WETH: 552.094147 out of oWETH = 550.446147 kept + 1.648 WETH flash-loan fee to pair 0x97f4f45f in 0xe800f55f (516.648 repaid for 515). WBTC: 26.24686316 kept by the main EOA + 0.002 by the trial EOA. The attacker's 550.4461473 WETH oWETH deposit is netted as an attacker-supplied input. Its oWETH balance (2728479816066) remains outstanding as a claim on the drained market and is not counted. The PeckShield/Ola asset list (216,964 USDC, 507,217 BUSD, 200,000 fUSD, 550.45 WETH, 26.25 WBTC, 1,240,000 FUSE) matches these figures except the flash-loan fee. Prices: DefiLlama coins.llama.fi historical at 1648692390 (source-10). DefiLlama returns no fuse:<address> quote for these bridged tokens, so canonical coingecko ids were used: ethereum 3417.8123 (ts 1648692514), wrapped-bitcoin 47372.7410 (1648692194), fuse-network-token 0.567181 (1648692246). Stablecoins at par. realizedAt is block 16257428 (0x0ae4cb74), the last market-depleting leg."
+    },
+    {
+      "id": "source-13",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:58:23Z",
+      "note": "Reviewed artifact identity and complete age history. oWBTC 0x3882ba8b is a CErc20Delegator (verified source) whose implementation sits in storage slot 3. eth_getStorageAt(slot 3) is 0 at block 13081606, and 0xd3f5070d524780cd204af5a64d6b7d722f686729 at 13081607 and 16255582. eth_getCode is empty at 13081606; the delegator runtime keccak 0xf3718d64b3d1eb502080ed7cd057891564ba97c2f275b065af46bd21e12095da is identical for oWBTC and oWETH at 16255582 and latest. The implementation runtime keccak is 0xc6666fda17e366f610d264d2873cb5cce8b1d290e214e6e6acd53bb1b675741c at 16255582 and latest. The implementation was created by deployer EOA 0xc333a03e8040cad31993e02615fd1b3f88447d95 in source-5 (block 13081347, index 2, receipt contractAddress). oWBTC was created in source-3 (block 13081607, index 1): EOA 0xc333a03e called the Unitroller (0x0be2f17e), and the callTracer CREATE frame shows factory 0x3b928a605114ad70f93851a80901cc6b18d9bcda creating 0x3882ba8b. Log 4 there is NewImplementation(0 -> 0xd3f5070d) and log 6 is MarketListed. CErc20Delegator writes implementation only in _setImplementation, which always emits NewImplementation (0xd604de94). eth_getLogs of that topic over blocks 0..latest returns exactly one per market, in its creation transaction: oUSDC 13081605, oWBTC 13081607, oWETH 13081609, oFUSE 13081612, ofUSD 13203801, oBUSD 14153901. No implementation ever changed. Comptroller: Unitroller.implementation() is 0x95a1614b5ec3da3df8ea45830d02029a139661d4 (ComptrollerV0_04) at 13081604 and 16255582. Unitroller logs over blocks 0..16257303 (33195) have no NewImplementation or ImplementationDidNotChange, the only two events _upgradeLnSystemVersion can emit. Configuration history (all non-activity Unitroller events in that range): MarketListed x6, NewCollateralFactor x14, NewLiquidationIncentive x6, NewActiveCollateralCap x10 (oFUSE only), NewRainMaker x7, admin and admin-bank changes; no pause, borrow-cap or oracle events. Ola's NewCollateralFactor is emitted by both _setLiquidationFactor (0xf6f50139) and _setCollateralFactor (0xe4028eee). For oWETH, 0x3bd0ca25 (block 13081645) set the liquidation factor 0 -> 0.75e18, and source-4 (block 13081646, index 2, log 4) set the collateral factor 0 -> 0.7e18. markets(oWETH) via eth_call at 13081645 -> 13081646 differs only in that word, and the factor still reads 0.7e18 at 16255582 and 16257302. For oWBTC the collateral factor was set 0 -> 0.7e18 in 0x92ce2763 (block 13081642). _setCollateralFactor requires a nonzero oracle price, so WETH and WBTC prices existed before these writes. The later oFUSE collateral-factor and liquidation-factor changes at 14979101/14979141 and the oFUSE active-collateral caps do not touch the anchor's markets. Age choice: the anchor borrows WBTC from oWBTC against oWETH collateral, so oWETH's collateral factor 0 -> 0.7 is the latest change necessary to the exercised condition. It postdates oWBTC's deployment (13081607), oWETH's listing (13081609) and the shared implementation (13081347). Age = 1648683790 - 1632388110 = 16295680 s (188.6 days). One target represents every exploited ERC-20 market: oWETH, oUSDC and oBUSD run the same implementation hash with the same failure mode, and their losses are in the incident total. The bridged tokens' proxies (WETH, WBTC, USDC, BUSD, fUSD) emit no Upgraded(uint256,address) or Upgraded(address) log before block 16257303."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-11",
+      "source-12"
+    ]
+  },
+  "discovery": [
+    "web:2022-03-31:ola-finance"
+  ]
+}

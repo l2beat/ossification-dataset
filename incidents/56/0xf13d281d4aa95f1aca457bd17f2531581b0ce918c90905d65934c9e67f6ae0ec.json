@@ -2,10 +2,10 @@
   "$schema": "../../schema/incident.schema.json",
   "id": "eip155:56:0xf13d281d4aa95f1aca457bd17f2531581b0ce918c90905d65934c9e67f6ae0ec",
   "protocol": {
-    "name": "Mosca2",
+    "name": "Mosca",
     "slug": "mosca2"
   },
-  "name": "Mosca2",
+  "name": "Mosca redeployment join() re-credits the caller's existing balance, compounding withdrawable credit",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,113 @@
       "timestamp": 1736748003
     },
     "attackerAddresses": [
-      "0xe763da20e25103da8e6afa84b6297f87de557419"
+      "0xe763da20e25103da8e6afa84b6297f87de557419",
+      "0x694950536f9f1e01f61896f31c683fbd5ba458e1",
+      "0xedcfa34e275120e7d18edbbb0a6171d8ad3ccf54"
     ]
   },
-  "summary": "Mosca MLM join/withdrawFiat accounting flaw lets attacker withdraw far more than joined amounts.",
+  "summary": "Mosca (BSC 0xd8791f0c) is the project's non-upgradeable redeployment of its MLM contract, created on 2025-01-12. join(amount, refCode, fiat, enterpriseJoin) computes diff = user.balance - 127e18 when the caller's internal balance exceeds 127. It then credits user.balance += (amount + diff) * 1000/1015 - JOIN_FEE. On the non-enterprise path diff is never debited. So each join adds the caller's existing excess again on top of the new deposit, and repeated joins roughly double the internal balance. withdrawFiat(amount, false, fiatToWithdraw) pays that internal balance out in real USDT or USDC: amount * 1000/1015, limited only by balance - 28. In the anchor, attacker EOA 0xe763da20 deployed 0x69495053, which deployed 0xedcfa34e. That contract flash-borrowed 7,000 USDT from DODO pool 0x6098a563 and called join(1000e18, 0, 1, false) seven times (991 USDT to Mosca and 9 USDT tax to the fee receiver each time). That raised its balance to 109,451.74. Two withdrawFiat calls then took the contract's whole 18,395.25 USDT and 26,254.20 USDC.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 37600,
+      "amount": 37712.45207417163,
       "valuationTimestamp": 1736748003,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-4"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "11458.252074171625860499",
+        "usdValue": 11458.252074171625,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1736748003,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-4"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+          "symbol": "USDC"
+        },
+        "amount": "26254.2",
+        "usdValue": 26254.2,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1736748003,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "This is the contract's pre-exploit stablecoin balance, which the anchor took in full. It equals the gross outflow less the attacker's own same-transaction deposits. Before the anchor (block 45722243) the contract held 11,458.252074171625860500 USDT and 26,254.2 USDC, which were user deposits plus the admin's migration funding. The anchor paid 0xedcfa34e 18,395.252074171625860499 USDT (log 245) and 26,254.2 USDC (log 248). The attacker had paid in 7 x 991 = 6,937 USDT (logs 196-238), which is netted out. The 7 x 9 = 63 USDT join tax went from the attacker to fee receiver 0xd7cfeedb and is attacker cost. Afterwards the contract held 1 wei USDT and 0 USDC, and it received only a spam airdrop. The attacker repaid 7,000 USDT to DODO and kept 11,395.25 USDT and 26,254.2 USDC. USDT and USDC are valued at par. The seed's 37.6k matches."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xd8791f0c10b831b605c5d48959eb763b266940b9",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xd8791f0c10b831b605c5d48959eb763b266940b9",
+        "codeHash": "0xe46ef7a848886399139fae662f7559569d3cd7adaddac9500ce7fecadcc100bb"
+      },
       "deployment": {
-        "timestamp": 1736683566
+        "timestamp": 1736683566,
+        "blockNumber": 45700765,
+        "transactionHash": "0xec9bd53d2dca03d117c569a7c7ca4516bb9415c9950b05ccd85f4ed688b8a0ad",
+        "transactionIndex": 32,
+        "creatorAddress": "0x2fe70ef3db7ea49b5f14b5edf6208116458fa74a"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Direct, non-upgradeable runtime; its hash is the same at deployment and before the exploit. The constructor fixes usdt (0x55d39832) and usdc (0x8ac76a51), so join and withdrawFiat worked from deployment. JOIN_FEE (28e18) and TAX (3e18) were never changed. The only later admin calls were emergencyWithdraw (45700840), which returned the admin's own 30 USDT test deposit, and addSeries (45701047), which migrated earlier users. A fresh attacker account needs neither. The admin's USDT/USDC funding at 45700824-45701699 is exposure."
       },
       "codeAgeSeconds": 64437,
-      "failureModeId": "provisional:eip155:56:0xf13d281d4aa95f1aca457bd17f2531581b0ce918c90905d65934c9e67f6ae0ec:failure-1",
+      "failureModeId": "failure:mosca2-join-recredits-existing-balance-excess",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-3",
+          "source-4"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The join logic is inherited from the first Mosca deployment 0x1962b3356122d6a56f978e112d14f5e23a25037d. That contract has a different runtime hash and was exploited on 2025-01-06 through a separate join/exitProgram loop by a different attacker, which is a separate record. This record ages the redeployed artifact that the anchor executed."
+        ],
+        "reviewSourceIds": [
+          "source-4"
         ]
       }
     }
@@ -75,13 +139,30 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2025-01/Mosca2_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xec9bd53d2dca03d117c569a7c7ca4516bb9415c9950b05ccd85f4ed688b8a0ad"
+    },
+    {
+      "id": "source-4",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:41:18Z",
+      "note": "Data came from a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_call) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx).\n\nROOT CAUSE. Verified source (Mosca, solc 0.8.20, not a proxy) at 0xd8791f0c. join (line 340 of the flattened source) sets diff = user.balance > 127e18 ? user.balance - 127e18 : 0 and baseAmount = ((amount + diff) * 1000) / 1015. The non-enterprise branch only requires amount >= JOIN_FEE and pulls amount - 3*TAX to the contract and 3*TAX to feeReceiver. Line 447 then does user.balance += baseAmount - JOIN_FEE without subtracting diff. withdrawFiat(amount, isFiat=false, f) requires amount <= user.balance - limit (28e18 for non-enterprise), debits user.balance and transfers amount*1000/1015 of USDT (f == 1) or USDC (otherwise). Replaying the arithmetic, seven joins of 1,000 starting from zero give 957.22, 2,732.40, 6,256.51, 13,252.66, 27,141.56, 54,714.11 and 109,451.74. failure:mosca2-join-recredits-existing-balance-excess.\n\nANCHOR. Block 45722244, index 68, timestamp 1736748003, status 1. It is a contract-creation tx: EOA 0xe763da20 CREATEs 0x69495053, which CREATEs 0xedcfa34e. 0xedcfa34e takes a 7,000 USDT DODO flash loan from 0x6098a563 (log 195). It calls Mosca join (0x5fb3b5a3) seven times with amount 1000e18, refCode 0, fiat 1 and enterprise false; each sends 991 USDT to Mosca and 9 USDT to 0xd7cfeedb. It then calls withdrawFiat (0xd9b6f615) with 18,671.180855284200248407 and fiat 1, which pays 18,395.252074171625860499 USDT (log 245). A second withdrawFiat with 26,648.013 and fiat 0 pays 26,254.2 USDC (log 248). It repays 7,000 USDT (log 251) and sends 11,395.25 USDT and 26,254.2 USDC to the EOA (logs 252-253).\n\nEARLIEST EXERCISE. Mosca's full txlist has 13 transactions. They are the creation, admin emergencyWithdraw (45700840) and addSeries (45701047), nine ordinary joins by nine different EOAs (45704750-45720929), and one withdrawFiat of 23.8 USDC by 0x36f78612 (45718861). 0x36f78612 never joined this contract; it is in the addSeries migration list, and the joiners are not. Each join was therefore a first join from a zero balance with diff 0, so no earlier join compounded a balance. tokentx (27 transfers) shows no outflow before the anchor except that 23.8 USDC and the admin's own 30 USDT returned by emergencyWithdraw. Nothing left the contract after the anchor. The anchor is the first and only exercise.\n\nAGE. Deployment tx 0xec9bd53d is at block 45700765, index 32, timestamp 1736683566, from EOA 0x2fe70ef3, the admin; the receipt's contractAddress is 0xd8791f0c. Runtime hash 0xe46ef7a8...00bb is the same at 45700765, 45722243 and today. At 45722243, owner() is 0xfb5c0a22 and admin() is 0x2fe70ef3, and both had no code then. So every onlyOwnerOrAdmin call is a top-level transaction in the txlist. It holds no setUSDTAddress, setUSDCAddress, setUserBalance or changeFeeReceiver call. usdt() and usdc() at 45722243 are the BSC USDT and USDC tokens. Code age 1736748003 - 1736683566 = 64,437 s.\n\nLOSS. See loss.notes. Balances come from eth_call USDT/USDC.balanceOf(Mosca) at 45700765 (0/0), 45722243 and 45722244."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-4"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-01/Mosca2_exp.sol",
+    "seed:mosca2:2025-01-13:mosca2"
+  ]
 }

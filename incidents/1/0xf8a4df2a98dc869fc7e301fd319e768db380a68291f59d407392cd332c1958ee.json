@@ -1,0 +1,216 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:1:0xf8a4df2a98dc869fc7e301fd319e768db380a68291f59d407392cd332c1958ee",
+  "protocol": {
+    "name": "Game (NFT bid auction)",
+    "slug": "game-auction"
+  },
+  "name": "Game makeBid reentrant refund with 5% minimum bid",
+  "incident": {
+    "chainId": 1,
+    "exploit": {
+      "transactionHash": "0xf8a4df2a98dc869fc7e301fd319e768db380a68291f59d407392cd332c1958ee",
+      "blockNumber": 19213888,
+      "transactionIndex": 37,
+      "timestamp": 1707764387
+    },
+    "attackerAddresses": [
+      "0x145766a51ae96e69810fe76f6f68fd0e95675a0b",
+      "0x19ef7138032229cd3f2d8921598250c03b838391",
+      "0x327aa670aabeaac9b8f099e4827e04e957b66dcd",
+      "0x8d4de2bc1a566b266bd4b387f62c21e15474d12a",
+      "0xa8bbb3742f299b183190a9b079f1c0db8924145b",
+      "0xc74b72bbf904bac9fac880303922fc76a69f0bb4",
+      "0x1298ef04e9e878dae51e605816ce3e6a99ad9b80",
+      "0xf2e4a5bb0641f4dff9065909b12823f92f05814a",
+      "0xe0ad8045e488642240e440d06fcb299a96abaadd",
+      "0xdf20de7552eda440baba469556fbdec909f7a614"
+    ]
+  },
+  "summary": "Game.makeBid() accepts any bid above newBidEtherMin(), which returns 5% of the current bid rather than 105%. It then refunds the previous bidder's full bidEther with a raw call before it updates bidAddress and bidEther. A contract that holds the top bid can outbid itself from its receive hook. Each nested makeBid passes the stale 5% check and refunds the same bidEther again, paying the bidder out of the ETH prize pool the Game's token fees had accumulated. Three actors repeated this in ten transactions over four hours. They drained 39.26 ETH of pool ETH.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 102628.9168443,
+      "valuationTimestamp": 1707764387,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-6",
+        "source-7",
+        "source-8"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": null,
+          "symbol": "ETH"
+        },
+        "amount": "36.007649999999999718",
+        "usdValue": 94010.212926,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707764407,
+          "unitPriceUsd": 2610.84,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-6",
+          "source-9"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": null,
+          "symbol": "ETH"
+        },
+        "amount": "3.249189999999999966",
+        "usdValue": 8618.7039183,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707779093,
+          "unitPriceUsd": 2652.57,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-6",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1707779555,
+    "notes": "Gross depletion of the Game 0x52d69c67's ETH prize pool across the ten successful reentrant makeBid transactions in source-6, ending at block 19215145. Each transaction is measured by prestateTracer diffMode on the Game balance. Escrowed bids are removed: pool loss = (balance before - bidEther before) - (balance after - bidEther after), with bidEther read by eth_call at the previous and same block. The refund of the previous bidder's own escrow and the attacker's final bid are therefore not counted. A plain non-reentrant outbid (0x40c4a4c3 at 19213986) gives exactly 0 under this formula. The first component covers the eight transactions in blocks 19213888-19213958, 36.00765 ETH, at DefiLlama WETH 2610.84 USD (point 1707764407). The second covers 0x9e22fa33 and 0x68d28215 in blocks 19215097-19215145, 3.24919 ETH, at 2652.57 USD (point 1707779093). The seed figure of about 20 ETH covered only part of the campaign. The 3.47 ETH that 0xe0ad8045 later took through writeChunks and claim (0x58caa5c3, block 19223115) uses the post-auction share payout, not the bid refund defect, and is not counted."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x52d69c67536f55efefe02941868e5e762538dbd6",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x52d69c67536f55efefe02941868e5e762538dbd6",
+        "codeHash": "0x1eb0805bd9084e3645a519ac4f9006b6d75b8d5126502aca050dcb3013708d9b"
+      },
+      "deployment": {
+        "timestamp": 1707734375,
+        "blockNumber": 19211407,
+        "transactionHash": "0x204a42d69bc5f983c34d247f201863b34fa99fa06bb9a2df91fcb96ecd193fab",
+        "transactionIndex": 60,
+        "creatorAddress": "0x28d808550ed0a9a15bd3b9103664b8c12abfa740"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "The non-upgradeable Game is exploitable from deployment. makeBid has no modifier and reads only bidAddress, bidEther and auctionEndTime. The owner's setToken, setNft and start calls do not gate it. The token-fee ETH that funded the pool is exposure."
+      },
+      "codeAgeSeconds": 30012,
+      "failureModeId": "failure:game-makebid-reentrant-refund-five-percent-minimum",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-9"
+        ],
+        "ageSourceIds": [
+          "source-5",
+          "source-9"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-9"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xf8a4df2a98dc869fc7e301fd319e768db380a68291f59d407392cd332c1958ee"
+    },
+    {
+      "id": "source-2",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
+      "path": "src/test/2024-02/Game_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://twitter.com/AnciliaInc/status/1757533144033739116"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x0eb8f8d148508e752d9643ccf49ac4cb0c21cbad346b5bbcf2d06974d31bd5c4"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x204a42d69bc5f983c34d247f201863b34fa99fa06bb9a2df91fcb96ecd193fab"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction-set",
+      "chainId": 1,
+      "transactionHashes": [
+        "0xf8a4df2a98dc869fc7e301fd319e768db380a68291f59d407392cd332c1958ee",
+        "0xbba4b669d4fa4fb8aa7c292849a24a12c1702c259ebc7ed40b53ea0f702da8d5",
+        "0x0c70a961f5cb589fe035f96f48dcae9f6bc7ac368b124a864578a1eb63e209a4",
+        "0xaae44586bdbde1179c990aa64a1b0f2d20044cabf108591f35ea15cc1cdff45c",
+        "0x0eb8f8d148508e752d9643ccf49ac4cb0c21cbad346b5bbcf2d06974d31bd5c4",
+        "0x9a9244b1b2c41b6b61ca10dbe099ec66485e55499f300f43864f6741f04876fb",
+        "0x1624cd342758019872713c31965f983a9154cc22c04430164be506bc1a68f6c7",
+        "0xe07fa7cf5f590ea82cf195923549722f924857537111aeb3824359d3e1c2e32f",
+        "0x9e22fa33e7a76fcfebfe679fc1fa41b97fffc760d83dcf0cd8168b96838293c7",
+        "0x68d2821516dfca5b1dc21f7bbc24e06816ab9cbe7c055bd3958dbaeca93b0bba"
+      ]
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1707764387/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796079415
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1707778979/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796079415
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T22:57:36Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Ethereum archive RPC, using eth_getCode, eth_getBalance, eth_call, debug_traceTransaction callTracer and prestateTracer diffMode, and trace_filter, plus Etherscan v2 getsourcecode and getcontractcreation. ROOT CAUSE. The verified source is Game, solc 0.8.23, not a proxy, and contains no delegatecall or selfdestruct. In Auction, newBidEtherMin() returns bidEther * 5 / 100. makeBid() requires msg.value > newBidEtherMin(), calls _sendEther(bidAddress, bidEther), a raw call, and only then writes bidAddress and bidEther. A bidder contract that re-enters makeBid from its receive hook therefore passes the same stale 5% check and is refunded the same bidEther at each level. makeBid has no whenAuction or other gate. Source-1 callTracer shows 0x145766a5 sending 0.05 ETH to contract 0x19ef7138, which ramps nested makeBid calls. The refunds include 0.0245 ETH twice, and the first refund repays prior bidder 0x52b9f50f's 0.0005 ETH escrow. 0.073450 ETH comes back to the EOA. The seed transaction source-4 nests 0.294 ETH refunds under 0.0147 ETH bids. IDENTITY AND AGE. getcontractcreation and source-5 receipt: CREATE at block 19211407 index 60 by 0x28d80855, which is not an attacker. eth_getCode is empty at 19211406 and hashes to 0x1eb0805b... at 19211407, 19213887, 19215145 and latest. EARLIEST USE AND CAMPAIGN. trace_filter toAddress=[Game] over 19211407..24000000 in 480 windows of 10,000 blocks returns 0 errors. Besides 1,521 plain ETH fee transfers from token 0xdfa1a587 and 140 writeChunks transactions, it finds owner setToken (19211411), setNft (19211412) and start (19211941), and these makeBid transactions with status, Game balance diff in ETH and pool loss in ETH. 0xbccffd39 at 19213826 by 0x145766a5 reverted. 0x7e43eb65 at 19213837 by 0xe0ad8045 placed the first plain 0.0005 bid. 0xc01e4033 at 19213841 reverted. 0xf8a4df2a at 19213888:37 by 0x145766a5: -0.023775, loss 0.0245. 0xbba4b669 at 19213902:12 by 0x145766a5: -0.045325, loss 0.04655. 0x0c70a961 at 19213944:53 by 0x145766a5: -2.791775, loss 2.793. 0xaae44586 at 19213945:0 by 0xa8bbb374: -2.793, loss 2.793. 0x0eb8f8d1 at 19213947:12 by 0x145766a5: -11.160975, loss 11.172. 0x9a9244b1 at 19213948:0 by 0xa8bbb374: -13.965, loss 13.965. 0x1624cd34 at 19213952:8 by 0x145766a5: -3.7338, loss 3.724. 0xe07fa7cf at 19213958:11 by 0x145766a5: -1.49254, loss 1.4896. 0x40c4a4c3 at 19213986 by 0xe0ad8045 was a plain bid with loss 0. 0xa06ca0dc at 19213990 reverted inside. 0x2f37c322 at 19214681 reverted. 0x9e22fa33 at 19215097:3 by 0xe0ad8045 via 0xdf20de75: -3.160798, loss 3.1654. 0x68d28215 at 19215145:4 by 0xe0ad8045: -0.088445, loss 0.08379. Each counted transaction contains 43 to 166 nested makeBid and refund frames. Pool losses sum to 39.256839999999999684 ETH. The two reverted 0x145766a5 attempts precede 0xf8a4df2a, so source-1 is the earliest successful exercise, 1,519 blocks before the seed anchor. After 0x58caa5c3 (block 19223115: writeChunks plus claim, which emptied the pool through the auction-end share payout) the Game balance is 0 at 19400000 and latest, and no makeBid call follows. LOSS. As in the loss notes. Age 1707764387 - 1707734375 = 30012 s."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
+    ]
+  },
+  "discovery": [
+    "dfhl:src/test/2024-02/Game_exp.sol",
+    "seed:game-auction:2024-02-12:game-newbidethermin-logic-error"
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x8af9f82b2307bf95f6aa22fd19161b40f0cf1562feeac78871567c533d7078de",
+  "protocol": {
+    "name": "GPT Token",
+    "slug": "gpt-token"
+  },
+  "name": "GPT transfers to the pair trigger an LP-funded buyback and burn that skim() makes free to repeat",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x8af9f82b2307bf95f6aa22fd19161b40f0cf1562feeac78871567c533d7078de",
+      "blockNumber": 28494789,
+      "transactionIndex": 25,
+      "timestamp": 1684943798
+    },
+    "attackerAddresses": [
+      "0x054a3574d8082112575843dd944ff42c58dda38d",
+      "0x2a9ab219d4f82fbd9f522974bd82fe92c376f376"
+    ]
+  },
+  "summary": "The unverified GPT token 0xa1679abe treats every transfer into its GPT/USDT PancakeSwap pair 0x77a68494 as a sell. Inside that transfer it removes part of its own LP (it held about 99.9% of the pair's LP) through the router, burns the GPT it gets back, and spends USDT to buy GPT from the same pair with swapTokensForExactTokens, sending the bought GPT to address(0). It does this whether or not the transferred GPT is ever swapped. pair.skim() hands the transferred GPT straight back, so anyone can trigger the LP-funded buyback and burn over and over at no cost. Each round shrinks the pair's GPT reserve and raises the GPT price. In four transactions over 732 seconds, contract 0x2a9ab219 (EOA 0x054a3574) flash-borrowed USDT from five DODO pools. It bought GPT with 100,000 USDT (70,000 in the last), ran 50 rounds of transferFrom(0.5 GPT to the pair) and skim(), and sold its GPT back. It kept 154,444.95 USDT, and the token-owned liquidity lost 209,661.57 USDT from the pair, 55,216.62 of which the token itself kept.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 154444.95278709542,
+      "valuationTimestamp": 1684943798,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-5",
+        "source-6",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "47182.046087633210400681",
+        "usdValue": 47182.04608763321,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1684943798,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "42973.440541460242234213",
+        "usdValue": 42973.440541460244,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1684944038,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "48684.181238146764843008",
+        "usdValue": 48684.18123814677,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1684944320,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-6"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "15605.284919855194184239",
+        "usdValue": 15605.284919855194,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1684944530,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1684944530,
+    "notes": "Gross USDT (BSC-USD 0x55d39832) depletion of the protocol's liquidity, taken as the pair 0x77a68494 and the token contract 0xa1679abe together. The token held 9,082.51 of the 9,089.49 LP at block 28494788. Each component is the combined net USDT change of the pair and the token contract in one transaction's receipt. That equals the attack contract 0x2a9ab219's net USDT gain, because the flash loans (571,265.39, 877,685.77 / 873,196.77, 932,497.96, 105,779.53 and 137,917.35 / 187,129.53 USDT from DODO pools 0xfeafe253, 0x9ad32e30, 0x26d0c625, 0x6098a563, 0x81917eb9) were repaid without a fee. Source-1 (block 28494789 index 25): pair -59,308.198700061946680493, token +12,126.152612428736279812, attacker +47,182.046087633210400681. Source-5 (28494869 index 24, the seed and DeFiHackLabs transaction): pair -58,520.321977764587454033, token +15,546.88143630434521982, attacker +42,973.440541460242234213. Source-6 (28494963 index 23): pair -67,501.904268275539245941, token +18,817.723030128774402933, attacker +48,684.181238146764843008. Source-7 (28495033 index 30): pair -24,331.144275185392532565, token +8,725.859355330198348326, attacker +15,605.284919855194184239. The pair lost 209,661.569221287465913032 USDT in all. The 55,216.616434192054250891 USDT that the token's own LP removals left in the token contract stayed there (its USDT balance was 98,396.65 at blocks 28500000 and 28700000), so it is not counted. USDT is valued at par. Not counted: holders' ordinary sells into the pumped pair between and after the legs (for example -25,214.37 at 28494818 index 47 and -23,076.88 at 28494829 index 29), which are single transfers with at most one LP-removal burn and no skim loop."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xa1679abef5cd376cc9a1c4c2868acf52e08ec1b3",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xa1679abef5cd376cc9a1c4c2868acf52e08ec1b3",
+        "codeHash": "0x13b35aa0d21c03aaccd45ee2224bf7f9ba7bb8537c4dfc035fafb9146e6e10c6"
+      },
+      "deployment": {
+        "timestamp": 1684934629,
+        "blockNumber": 28491735,
+        "transactionHash": "0xdb3117d72972402ee6c3207dc2595e0fc53778dbf9ab419fe2f35bfca74d1f72",
+        "transactionIndex": 135,
+        "creatorAddress": "0xc1727c083ea796addefcf594ce9114160a49f3aa"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1684937394,
+        "blockNumber": 28492656,
+        "transactionHash": "0xa4b241a960ca256b90a74a72228a15d2637ff8289fed2cb5af5f23b5f064b6f2",
+        "transactionIndex": 92,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xa1679abef5cd376cc9a1c4c2868acf52e08ec1b3",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000007",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000002710",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000000001f4"
+        },
+        "description": "This opened public trading. The owner 0xc1727c08 called 0x34fcf437(500), which lowered the fee on GPT transfers out of the pair (slot 7, in basis points) from 10,000 to 500. At 10,000 a non-excluded buyer received nothing, because the whole amount went to fee wallet 0x4af79bfb. So the attacker could neither buy GPT nor get its skimmed GPT back. The first public buy (block 28492658 index 4) received 95% and paid 5% to 0x4af79bfb. In source-5 the fee (3.04 of 60.84 GPT leaving the pair) is 5%, matching slot 7 = 500. The earlier wiring was all before this write: pair-flag mapping 0x036ad6cd(pair) at 28491892, slot 5 = pair at 28491895, fee wallet slot 6 at 28491904, the token's LP approval to the router (0x43e7447c) at 28491914, the deployer's transfer of all 11,180.36 LP to the token at 28491969, slot 10 settings (0x41eaee3c) last at 28492292, and owner exclusion 0x24d9fa99 at 28492407. The owner made no call between this write and the exploit."
+      },
+      "codeAgeSeconds": 6404,
+      "failureModeId": "failure:gpt-pair-transfer-lp-buyback-burn-skim-loop",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-8",
+          "source-9"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The token is unverified. The hook's behaviour was established from callTracer traces, prestateTracer storage reads and owner-call storage diffs rather than source code.",
+          "The reset is the change that opened public trading, treated as causal as in the XSIJ record. Measured from the deployer's LP transfer to the token (block 28491969) the age would be 8,467 s, and from deployment 9,169 s."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x8af9f82b2307bf95f6aa22fd19161b40f0cf1562feeac78871567c533d7078de"
+    },
+    {
+      "id": "source-2",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
+      "path": "src/test/2023-05/GPT_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://twitter.com/Phalcon_xyz/status/1661424685320634368"
+    },
+    {
+      "id": "source-4",
+      "type": "review-note",
+      "note": "onchain review: GPT 0xa1679abEF5Cd376cC9A1C4c2868Acf52e08ec1B3 created 2023-05-24T13:23:49Z by 0xc1727c083ea796addefcf594ce9114160a49f3aa, unrelated to attack sender 0x054a3574d8082112575843dd944ff42c58dda38d; no EIP-1967 Upgraded events, age measured from deployment (the token was under three hours old). Loss verified onchain: 58,520.32 USDT left the GPT pair 0x77a684943aA033e2E9330f12D4a1334986bCa3ef and 42,973.44 USDT reached the attack contract."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xb77cb34cd01204bdad930d8c172af12462eef58dea16199185b77147d6533391"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x4902f672bf47ac9130e171788537f31b0d4e9d0c7dc07fc36c76a9069163b75d"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x67cee277abfff10e9a8e26febbee617d5e733c932cc743dd14f621ec9ff2f833"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xdb3117d72972402ee6c3207dc2595e0fc53778dbf9ab419fe2f35bfca74d1f72"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa4b241a960ca256b90a74a72228a15d2637ff8289fed2cb5af5f23b5f064b6f2"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:53:30Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex, debug_traceTransaction with callTracer and prestateTracer, including diffMode) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist).\n\nRE-ANCHOR. The seed anchored on 0xb77cb34c (block 28494869), the DeFiHackLabs transaction. eth_getLogs for pair Burn events (0xdccd412f) from pair creation (28491877) to block 28700000 returns 441 logs; grouped by (block, transactionIndex), 241 transactions have one burn and exactly four have 50: 28494789 index 25 (0x8af9f82b, now the anchor), 28494869 index 24, 28494963 index 23 and 28495033 index 30, all from EOA 0x054a3574 to 0x2a9ab219. The earlier record's file was replaced by this one and its loss widened from that single transaction to all four.\n\nROOT CAUSE. 0xa1679abe is unverified (getsourcecode returns no source; no DELEGATECALL or SELFDESTRUCT in the runtime). The callTracer for source-5 shows each attacker GPT.transferFrom(0x2a9ab219 -> pair, 0.5e18) making the token, inside that call, read pair.totalSupply and its own LP balance and call router.removeLiquidity(USDT, GPT, LP amount, 10, 10, token) (0xbaa2abde; 20.64 LP in the first round). The pair burns the LP and pays USDT and GPT to the token. The token sends that GPT to address(0) and calls router.swapTokensForExactTokens(GPT amount, its whole USDT balance as max, [USDT, GPT], address(0)) (0x8803dbee). The pair then sends the bought GPT to address(0). Then pair.skim(0x2a9ab219) returns the 0.5 GPT less the 5% out-of-pair fee to 0x4af79bfb. In each exploit transaction this repeats 50 times (50 Burn, 103 Sync and 52 Swap events). Over source-5 the pair paid 149,417.64 USDT to the token on LP removal and got 133,870.76 back from buybacks, while 1,706.73 LP and 37.21 GPT were burned. prestateTracer shows the token reads slots 5 (pair), 6 (fee wallet 0x4af79bfb), 7 (500), 8, 9 (1), 10 (2e18), 12 (USDT), 17 (router) and the pair-flag mapping key 0x7b189483... = 1.\n\nCAMPAIGN AND LOSS. Each leg flash-borrows from DODO pools 0xfeafe253, 0x9ad32e30, 0x26d0c625, 0x6098a563 and 0x81917eb9, buys GPT for 100,000 USDT (70,000 in source-7), runs the 50 rounds, sells and repays. Per-receipt USDT nets are in the loss notes. The attacker EOA receives no USDT; profit stays in 0x2a9ab219. No transaction after 28495033 up to 28700000 has more than one Burn.\n\nAGE. getcontractcreation and the receipt (source-8) put creation at block 28491735 index 135 by 0xc1727c08, which is not an attacker and is owner() at block 28494788. keccak256(eth_getCode) is empty at 28491734 and 0x13b35aa0... at 28491735 and 28494788. The pair was created and first seeded by 0xc1727c08 at 28491877 index 24 (250,000.89 USDT and 500 GPT, 11,180.36 LP to the deployer). That LP went to the token at 28491969 index 256. txlist for the token until the anchor shows these owner calls. 0x036ad6cd(pair) at 28491892 writes mapping key 0x7b189483... = 1. 0x36afdf4a(pair) at 28491895 writes slot 5 = pair. 0xaeea76aa(0x4af79bfb) at 28491904 writes slot 6. 0x43e7447c() at 28491914 approves the router for the token's LP (pair Approval log 283). 0x802abcc0() at 28491919 writes no token storage. 0x41eaee3c sets slot 10 to 1e18, 1e18, 2e18, 5e18 and 2e18 (28491993-28492292). 0x24d9fa99(owner) at 28492407 writes one mapping key. 0x34fcf437(500) at 28492656 (source-9) writes slot 7 from 10,000 to 500. The token's out-of-pair fee is slot 7 in basis points. The only pre-opening buy was the excluded owner's (28492416, 84.58 GPT for 50,000 USDT), and the first public buy at 28492658 index 4 split 95/5 between buyer and 0x4af79bfb. No owner call follows source-9 before the anchor. Age = 1684943798 - 1684937394 = 6,404 s."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
+    ]
+  },
+  "discovery": [
+    "dfhl:src/test/2023-05/GPT_exp.sol",
+    "seed:gpt-token:2023-05-24:gpt-fee-mechanism-exploitation"
+  ]
+}

@@ -9,6 +9,7 @@ const fixture = JSON.parse(readFileSync(new URL('../incidents/56/0x614da880bd46e
 test('disposal-valued lower bounds do not require a complete USD aggregate', () => {
   const incident = structuredClone(fixture)
   delete incident.loss.usd
+  for (const target of incident.targets) target.verification.curveEligible = false
   incident.loss.minimumUsd = { amount: 1000, basis: 'asset-valuation', sourceIds: ['source-1'] }
   incident.loss.assets[0].valuation.method = 'realised-proceeds'
   assert.deepEqual(validateSchema(incident, schema), [])

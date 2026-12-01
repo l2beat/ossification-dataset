@@ -1,0 +1,189 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x5bcaccd71e6189a4425dad2ab248e0a2dde4964de61bd8e9e2655aae9fab8c00",
+  "protocol": {
+    "name": "WDZD Swap",
+    "slug": "wdzd-swap"
+  },
+  "name": "WDZD Swap factory unprotected pair token sweep",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x5bcaccd71e6189a4425dad2ab248e0a2dde4964de61bd8e9e2655aae9fab8c00",
+      "blockNumber": 28353522,
+      "transactionIndex": 54,
+      "timestamp": 1684519363
+    },
+    "attackerAddresses": [
+      "0xdead40082286f7e57a56d6e5efe242b9ac83b137",
+      "0xe508bffd20cf25f8bcc36faab625b88e2c5b60b6"
+    ]
+  },
+  "summary": "The unverified WDZD Swap factory 0xc13bdf0f exposes selector 0x4d7a4d9e(address pair,address token) with no caller check; it forwards to the pair's factory-only function 0x33604058(token), which transfers the pair's whole balance of that token to the factory without updating reserves. The attacker swept all 13,962,126.5 WDZD out of the WDZD/ETH pair, re-synced the reserve to 0.0001 WDZD, and sold 1 WDZD through the protocol's signed swap contract at the collapsed price, repeating nine times until the pair's 670.29 Binance-Peg ETH was gone.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 1219444.5496612417,
+      "valuationTimestamp": 1684519363,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-6",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
+          "symbol": "ETH"
+        },
+        "amount": "670.293331754627719667",
+        "usdValue": 1219444.5496612417,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1684519363,
+          "unitPriceUsd": 1819.27,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-2",
+          "source-7"
+        ]
+      }
+    ],
+    "realizedAt": 1684520066,
+    "confidence": "high",
+    "notes": "Nine transactions by attacker EOA 0xdead4008 through its contract 0xe508bffd (blocks 28353522-28353755, 2023-05-19 18:02:43-18:14:26 UTC) drained the WDZD/Binance-Peg ETH pair 0xe0c352c5 from 670.801472802009671435 to 0.508141047381951768 ETH. Of the 670.293331754627719667 ETH depleted, 609.357574322388878 ETH reached the attacker EOA and 60.935757432238883603 ETH went to EOA 0xed9a7384 as the swap contract's 10% fee; both are counted as gross pair depletion. Not valued: the 13,962,126.515194960186858579 WDZD swept from the pair to the factory, which still holds it (protocol-issued token whose only liquidity was this pair; counting it at the pre-attack pair price would double-count the same pool). The small WDZD amounts the attacker fed back into the pair (0.0001 plus 1 WDZD per leg, from 11 of the 43.48 WDZD it bought for 0.1 BNB on PancakeSwap in 0xd6345eccdc38...) are its own inputs."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xc13bdf0f5cd35f2c152ab70d9949c58352eefb0c",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xc13bdf0f5cd35f2c152ab70d9949c58352eefb0c",
+        "codeHash": "0x40ae6038cd4c0fc3b17138bcd1630022d538ab9e08535459d604d6ca11caf25f"
+      },
+      "deployment": {
+        "timestamp": 1683877203,
+        "blockNumber": 28139870,
+        "transactionHash": "0xe5e3965a0279c9c6f83297d0938afa4ed404009e4596860422e5a57ef829d176",
+        "transactionIndex": 134,
+        "creatorAddress": "0x2774109ff772d8b3464bd9053f03c7c8960d3e1c"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1683877599,
+        "blockNumber": 28140002,
+        "transactionHash": "0x95f385eb9fea3a3f30ce9cf7ae815fe4fb525c623d31f7c5e49ebbd2a7c1755c",
+        "transactionIndex": 167,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xe0c352c56af65772ac7c9ab45b858cb43d22f28f",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000005",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000c13bdf0f5cd35f2c152ab70d9949c58352eefb0c"
+        },
+        "description": "The immutable factory runtime (no DELEGATECALL, CALLCODE or SELFDESTRUCT) was deployed 396 s earlier; its unauthenticated 0x4d7a4d9e forwarder could move funds only once a pair recorded the factory as its authorised sweep caller. The exploited and only pair 0xe0c352c5 was created through the factory inside the constructor of 0x1492f6ff in this transaction, writing the factory into pair slot 5 (read by the pair's 0x33604058 CALLER check). The factory's only other pre-exploit writes are two owner b95999cd role settings (blocks 28140096 and 28140101) that 0x4d7a4d9e does not read."
+      },
+      "codeAgeSeconds": 641764,
+      "failureModeId": "failure:wdzd-swap-factory-unprotected-pair-token-sweep",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-8"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-8"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x5bcaccd71e6189a4425dad2ab248e0a2dde4964de61bd8e9e2655aae9fab8c00"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x5bcaccd71e6189a4425dad2ab248e0a2dde4964de61bd8e9e2655aae9fab8c00",
+        "0x0141c259d56286dff39b32b4b259e396504bf526af926b4b10088770cea44648",
+        "0xc470c03d7db7e3df86f1eaa6cebffee1eabbbff7822eb7e3bf0ae464503865ab",
+        "0xe9df336db027d01679eb5a6bd8108ccc45bdfeb9acb233a42a587d8e3d9e6225",
+        "0x0a59f743c5e088a098171d1d31491ec74106a1e38e9ba037cfebb5b5b895eeb0",
+        "0xd7a74a761a1893f1bb123386b56849f3e2fb09236cd55905f9ac443d2ac8d05a",
+        "0x862d981288ea88f7a6869496a6b93a78d62431a3c872bafb57ca5776bd31cd96",
+        "0xda946693c505eaaca0abc7ade8ffe0ade777c36f48d067befce88f04b0b72ed1",
+        "0xa9312429ba5fa90a39a62d9067c36cac8f581309925f8a8784a544b3c98ca649"
+      ]
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xe5e3965a0279c9c6f83297d0938afa4ed404009e4596860422e5a57ef829d176"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x95f385eb9fea3a3f30ce9cf7ae815fe4fb525c623d31f7c5e49ebbd2a7c1755c"
+    },
+    {
+      "id": "source-5",
+      "type": "post-mortem",
+      "url": "https://cointelegraph.com/news/defi-protocol-wdzd-swap-exploited-for-1-1m-certik"
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1684519363/coingecko:ethereum",
+      "observedAt": 1796071585
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:47:26Z",
+      "note": "Reviewed anchor, root cause, campaign and loss. Contracts are unverified (Etherscan V2 getsourcecode chainid=56 empty for factory 0xc13bdf0f, pair 0xe0c352c5, swap contract 0x3c4e06d1); root cause is from bytecode plus debug_traceTransaction(callTracer). Source-1 (block 28353522, index 54): attacker EOA 0xdead4008 calls its contract 0xe508bffd (created in 0xbf252224d8d57e4cfdcc1f65a6be74c4368af45d4998d74b3a866acef837114b, block 28353445), which calls factory.0x4d7a4d9e(pair 0xe0c352c5, WDZD 0xc8359718); the factory calls pair.0x33604058(WDZD), which reads balanceOf(pair) and transfers 13962126.515194249549540771 WDZD pair->factory (log 0x86). The contract then sends 0.0001 WDZD to the pair and calls sync() (0xfff6cae9; Sync log 0x88), and calls swap contract 0x3c4e06d1.0x543f56bd with a backend signature (ecrecover returns 0xc37b2d191ed9d1dfbcd0f6cfbb564047403d8a8b, the same address that runs the contract's daily 0xd2e6af00 keeper calls; the attacker's order ids 0x3075..0x307d fall inside the sequence used by ordinary users, e.g. 0x3074 by 0x963904ea at block 28353441 and 0x307e by 0xbe6610b1 at 28354049, so the signature is an ordinary user authorisation, not privilege). 0x3c4e06d1 pulls 1 WDZD and swaps it in the pair (0x03438dd0) for 671.03 ETH (log 0x8b), pays 335.367199681036772 ETH to the attacker contract (log 0x90), 33.536719968103673204 ETH to fee EOA 0xed9a7384 (log 0x91) and re-adds the rest as liquidity; the attacker contract forwards its ETH to the EOA (log 0x9b). Eight further calls of the same selector by the same EOA (source-2, blocks 28353556..28353755) repeat the sweep of the re-deposited WDZD (each 0.000000088829664726 WDZD to the factory; factory WDZD balance 13962126515194960186858579 at 28353755) and sale. Pair ETH (0x2170ed08) net per tx from receipts: -368.903919649140405248, -166.027051528925203882, -74.721303762792954972, -33.628695954037705262, -15.134762572655105628, -6.811475486403422701, -3.065538562573923165, -1.379660940920430774, -0.620923297178568035 = -670.293331754627719667; eth_call balanceOf(pair) = 670801472802009671435 at block 28353521 and 508141047381951768 at 28353755, the same difference, so no other transaction moved pair ETH in between. Fee EOA received 60.935757432238883603 ETH; the EOA received 609.357574322388878 ETH (Etherscan tokentx). Before the attack the swap contract 0x3c4e06d1 held 94680310499881866903488 of the pair's 94680310499881866904488 LP (all but MINIMUM_LIQUIDITY), so the depleted reserve is the protocol users' pooled liquidity. Earliest exercise: Etherscan getLogs Transfer with topic2 = factory over blocks 28117793 (WDZD creation)..latest returns exactly the nine WDZD sweeps in source-2 and no other token or transaction; 0x33604058 always pays its caller (the factory), so no earlier 0x4d7a4d9e exercise against either pair token exists; factory allPairsLength() = 1 (this pair) at 28353521 and now. Attacker profile: the EOA bought its WDZD on PancakeSwap (0xd6345eccdc38..., 0.1 BNB) and later deposited 100-BNB notes into Tornado Cash 0x0d5550d5; no transfer links it to deployer 0x2774109f. Valuation: 670.293331754627719667 ETH x USD 1819.27 (source-6, DefiLlama coingecko:ethereum at the anchor timestamp; the bsc:0x2170ed08 key returns no price) = USD 1219444.55. CertiK via source-5 reports 609 ETH (~$1.1M) received by the attacker; DefiLlama lists $1.00M."
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:47:26Z",
+      "note": "Reviewed artifact identity, defect location and age. eth_getCode(factory 0xc13bdf0f5cd35f2c152ab70d9949c58352eefb0c) is empty at block 28139869 and keccak256 0x40ae6038cd4c0fc3b17138bcd1630022d538ab9e08535459d604d6ca11caf25f at 28139870 and 28353521; source-3 (block 28139870, index 134, status 1) is its top-level creation by 0x2774109ff772d8b3464bd9053f03c7c8960d3e1c (the constructor stores that address in slot 1 and WDZD in slot 2). Disassembly (cast disassemble): the dispatcher routes 0x4d7a4d9e to 0x01cd, which only ABI-decodes two addresses and jumps to 0x03da; 0x03da..0x0435 builds 0x33604058(token) and CALLs the caller-supplied pair with no CALLER/SLOAD check. By contrast the owner setter b95999cd (0x0569) requires CALLER == slot 1. The runtime contains no DELEGATECALL, CALLCODE or SELFDESTRUCT. Pair 0xe0c352c5 runtime keccak 0x1219d430b6bc083bf6f6823431cfe910df229ae5e359a0475c8b4865325185bc (empty at 28140001, same at 28140002 and 28353521); its 0x33604058 entry (0x0396 -> 0x0bec) requires CALLER == slot 5, revert string 'Swap: FORBIDDEN', and slot 5 = 0xc13bdf0f at 28353521, so the pair's own gate is correct and the defect is the factory's unauthenticated forwarder. Age history: the factory's only top-level transactions before the exploit are its creation and two owner b95999cd calls (0x84a7da2e1216f99ddca22c7b1a163040ad3d53c2a1933bb49befe971f88226f6 block 28140096 setting 0x3c4e06d1 to 8; 0x0f340e822dcc639233b104821c6860b134d38265d3b330d2a2f119a5a410a25d block 28140101 setting 0x1492f6ff to 2), role values consumed by swap/mint paths, not by 0x4d7a4d9e. The pair was created through the factory (PairCreated log from 0xc13bdf0f, ETH/WDZD, pair index 1) in source-4 (block 28140002, index 167, timestamp 1683877599) by the constructor of 0x1492f6ff deployed by the same deployer; eth_getStorageAt(pair, 5) is zero at block 28140001 and 0xc13bdf0f at 28140002 and 28353521, and debug_traceTransaction(prestateTracer, diffMode) of source-4 shows the pair account absent in pre and slot 5 = 0xc13bdf0f in post. Because the forwarder is harmless until a pair trusts the factory, the vulnerable combination came into existence with this write, so it supplies the age as a necessary configuration change (factory deployment basis would add 396 s, 0.06%). The pair's code and slot 5 are unchanged through the exploit. codeAgeSeconds = 1684519363 - 1683877599 = 641764 (7.43 days)."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7",
+      "source-8"
+    ]
+  },
+  "discovery": [
+    "web:2023-05-19:wdzd-swap"
+  ]
+}

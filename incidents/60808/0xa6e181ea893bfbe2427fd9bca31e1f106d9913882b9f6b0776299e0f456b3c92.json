@@ -19,7 +19,7 @@
       "0x58491274790b6dfc9233b09d8212e1957cc37a03"
     ]
   },
-  "summary": "ShoebillOracle.getUnderlyingPrice(cToken) computes priceOf(tokenOf[symbol]) * 10**(36-18) / unitOf[symbol], where unitOf is a per-market divisor the owner writes as 10**underlyingDecimals. When the sbSolvBTC and sbSolvBTC.BBN markets were registered the owner wrote 18 instead of 10**18, so the divisor was 5.56e16 times too small and getUnderlyingPrice(sbSolvBTC) returned 4.0116e39 instead of 7.221e22, roughly USD 4.01e21 per SolvBTC. 0.0001 SolvBTC of collateral therefore supported borrowing 19.51269875 WBTC and 1.597302881501740092 tBTC out of the Shoebill pools. The oracle implementation installed two hours earlier added the SolvBTC price mapping but its scaling arithmetic is correct and produced correct prices for every other market through the same expression, so the wrong value came from the parameter, not from the code.",
+  "summary": "ShoebillOracle.getUnderlyingPrice(cToken) computes priceOf(tokenOf[symbol]) * 10**(36-18) / unitOf[symbol], where unitOf is a per-market divisor the owner writes as 10**underlyingDecimals. When the sbSolvBTC and sbSolvBTC.BBN markets were registered the owner wrote 18 instead of 10**18, so the divisor was 5.56e16 times too small and getUnderlyingPrice(sbSolvBTC) returned 4.0116e39 instead of 7.221e22, roughly USD 4.01e21 per SolvBTC. 0.0001 SolvBTC of collateral therefore supported borrowing 19.51269875 WBTC and 1.597302881501740092 tBTC out of the Shoebill pools. The oracle implementation installed two hours earlier added the SolvBTC price mapping with correct scaling arithmetic, so the vulnerable state is configuration: the unit write made the inflated price live, and the later zero-to-0.7 collateral factor on sbSolvBTC made it borrow-bearing.",
   "loss": {
     "kind": "gross-assets-lost",
     "usd": {
@@ -94,44 +94,48 @@
         "creatorAddress": "0xcff0e961d0dec9dadf8587f66f158738e1366264"
       },
       "ageReset": {
-        "kind": "implementation-change",
-        "timestamp": 1730356123,
-        "blockNumber": 8747068,
-        "transactionHash": "0x490b9b66d79e6a1282711cc20d0e8faf903bcb971f2bc5c1f0a4b789468f036e",
+        "kind": "configuration-change",
+        "timestamp": 1730356897,
+        "blockNumber": 8747455,
+        "transactionHash": "0xcc5c0b3a6a83327894c903e6cd069e1a043c8cbf09fa9f7769b67097b121749c",
         "transactionIndex": 1,
         "logIndex": 0,
         "mechanism": {
-          "type": "event",
-          "address": "0xe103f874b2d144c5b327fa3d57069bb19c0779e2",
-          "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
-          "codeAddressLocation": "topic1-address"
+          "type": "view-call",
+          "address": "0xb7ed6c062caaacb1a13f317e0a751289280fc306",
+          "callData": "0x8e8f294b0000000000000000000000000f1f734c1d69774be2c1a8eba3d1a43f4576faf7",
+          "valueBefore": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000009b6e64a8ec600000000000000000000000000000000000000000000000000000000000000000000"
         },
-        "description": "Second and last Upgraded event ever emitted by the oracle proxy, the only log of ProxyAdmin.upgrade() transaction 0x490b9b66d79e6a1282711cc20d0e8faf903bcb971f2bc5c1f0a4b789468f036e sent by the Shoebill deployer; topic1 selects implementation 0x8a34c9ada41318e6d4b8652ca6349540ec5eb772, which the EIP-1967 implementation slot still holds at block 8751266 and today. This is the latest executable-code change to the artifact, but it is not what produced the wrong price."
+        "description": "The Shoebill deployer called _setCollateralFactor(sbSolvBTC, 0.7e18) on Unitroller 0xb7ed6c062caaacb1a13f317e0a751289280fc306, emitting NewCollateralFactor 0 -> 0.7e18 as the only log. getUnderlyingPrice(sbSolvBTC) already returned the inflated 4.0116e39 from the unitOf['sbSolvBTC'] = 18 write in source-5 at block 8747349, which followed the oracle implementation change in source-4 at block 8747068. This is the latest of those causal changes: it made the mispriced market borrow-bearing, and both the factor and the unit persisted unchanged through the anchor."
       },
-      "codeAgeSeconds": 8398,
+      "codeAgeSeconds": 7624,
       "failureModeId": "failure:shoebill-oracle-sbsolvbtc-unit-parameter-misconfiguration",
       "evidence": {
         "identitySourceIds": [
           "source-1",
           "source-3",
           "source-4",
-          "source-8"
+          "source-8",
+          "source-10"
         ],
         "ageSourceIds": [
           "source-3",
           "source-4",
-          "source-8"
+          "source-5",
+          "source-9",
+          "source-10"
         ]
       },
       "verification": {
         "tier": "reviewed",
-        "curveEligible": false,
+        "curveEligible": true,
         "limitations": [
-          "The wrong price came from the unit parameter written by owner transaction 0x1f18269612e18bacce6992e472015305c35804354bf30a63209285e9323dad8a at block 8747349, not from the oracle implementation's arithmetic, so the age basis for this loss would be a configuration change and METHODOLOGY excludes it from the executable-code curve.",
-          "No BOB endpoint reachable from this environment serves debug_traceTransaction, so the verifier cannot reproduce the exploit execution trace or the pre-exploit runtime hash of the artifact; both were established with eth_getCode and eth_getStorageAt at block 8751266 instead."
+          "No BOB endpoint reachable from this environment serves debug_traceTransaction, so the verifier cannot reproduce the exploit execution trace or the pre-exploit runtime hash of the artifact; both were established with eth_getCode and eth_getStorageAt at block 8751266, together with the exploit contract's Comptroller state at that block, instead."
         ],
         "reviewSourceIds": [
-          "source-8"
+          "source-8",
+          "source-10"
         ]
       }
     }
@@ -186,15 +190,27 @@
       "reviewer": "Claude Opus 5",
       "reviewedAt": "2026-08-25T09:00:00Z",
       "note": "Triaged as configuration, not a code defect, so the record is reviewed but curve-ineligible. Onchain review on BOB (chainId 60808) over https://rpc.gobob.xyz and https://explorer.gobob.xyz/api/v2; neither implementation is verified on the explorer, so the oracle was analysed from bytecode. The oracle proxy 0xe103f874b2d144c5b327fa3d57069bb19c0779e2 emitted exactly two Upgraded events over its whole life (blocks 800000-37392680): 0x037d45ca2b024a25a6091212761e0757227b60c8 in its creation block 847433 and 0x8a34c9ada41318e6d4b8652ca6349540ec5eb772 at block 8747068 log 0, which the EIP-1967 slot still holds at block 8751266 and today; the artifact runtime hash is 0x37fe8c893aa88cf6d2e4cbf9c8b4c1ee6a21db947ff8ca9c5af41c8e44705b1f at both the upgrade block and block 8751266. Disassembling getUnderlyingPrice in the new implementation gives price = priceOf(tokenOf[symbol]) * 10**(36 - 18) / unitOf[symbol], with tokenOf at storage slot 0x6a and unitOf at slot 0x69, both mapping(string => ...) keyed by the cToken's symbol() and both written by the owner. Reading those slots at block 8751266: unitOf['sbWBTC'] = 100000000, unitOf['sbtBTC'] = 1000000000000000000, unitOf['sbSolvBTC'] = 18 and unitOf['sbSolvBTC.BBN'] = 18. The first two are 10**underlyingDecimals and yield Compound-correct prices through the same expression (getUnderlyingPrice(sbWBTC) = 722093752583300034068480000000000 = priceOf(WBTC) * 1e10; getUnderlyingPrice(sbtBTC) = 72042855267439998926848 = priceOf(tBTC)); the last two are the raw decimal count, and getUnderlyingPrice(sbSolvBTC) = 4011631958796111300380444444444444444444, which reproduces exactly as priceOf(WBTC) * 10**18 / 18. The upgrade did add a hard-coded branch mapping SolvBTC 0x541fd749419ca806a8bc7da8ac23d346f2df8b77 and SolvBTC.BBN 0xcc0966d8418d412c599a6421b760a847eb169a8c onto the WBTC reference price (the old implementation reverts on both, the new one returns 72209.375e18 for each), but that branch returns a correctly 1e18-scaled BTC price. getUnderlyingPrice(sbSolvBTC) still reverted at blocks 8747068 through 8747348, i.e. for 280 blocks after the code change, and only began returning the inflated value at block 8747349, in which the Shoebill deployer sent 0x1f18269612e18bacce6992e472015305c35804354bf30a63209285e9323dad8a to the oracle with symbols ['sbSolvBTC.BBN','sbSolvBTC'], units [18,18] and tokens [SolvBTC, SolvBTC.BBN] - the units wrong by 1e18/18 and the symbol-to-token pairs crossed. The implementation was never replaced afterwards; the fix was to clear the registration, and priceOf(SolvBTC) reverts again today. Anchor unchanged and confirmed as the only exploit transaction: a scan of Borrow events on the three BTC markets from block 8747349 to 8790000 returns only the two in 0xa6e181ea, against 500029 sbSolvBTC units minted at block 8751229. Proxy creator 0xcff0e961d0dec9dadf8587f66f158738e1366264 is the Shoebill deployer, unrelated to attacker 0x58491274790b6dfc9233b09d8212e1957cc37a03 or its contract 0x06ca861fc14a58a4fd5fdda45e904304785ae238. Standing in for the unavailable execution trace: Unitroller 0xb7ed6c062caaacb1a13f317e0a751289280fc306, on which the exploit transaction emits both Borrow events, returns 0xe103f874b2d144c5b327fa3d57069bb19c0779e2 from oracle() at block 8751266, and the proxy's EIP-1967 implementation slot at that block is 0x8a34c9ada41318e6d4b8652ca6349540ec5eb772, so the borrow path read the declared artifact through the declared proxy."
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 60808,
+      "transactionHash": "0xcc5c0b3a6a83327894c903e6cd069e1a043c8cbf09fa9f7769b67097b121749c"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T18:57:23Z",
+      "note": "Re-reviewed the age basis under the current METHODOLOGY, which makes a causal configuration change age-bearing even when code applies the value as designed; the earlier exclusion of this record as configuration context no longer holds, and source-8's anchor, root-cause and loss findings are retained. Over BOB RPC, Unitroller 0xb7ed6c062caaacb1a13f317e0a751289280fc306 logs from block 8600000 to 8751266, excluding MarketEntered (0x3ab23ab0) and distribution topics, are exactly: MarketListed(sbSolvBTC.BBN 0x9176844c74ff950982f96cfd1b8eead758103a19) at 8747263:3:0; MarketListed(sbSolvBTC 0x0f1f734c1d69774be2c1a8eba3d1a43f4576faf7) at 8747358:1:0; close-factor and liquidation-incentive updates at 8747422 and 8747425; NewCollateralFactor 0 -> 0.7e18 for sbSolvBTC.BBN at 8747454:1:0 and for sbSolvBTC at 8747455:1:0 in source-9 (selector 0xe4028eee from deployer 0xcff0e961d0dec9dadf8587f66f158738e1366264; block 8747455 holds two transactions). eth_call markets(sbSolvBTC) returns (true, 0, false) at block 8747454 and (true, 0.7e18, false) at 8747455 and 8751266. Oracle storage slot unitOf['sbSolvBTC'] = keccak256('sbSolvBTC' . uint256(0x69)) = 0x8bcaa8c06ca56f800be45e6c1710c90a4b1a4f9137fc3f12516b9462fa2d94e4 reads 0 at block 8747348 and 0x12 at 8747349 and 8751266; unitOf['sbWBTC'] reads 1e8 throughout. getUnderlyingPrice(sbSolvBTC) returns 4011631958796111300380444444444444444444 at blocks 8747454, 8747455 and 8751266. The exploit contract 0x06ca861fc14a58a4fd5fdda45e904304785ae238 has getAssetsIn = [sbSolvBTC] and holds 500029 sbSolvBTC units and no sbSolvBTC.BBN at block 8751266, so the sbSolvBTC factor, not the BBN one, is the causal enabler. Ordering is oracle upgrade 8747068, unit write 8747349, sbSolvBTC listing 8747358, factor 8747455. With a zero factor the mispriced collateral supported no borrowing, so the factor change is the latest age-bearing change, as in the Scream scFUSD and Moonwell mMAMO records. Age is 1730364521 - 1730356897 = 7624 seconds. The target stays the oracle proxy and implementation that consume the misconfigured unit, which is the only defect-bearing artifact."
     }
   ],
   "verification": {
     "tier": "reviewed",
-    "limitations": [
-      "The loss was caused by a wrong owner-written oracle unit parameter rather than by defective executable code, so the record is retained as configuration context and is excluded from the executable-code curve."
-    ],
+    "limitations": [],
     "reviewSourceIds": [
-      "source-8"
+      "source-8",
+      "source-10"
     ]
   },
   "notes": [

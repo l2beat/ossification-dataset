@@ -1,0 +1,282 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x5fc1d393adc63fe6a084d0bcbd5436d1d6afd0982ffbbc05d12d6bd94278c341",
+  "protocol": {
+    "name": "INcufi",
+    "slug": "incufi"
+  },
+  "name": "INcufi zero-lock stakes mint pool-redeemable referral commission",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x5fc1d393adc63fe6a084d0bcbd5436d1d6afd0982ffbbc05d12d6bd94278c341",
+      "blockNumber": 39729927,
+      "transactionIndex": 2,
+      "timestamp": 1718743550
+    },
+    "attackerAddresses": [
+      "0xb6911dee6a5b1c65ad1ac11a99aec09c2cf83c0e",
+      "0x4237d006471b38af0e1691c00d96193a8ff5709f",
+      "0x6976d28d21cba294377257eae04761fa5ce14eaf",
+      "0x1521d34ae3d85e2219bff49dd8fe2809e1ad07dd"
+    ]
+  },
+  "summary": "INcufi.STAKE pays 20% of every stake upfront as AKITADEF commission (10% sponsor, 5% second sponsor, 5% country head), which swapCommision redeems 1:1 for the pool's USDT, but it accepts any lock period, so a day-0 stake can be withdrawn in full through withdral in the next block. register() lets the caller pick a referrer it controls, so the attacker built a two-helper sponsor chain under its contract and looped 41 zero-lock stakes (100 USDT, then 40 x 10,000 USDT) and withdrawals, redeeming the 15% commission its helpers received until the pool's 59,543 USDT was gone.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 59543,
+      "valuationTimestamp": 1718743550,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-5",
+        "source-6"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "59543",
+        "usdValue": 59543,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1718743550,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5",
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1718745110,
+    "notes": "Gross USDT depletion of INcufi 0x80df77b2: balance 59,543.218325 at block 39729926 and 0.218325 at block 39730447. Every victim USDT transfer in 39729800-39731000 is with the attack contract 0x4237d006 or EOA 0xb6911dee: 400,100 USDT staked in and 459,643 out (the staked principal returned through withdral plus 59,543 USDT paid by swapCommision for commission AKITADEF). The attacker's stake principal is an input returned to it and is not loss. AKITADEF paid to the third-party country head 0xaa47b2c0 and AKITADEF left unredeemed are not valued (no market beyond the drained swapCommision). USDT (BSC-USD) valued at par. Campaign of 85 attacker transactions in blocks 39729880-39730447 (source-5 plus source-1); see the review note."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x80df77b2ae5828ff499a735ee823d6cd7cf95f5a",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x80df77b2ae5828ff499a735ee823d6cd7cf95f5a",
+        "codeHash": "0xe007e9d1dc5b01893ecd87c1b6f33f4f32ba382d25e28c81103e184d9e0a81af"
+      },
+      "deployment": {
+        "timestamp": 1715875805,
+        "blockNumber": 38776799,
+        "transactionHash": "0x56e1dd08d46140df71b8b1f2a860fe9ae3b0ecd2ae385e83777c4bf8dd274ea1",
+        "transactionIndex": 50,
+        "creatorAddress": "0xb79c0bbeb77fce9e6662b3416f01392ab66c3b14"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1715877654,
+        "blockNumber": 38777410,
+        "transactionHash": "0xe663ea27b97c60c7478d2a063c578fe8bce3ce165b569824e10845ad6f723ca1",
+        "transactionIndex": 28,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x80df77b2ae5828ff499a735ee823d6cd7cf95f5a",
+          "storageSlot": "0x4c4dc693d7db52f85fe052106f4b4b920e78e8ef37dee82878a60ab8585faf49",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000aa47b2c0f8ee89a3d35c025427895b71f246d5de"
+        },
+        "description": "The owner's only setcountryHead call, setcountryHead(1, 0xaa47b2c0), wrote countryhead[1] (mapping slot 22). STAKE transfers the head commission to countryhead[countryid], and AKITADEF reverts transfers to the zero address, so no public STAKE (and hence no zero-lock stake) was possible before this write; it is the latest persistent change on the exploited path. The AKITADEF commission funding (block 38777315) precedes it, and later setPrice, setPriceDecimal, setLockAPY, Ownerwithdrwal and user deposits only change size or are off the path."
+      },
+      "codeAgeSeconds": 2865896,
+      "failureModeId": "failure:incufi-zero-lock-stake-upfront-redeemable-commission",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-7",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-7",
+          "source-8",
+          "source-9",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The reset is the owner's country-head assignment, which opened public STAKE rather than introducing the unvalidated lock period; it is treated as the causal configuration change because it is the latest persistent write without which the exploited STAKE reverted (as with the launch gates in the BurnsDefi and MARS records). Measured from deployment the age would be 2,867,745 s."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x5fc1d393adc63fe6a084d0bcbd5436d1d6afd0982ffbbc05d12d6bd94278c341"
+    },
+    {
+      "id": "source-2",
+      "type": "post-mortem",
+      "url": "https://app.blocksec.com/explorer/tx/bsc/0x556419e0a6ee8e6de6b3679605f9f62ad013007419a1b55c9f56590a824bfb52"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0x80df77b2ae5828ff499a735ee823d6cd7cf95f5a#code"
+    },
+    {
+      "id": "source-4",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
+      "path": "src/test/2024-06/INcufi_exp.sol"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x42e8b96b6e20da77bd054924913a852eaa3985a3b4f713ccef1c7f4c228114a9",
+        "0x1294dc3261ea87339cd6107a28399a43258398af3f457195d11614fd5c7f4e97",
+        "0x45991bea7648a30830d8b162081d83d377454aff3b40f873eae9b49fde953b7d",
+        "0x9fe673e15a002d93551c0495b50f3b75ca53603f80211fbfbabbd1cbc15406fe",
+        "0x658301be17bf542ef553f977ea4bb8baccf0d3c36e88358bd732f788dd12aacd",
+        "0x528ff0b85e8900c6eb442b92f363d0080b2d966c189c8fdf6e184a13945764cd",
+        "0xdb172168598a4c6842602a10817db024605ea4e71f8e916c02d8aaf8767429e2",
+        "0x6d633e26f400b952aebac0a14092862e8b98cb997536193efbbbe6cc999bacb2",
+        "0x9e61f52e3bf3a356e58a339490dd51e666d9bdc472330a5963e03db668c10615",
+        "0xf7e4d41c56b9240fc721240c16ea386ddd17cbfeff2fffeb2c9e7457c7ec338b",
+        "0x9e833973ce5e1ab645d73200602e089209710be1bf2bc44c2b454bf033c92cee",
+        "0x90515f3fe7e8df46774bc33564b3ca96e1bc5d562b73a883516b257235755a9b",
+        "0xe060744cc556e44013ddfc22757caec26b85a5ccb003f99b6978c29e1b71d365",
+        "0x144f5314257d61e757922aa533c89a69bb00049d1b2d4356e9ba4a2ae962598c",
+        "0x0277d6dd86192ac3a6e63273dd389f71abd4966ab0a70c13d44b6ee95f76a2df",
+        "0x1cf7aeaf62becfd318fc7d43bb27453be602589690b58c9f085249e3df5fb251",
+        "0x4225dd101882ed59cdf4ddce5feb306c80db6d723a585408a0dd43d96c36cf79",
+        "0x8520899872cbd94ae3a64afc4565adc981bfdbe88656f1164f72c7a200f5281a",
+        "0x107a55296b7236536e8d6068426bfa5758e42a830c52e0565391e6ae0622165d",
+        "0xfef9ab81255059394c996c298d446d68a43583b7ed5b1595c2e8fcf227878d7c",
+        "0x64a93b0d0fab51590886055e661f3edb4e2dcb8e468cb0f6425377bd25f855c3",
+        "0xbefb29931b2ab890e3a8043c0561dd79882d689668d7bcfc5fbfe97d6fe863ef",
+        "0x8d90f2627d473b89fe1be9287c1643bd81c4048b71dfe0949a4e49ada935301a",
+        "0x80d2f072123c146525ec51ead2cb68663d602c87d60a2a885387070e770f47e1",
+        "0xca71652f6dab9ae59cffa014cb87ab0fa9ef272fa110d95688e1883dd05f7d46",
+        "0xe04f9fa90e5c529bee6c6a32f4a2a460a484dba297439163010a9101cf833233",
+        "0x3c62f4569afaeb7a6e7c444cc93f5bd1b4f9e62eb62318d3ef8fd607169cacad",
+        "0x1b0a9803c06f20a441042153ee4d3d672d1e477292aebe59c2c0358a58813795",
+        "0x801f2bf8a7680d3d9766632861a6bba4d13b3f5674c520bb9e3b79ff0c80f168",
+        "0x0e8aa304bbaa11545f5ea035ed1506e253735eca41ba8317f21dba03f80be6c1",
+        "0x35bd1f1ea7a51cbfe668bff1b68ded8cb3d70d773e968b8708e3f24ab9dc0efa",
+        "0x8cb9bf23c696d196c27b84a65b51dfe95b5a3eadd9288f98c05d19badcab3c7c",
+        "0xc8c70950c7a0eabca4708d8a0cbffe163ebc7ecf194fa2f454a84c56332617a4",
+        "0x90cd9df508f78434e42cc5b327aa9d46f1ef3203771b5370099492175ac0111c",
+        "0x629c6f2316f818417152f967c7ca8deba88fe1dd07a382a720397b591cfd2cc6",
+        "0x924be264d10d8b71977a2fc874967b9ffe48c4834a7bf755efa1460fe0893834",
+        "0xd0348a537a0fe079d604d5ba06d51135f21c49312c8812f37b288ec9b2bf867a",
+        "0x7fc1aba3253831612ff185d4c4545c1ab6826538e1810f628353187d3e6db6a2",
+        "0xb93d7eb1dc40f8b5b3aaf163105cd3dfc353576292359922a5f345451690870e",
+        "0xa99c272a52f7045117323fd9b1a0d4a52868b96e65564b7e37ee33c1b1fdc2ee",
+        "0x4c6e11e89da716cb67b124c48b631f7d44df2f3793b0e0082d990979bc88a29b",
+        "0x2ad81ada37635cf98ad721a6f043890c73aeeb6140a723916ff1efa2f35d15cf",
+        "0xbbcc9266efa8daa24bf453f56ed30d91108c8177a760c2250baa464c0a59f616",
+        "0xcc08296682ee101bb299cf5537d995028314e5c71520b436c55d768ea8608381",
+        "0x33c841d0efe5823b4793b6f50c81728dba2797fe9f6f608a9c4d73717ef5db50",
+        "0x3b3ac4cb2f175acaaf0dd20a2fdbf0230f8c885ae32998a9e6eac22c1be5fdae",
+        "0x645d34ed821a55daab0e31dc5fab178ff6504df1f56c03bad2d83ec9c56c75c1",
+        "0x6d1cde4732837487fb6102bdba0fb239169d6ab57f3dc307e1fd353cc1d41247",
+        "0x2aea6ad242941d1f877b3ba6fab822dcb9e4a830159d84dcdb2f0fcf14e330cb",
+        "0x3cd9b6af96130205358ca2a7388fcc13a362521bf1757bfd5cc1202e8ca34402",
+        "0xb46a84c2b0dd45d5ab72759d0f331635c47b1c43aed702c246e75df2da024800",
+        "0x904716ad92e83dbee5f87c2ad4cd57da86c3f5b038f8acc03e1a5d31e90c8e43",
+        "0x299cc28fe717447db4c896ab4988ca566af93f09452980914c07a48c0045cfe8",
+        "0x68f90332e0185b186aabf50689c608f90bd2794524911d265282ceaa53399b0b",
+        "0xdc4a24a77350af8e47059ed7321f7090d4488119ca9529a39581f7928f5bac70",
+        "0x13ca0937249683987654137b2e49e6a4f8e04905bc6f000f8b643625e55b6d37",
+        "0x813b5af69a490becf9c19c19a19e0fa9ec53f086a90ed3ce7d1a0b3786e5f6bf",
+        "0xdcaedeeaa228b7e9f86ade270cde9af9fd99395e90f9bb71f9c5ac60b703d649",
+        "0x3fea827e50da2b7a556b5b13800adae27baf2916b60f74d92704fe6dccfc5bc0",
+        "0x9880851edd26819d35270bf76ff62f2fedcb6d15fa06fa8facb7504e8e498732",
+        "0xcd4255a2abf7fb19c353ce80dd2fcc6b6f3d39f371deb6ce584c724f8da5b666",
+        "0x54d54082a48ce9d6eda7e41ea5bd21100725aefa05ed956f2677364ed8205cf3",
+        "0x64cf01b9f02e02a2f774504fcaba0ca214db057849351d7e4bf97481d64e215d",
+        "0xcef5ddbb71ff9e92540f83b5e876d1ef43fe60148c7769ed92d17063c4b08221",
+        "0x55c23fbce7b2d1abf6a894c998c3f17f59d2d6cfa19411042bfd8db0c7ea7766",
+        "0x23382784fd3edc6e1569fc442fd2cd4b632a878e78badd3279401d4498d85c2f",
+        "0xc65321303ea762646e1bb7842265c1b9b4c1a9b969decebf4d65ef2c5d4c22b9",
+        "0xcd5aaed6a57544c9b84b2c45dc0fb81dbf069a30e8a60ce67782acf7c861e3b9",
+        "0x4168d1d0a02e19bac713e26aef8a98bd8ea1618a5f43f99361cb1c8782646fdb",
+        "0xd19b8486f8c9ac7b40c5359fd6430c9523f737bca1e91df03bd82131f14e20f3",
+        "0x12b55c22401900047204014057107eda27af86bfff0974be7281eb364a5a4e1e",
+        "0x9da3d851bb3bcb6f50a82230fc2d1e1e21ffe62527e9f2e50ced21bb52b537b0",
+        "0x549834c2ff6e0288f6cae20bc8a4038a468ddfc687ba84758f0b7bccb00728ae",
+        "0xd03bc2dc45ea17c92c802bcaeb20967490affa6ecd1c8eae36a6b8546a3bbb54",
+        "0x608619b77b8aabf1d1b1dfade4f5e1982ca47984d1d2f1e28b04235d9858c4c0",
+        "0xd35f80e3da82ab66268bf041e40ae69978dbf813ad474684072930823999b2d8",
+        "0x4885b75c32d400a03e2524d31673b97244d86ab795ff98002e64869dac5815c2",
+        "0x8d238ef33e40fbdc32285d99b435bff443d61f28ce737a2b1cfe4904e8f9bb84",
+        "0x508f3347ad942966160b7c6f08ab058c39c8cd87e8eeeb2a502fb9e0f87f1aca",
+        "0x086035f30bf81c4179b1181589661510a455162db29304f51fd6401fcfc99908",
+        "0x57d80cdee4304bfd2b89f3d1a74cd0f7ca4585d3c6fcd255c6c6d77e77eb5d2e",
+        "0x192dcd4a01c68da976917ea6dd273c51065550f02271554b28d55709e9f944fc",
+        "0x96aac59db3014e324ecc1e4debb3b670f85c6ae9e2dce7d882f5c09fc053782b"
+      ]
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x556419e0a6ee8e6de6b3679605f9f62ad013007419a1b55c9f56590a824bfb52"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x56e1dd08d46140df71b8b1f2a860fe9ae3b0ecd2ae385e83777c4bf8dd274ea1"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xe663ea27b97c60c7478d2a063c578fe8bce3ce165b569824e10845ad6f723ca1"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa3d2699265978c327bcc5863034fe85a16b03ea9ea347a71ed2ac75c6dabe0ed"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T22:42:55Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and age history on BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call with state override, debug_traceTransaction callTracer and prestateTracer diffMode, eth_getTransactionReceipt) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx). ROOT CAUSE. INcufi 0x80df77b2 is verified (contract INcufi, solc 0.8.24, not a proxy). register(referrer) accepts any already-registered referrer, so one actor can build its own two-level sponsor chain. STAKE(amount, day, countryid) pulls amount USDT (contractToken 0x55d39832) and immediately transfers Firstlevel 10% to the sponsor, Secondlevel 5% to the second sponsor and HeadPercent 5% to countryhead[countryid] in AkitaDefender (AKITADEF 0x3213573c, CommissionContractToken), while day is unvalidated: day = 0 gives enddate = block.timestamp and ApyLock[0] = 0, and withdral(id) returns the full principal once enddate < block.timestamp, i.e. in the next block. swapCommision(amount) pays USDT 1:1 for AKITADEF out of the same pool. Every zero-lock stake therefore mints 15% of its size in pool-redeemable commission to the staker's own sponsors at no lasting cost. Campaign (attacker EOA 0xb6911dee, contract 0x4237d006 created at 39729790): setup() 0x42e8b96b (39729880) deploys helper 0x6976d28d (register(0xcfa207a4)) and helper 0x1521d34a (register(0x6976d28d)), both approving the attack contract for AKITADEF, then the contract registers under 0x1521d34a. ANCHOR source-1 buyNFT() 0x5fc1d393 (block 39729927 index 2) calls STAKE(100e18, 0, 1): USDT 100 in, AKITADEF 10 to 0x1521d34a and 5 to 0x6976d28d (attacker sponsors) and 5 to country head 0xaa47b2c0; OrdereMap(1187) at 39729942 has period 0, apy 0, startdate = enddate = 1718743550. burn(false) 0x1294dc32 (39729943 index 3) withdral(1187) returns the 100 USDT (receipt log 0x12) and pulls the 15 AKITADEF to the contract (logs 0x13, 0x14). The contract then repeats 40 STAKE(10,000 USDT, day 0, country 1)/withdral pairs; from burn(true) 0xfef9ab81 (39730085) each withdrawal also swapCommision()s the accumulated AKITADEF (13,515 USDT, then 1,500 USDT per cycle; seed tx 0x556419e0 at 39730109 is the 13th such leg), and the EOA finally registered under the contract and swapCommision'd 1,028 AKITADEF (0x96aac59d, 39730447 index 22). EARLIEST USE. Victim txlist from deployment to 39729926 (1,163 successful direct txs): STAKE day histogram {14: 7, 30: 16, 90: 1,138} (no day < 14), zero withdral calls, and tokentx shows no contract-mediated USDT outflow (all 657 outflows are direct swapCommision, Ownerwithdrwal or swap calls), so source-1 is the first zero-lock stake and the first exercise. AGE. getcontractcreation and receipt: created at block 38776799 index 50 by 0xb79c0bbe (constructor: owner 0xb79c0bbe, Price 1, USDT, AKITADEF-native 0xf011615c, setdecimal 100000, Firstlevel 10, Secondlevel 5, HeadPercent 5, commission token 0x3213573c, Limit 10); keccak256(eth_getCode) empty at 38776798 and 0xe007e9d1... at 38776799, 39729926 and 39730447. Owner txs before the campaign: Ownerregister x17, setLockAPY(14,168)/(30,240)/(90,300) at 38777363-38777376, setcountryHead(1, 0xaa47b2c0) 0xe663ea27 at 38777410 index 28, OwnerSTAKE x25, setPrice x30, setPriceDecimal x18, Ownerwithdrwal x52; no changeOwner, setfirstlevel, setsecondlevel, setHeadPercentage or changeAkitaAddrees call. Storage layout: countryhead is slot 22, so countryhead[1] is keccak256(1 . 22) = 0x4c4dc693...; eth_getStorageAt 0 at 38777409 and 0xaa47b2c0 at 38777410 and 39729926, and the prestateTracer diff of 0xe663ea27 writes it 0 -> 0xaa47b2c0. AKITADEF transfer(address(0), x) reverts 'ERC20: transfer to the zero address', so STAKE reverts for any country id without a head: eth_call of STAKE(100e18, 0, 1) from 0x4237d006 at block 39729926 succeeds, the same call with only that slot overridden to zero reverts with that message, and STAKE(100e18, 0, 2) reverts unmodified (no other setcountryHead call exists). The 1,000,000 AKITADEF commission funding (0xa3d26992, 38777315) precedes it and only sets size, as do USDT deposits and Ownerwithdrwal; setPrice/setPriceDecimal and ApyLock only affect swap() and earnings, not the STAKE/withdral/swapCommision path. Age 1718743550 - 1715877654 = 2,865,896 s. LOSS. Victim USDT balance 59,543.218325 at block 39729926 and 0.218325 at 39730447; tokentx over 39729800-39731000 has only attacker counterparties (in 400,100 = 100 + 40 x 10,000 stakes, out 459,643 = principal plus 59,543 commission redemptions), net 59,543 USDT. Later victim USDT flows to block 40678331 net 0.05 USDT (attacker-funded 0x6243a81f cycling 100-USDT stakes on the empty pool, plus 0.05 USDT to 0x57fdc50b) and are not counted. AKITADEF paid to the third-party country head is not valued (no market). The seed figure 59,643 overstates by the first 100-USDT stake."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
+    ]
+  },
+  "discovery": [
+    "dfhl:src/test/2024-06/INcufi_exp.sol",
+    "seed:incufi:2024-06-18:ncufi-self-referred-stake-commission-farming"
+  ]
+}

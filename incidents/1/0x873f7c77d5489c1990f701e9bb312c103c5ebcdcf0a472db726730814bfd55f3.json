@@ -5,7 +5,7 @@
     "name": "XST",
     "slug": "xst"
   },
-  "name": "XST fee-on-transfer skim loop",
+  "name": "XST pool self-skim expansion mint",
   "incident": {
     "chainId": 1,
     "exploit": {
@@ -15,23 +15,137 @@
       "timestamp": 1660075466
     },
     "attackerAddresses": [
-      "0x334f3606886456537d0eb616497e770cbd2fbe5d"
+      "0x334f3606886456537d0eb616497e770cbd2fbe5d",
+      "0x4fbb8840d37a21e38c8e438db27aae7bb91af052"
     ]
   },
-  "summary": "XST charged its transfer fee in a way that credited the Uniswap pair on every pair.skim(), so repeatedly skimming the pair to itself inflated the attacker's XST balance, which was then dumped for the pool's WETH.",
+  "summary": "XStable2._transfer treats every transfer whose sender is a supported pool as a buy and calls _implementBuy. That mints expansion supply to the stabilizer and treasury. The amount is amount x (expansionR^2 - 10000) / 10000, where expansionR comes from the pool's current spot WETH and XST balances. The mint raises _totalSupply but not _largeTotal, so getFactor() = _largeTotal / _totalSupply falls and every holder's balanceOf rises, including the pair's. A Uniswap V2 skim(pair) is a transfer from the pair to itself, and it passes through the same path. The attacker flash-borrowed WETH, bought most of the pool's XST and synced, which inflated expansionR. Fifteen skim(pair) calls then grew XST supply from 3.72M to 23.6M. Each call inflated the pair's reported XST surplus over its fixed reserve. The attacker skimmed that surplus to itself and sold it back for the pool's WETH. Ten later transactions from other senders repeated the self-skim against the same unpatched code.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 45877,
-      "valuationTimestamp": 1660075466,
-      "method": "unspecified",
+      "amount": 66242.3781209759,
+      "valuationTimestamp": 1660654087,
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-7",
+        "source-8",
+        "source-9",
+        "source-10",
+        "source-11",
+        "source-12"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "27.364865060497197016",
+        "usdValue": 46267.32988674406,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1660075205,
+          "unitPriceUsd": 1690.756734391272,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-13"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "11.101103941224690907",
+        "usdValue": 18669.621962096502,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1660097605,
+          "unitPriceUsd": 1681.7806644225368,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-7",
+          "source-13"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "0.454487137389419532",
+        "usdValue": 912.188673613463,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1660386312,
+          "unitPriceUsd": 2007.072584832846,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-7",
+          "source-13"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "0.142920726534612097",
+        "usdValue": 277.4946207945257,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1660510502,
+          "unitPriceUsd": 1941.5981678999017,
+          "sourceIds": [
+            "source-11"
+          ]
+        },
+        "sourceIds": [
+          "source-7",
+          "source-13"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "0.060907804471059551",
+        "usdValue": 115.74297772734774,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1660653773,
+          "unitPriceUsd": 1900.2979787646625,
+          "sourceIds": [
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-7",
+          "source-13"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1660654087,
+    "notes": "This is the WETH depletion of the XST/WETH Uniswap V2 pair 0x694f8f9e0ec188f528d6354fdd0e47dca79b6f2c, XST's only supported pool; its liquidity belonged to the LP holders. Each component is the pair's net WETH outflow: WETH Transfer logs from the pair, minus Transfers into it, in the listed transactions. The anchor pair WETH balance is 38.996558907351703870 at block 15310016 and 11.631693846854506854 at 15310017. The attacker's own 77.993117814703407740 WETH deposit (log 21) is netted against the 105.357982875200604756 WETH swapped out (log 98). It kept 27.13 WETH after repaying the WETH/USDT flash swap, which is the seed's figure. Ten later transactions (source-7) repeated the self-skim on the same unchanged implementation. On 2022-08-10, blocks 15312030-15312299, 0x47acdd86 (via 0x4156e059 and 0x9bb2c570) and 0x06ac16ff (via 0x07197a25) took 11.101103941224690907 WETH. On 2022-08-13, block 15332880, 0x07028fa0 and 0x2d55cec8 took 0.454487137389419532. On 2022-08-14, block 15342009, 0xd922fea1 took 0.142920726534612097. On 2022-08-16, block 15352440, 0x07028fa0 took 0.060907804471059551. Each component is priced at the latest DefiLlama WETH point not after its first transaction. DefiLlama has no point between 1660097605 and 1660112663, so the 2022-08-10 group uses 1681.78 at 1660097605. Newly minted or rebased XST is not valued. realizedAt is the last transaction, at 1660654087."
   },
   "targets": [
     {
@@ -44,36 +158,47 @@
       },
       "deployment": {
         "timestamp": 1611464526,
+        "blockNumber": 11716328,
+        "transactionHash": "0x0cf4329f8875624b78da8626825f032fc823c2472f1d5987876fed69f618033b",
+        "transactionIndex": 35,
         "creatorAddress": "0xcee3101c0a8167f083f34b95a2f243c9b0bef6a6"
       },
       "ageReset": {
         "kind": "implementation-change",
         "timestamp": 1612581409,
+        "blockNumber": 11800234,
+        "transactionHash": "0x06037c86f4e455a44bbdde1eb31d04223bc116b5cd33502b1343cc934fba52b2",
+        "transactionIndex": 92,
+        "logIndex": 128,
         "mechanism": {
           "type": "event",
           "address": "0x91383a15c391c142b80045d8b4730c1c37ac0378",
           "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
           "codeAddressLocation": "topic1-address"
         },
-        "description": "Unreviewed seed-inventory basis: latest of 1 pre-incident Upgraded event(s)."
+        "description": "ProxyAdmin 0x31368551 called upgradeTo(0xb276647e), which emitted the proxy's only Upgraded event. The EIP-1967 implementation slot changed from 0xf4d90394 at block 11800233 to 0xb276647e at 11800234, and it still held 0xb276647e at 15310016. The pair became the supported pool and trading opened with setPresaleDone at block 11722257, before this upgrade. trace_filter shows no configuration call to the proxy after the upgrade."
       },
       "codeAgeSeconds": 47494057,
-      "failureModeId": "provisional:eip155:1:0x873f7c77d5489c1990f701e9bb312c103c5ebcdcf0a472db726730814bfd55f3:failure-1",
+      "failureModeId": "failure:xst-pool-self-skim-expansion-mint-rebase",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-6",
+          "source-13"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-13"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-13"
         ]
       }
     }
@@ -101,13 +226,89 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: XST proxy 0x91383A15C391c142b80045D8b4730C1c37ac0378 created 2021-01-24T05:02:06Z by 0xcee3101c0a8167f083f34b95a2f243c9b0bef6a6, unrelated to the attack sender; one EIP-1967 Upgraded event on 2021-02-06T03:16:49Z installing logic 0xb276647e70cb3b81a1ca302cf8de280ff0ce5799 (the logic named in the PoC), so age runs from that upgrade (549.7 days). Loss read from the tx receipt: 27.13 WETH unwrapped by the attack contract; x $1,691.01 at incidentTimestamp 1660075466 (DefiLlama) = $45,877."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x06037c86f4e455a44bbdde1eb31d04223bc116b5cd33502b1343cc934fba52b2"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x0cf4329f8875624b78da8626825f032fc823c2472f1d5987876fed69f618033b"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction-set",
+      "chainId": 1,
+      "transactionHashes": [
+        "0x31198b0bb5bd51d8c4d6a03e5c633e7ad9d0a12a5bd047334334f53a2e02307d",
+        "0x51c408bd5d13e6211b34af376a947b4cce369d1192ffa7ee5842007510374ca1",
+        "0x6c39309bcb9fe75489492fd66ba4700265d39905d27384afce3093c2cd8e35ba",
+        "0x321fc4c3117fc066b96f0447511e61c72d32fb70fc112bd99c65048ce6646080",
+        "0xb540507de5d925bb8cbe60bc6dac03f10af2806b9bad132ea44c17d3afe95713",
+        "0xc7eb950c66675b899a3742da3182e54ce9d983ce36e657da6d912bc7a8fd524e",
+        "0x29acb6d914701a776346bdbef22cc0b8dc25b75daf0f5db6d4fe5607176595ad",
+        "0x6ec408d20e81aaadd9e26be9a61c72c283e46655d98103f06d75dc199bbae721",
+        "0xcde6242edcde34b9d11c7294b82b8244c2faf170690c6224c796a18b97823098",
+        "0x5a9eb036ed6f43a10fa0677f5d5a5561ee8bc02567ed84354dad1a0d5fa77500"
+      ]
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1660075266/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796081747
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1660100000/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=4h",
+      "observedAt": 1796081747
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1660386517/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796081747
+    },
+    {
+      "id": "source-11",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1660510500/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796081747
+    },
+    {
+      "id": "source-12",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1660653887/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796081747
+    },
+    {
+      "id": "source-13",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:29:48Z",
+      "note": "Reviewed the anchor, root cause, full campaign loss, artifact identity and complete age history on Ethereum archive RPC, using eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionReceipt, debug_traceTransaction callTracer and trace_filter in 10,000-block windows, plus Etherscan v2 getsourcecode and getcontractcreation. MECHANISM. The seed's 'fee-on-transfer skim loop' label is imprecise. No transfer fee credits the pair. The pair's balance grows because a pool self-transfer triggers the buy-side expansion mint, which rebases all balances. ROOT CAUSE. The verified logic is XStable2 0xb276647e, solc 0.6.12, behind AdminUpgradeabilityProxy 0x91383a15. In _transfer, isSupportedPool(sender) leads to syncPair(sender) and txType 1, unless the LP supply fell, and then to _implementBuy. That moves largeAmount from sender to recipient, which nets to zero when sender == recipient. It adds stabilizer and treasury mints from getMintValue and raises _totalSupply by totalMint without raising _largeTotal. getMintValue uses expansionR = pairTokenBalance x startTokenBalance x 100 / startPairTokenBalance / tokenBalance from the pool counters, which syncPair has just set to spot balances. balanceOf is _largeBalances / getFactor(), with getFactor() = _largeTotal / _totalSupply. Source-1 receipt and callTracer: contract 0x4fbb8840, created by 0x334f3606 at block 15310003, flash-swaps 77.993 WETH from WETH/USDT pair 0x0d4a11d5. It sends the WETH to the XST pair, swaps out 403,258.404188293 XST (9 decimals) and syncs (log 25: 376,420 XST, 116.99 WETH). It then calls skim(pair) 15 times. Each call emits an XST Transfer from the pair to the pair (logs 31-87, growing from 92,415 to 1,170,946 XST) and two mints from address zero to 0x16a17e12 and 0x3363defd. A final skim sends 1,200,218 XST to the attacker (log 91). It sells 3,413,549 XST for 105.357982875200604756 WETH (logs 98 and 100) and repays 78.2278 WETH. getFactor() falls from 3.026e61 at block 15310016 to 4.755e60 at 15310017. totalSupply() rises from 3,717,566.06 to 23,618,645.68 XST. CAMPAIGN AND EARLIEST USE. eth_getLogs returns 1,705 XST Transfer logs with from = to = pair, from proxy creation to the latest block. They fall in 11 transactions, and the anchor is the earliest. getSupportedPools(0) is the pair and index 1 reverts, so no other pool exists. Pair WETH balance: 38.996558907351703870 at block 15310016, 11.631693846854506854 at 15310017, and 0.059697639852241441 at 15352440. IDENTITY. The proxy was created at block 11716328, index 35, by 0xcee3101c, the XST deployer and owner() at block 15310016, not an attacker. Its 2261-byte runtime hashes to 0x1cdbb871... at 11716328 and 15310016. The implementation was created at block 11800232 by 0xcee3101c, and its 17866-byte runtime hashes to 0xbb628783... at 11800232 and 15310016 with no DELEGATECALL opcode. AGE HISTORY. trace_filter toAddress=proxy over 11716328..15400000 in 369 windows returns 27,477 frames with 0 errors. The initialize call came at 11716338, then setTaxlessSetter, setStabilizer and setLiquidityReserve at 11716445-11716451. There were presale mints and owner setup calls 0xf0e0d14e and 0xd825589b at 11722112-11722202, and setPresaleDone from the presale contract at 11722257, the transaction that created the pair. The liquidity reserve made transient setTaxless(true/false) and silentSyncPair calls at 11723405 and 11724238. upgradeTo(0xb276647e) came from ProxyAdmin 0x31368551 at 11800234 (source-5). After 11800234 the only state-changing frames are transfer, transferFrom and approve. pauseContract, addNewSupportedPool, removeOldSupportedPool and further upgrades never appear. eth_getLogs for Upgraded and AdminChanged on the proxy returns only the 11800234 Upgraded event (log 128). isPaused() is false at block 15310016. LOSS. As in the loss notes. Age 1660075466 - 1612581409 = 47494057 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-13"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-08/XST_exp.sol",
+    "dfhl:src/test/2022-08/XST_exp2.sol",
+    "seed:xst:2022-08-09:xst-fee-on-transfer-skim-loop"
+  ]
 }

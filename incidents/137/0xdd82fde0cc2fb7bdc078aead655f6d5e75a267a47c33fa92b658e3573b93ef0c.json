@@ -5,7 +5,7 @@
     "name": "LFI",
     "slug": "lfi"
   },
-  "name": "LFI",
+  "name": "VLFI_8 one-time reward-debt reset also wipes the debt of every new holder, so freshly funded addresses claim the whole reward backlog",
   "incident": {
     "chainId": 137,
     "exploit": {
@@ -15,56 +15,111 @@
       "timestamp": 1684789398
     },
     "attackerAddresses": [
-      "0x11576cb3d8d6328cf319e85b10e09a228e84a8de"
+      "0x11576cb3d8d6328cf319e85b10e09a228e84a8de",
+      "0x43623b96936e854f8d85f893011f22ac91e58164"
     ]
   },
-  "summary": "VLFI reward claim isn't reset on transfer, so transferring stake to fresh addresses re-claims rewards repeatedly.",
+  "summary": "VLFI 0xfc604b6f is the LFI staking (house-pool) token on Polygon, a transparent proxy. On 2023-05-22 the team migrated its MasterChef-style reward farm. The VLFI_8 implementation added cleanUserMapping(), run at the start of claimRewards and stake. The first time an address that is not yet flagged in userCleanMapping touches it, the function sets that address's rewardDebt to 0, so its next claim pays balance x accRewardsPerShare, everything accrued since the farm was reset. That reset was meant for legacy holders. It also hits any address that gets VLFI after the migration. _transfer credits a recipient's rewardDebt, and stake(onBehalfOf) mints to a recipient that carries no debt, but cleanUserMapping throws that debt away on the recipient's first claim. The same VLFI balance can therefore be passed from fresh address to fresh address, each claiming about 5.24 LFI per VLFI. In the anchor the attack contract staked 83,864.79 LFI on behalf of a newly created helper. It then had 50 newly created helpers each claim and pass the 82.22 VLFI on, collecting 21,559.05 LFI. Over the next hour the attacker ran 47 more claim transactions and restaked the proceeds eight times, growing its stake, until VLFI's LFI reserve was drained. It then sold 91.38M LFI into the QuickSwap LFI/WETH pair for 19.49 WETH. The team upgraded to an implementation without claimRewards at block 43049845. The seed's mechanism (reward claim not reset on transfer) is close, but it misses that the cause is the migration reset in cleanUserMapping.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 36000,
-      "valuationTimestamp": 1684789398,
-      "method": "unspecified",
-      "sourceIds": []
+      "amount": 35481.82273897632,
+      "valuationTimestamp": 1684816649,
+      "method": "realised-proceeds",
+      "sourceIds": [
+        "source-6",
+        "source-7",
+        "source-8",
+        "source-9",
+        "source-10",
+        "source-11"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 137,
+          "tokenAddress": "0x77d97db5615dfe8a2d16b38eaa3f8f34524a0a74",
+          "symbol": "LFI"
+        },
+        "amount": "91292326.572231471180103873",
+        "usdValue": 35481.82273897632,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1684816649,
+          "unitPriceUsd": 0.00038866161123523,
+          "sourceIds": [
+            "source-6",
+            "source-7",
+            "source-8",
+            "source-9",
+            "source-10",
+            "source-11"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5",
+          "source-12"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1684816649,
+    "notes": "Gross LFI depletion of VLFI 0xfc604b6f, valued at the attacker's realised disposal price. Etherscan tokentx for attack contract 0x43623b96 shows 115,407,954.647750937786198662 LFI paid out by VLFI as RewardsClaimed rewards and 24,115,628.075519466606094789 LFI restaked into VLFI. The difference, 91,292,326.572231471180103873 LFI, left VLFI for good. Every one of those claims went to 0x43623b96, in the anchor and the attacker's later loop transactions from block 43025777 to 43027242. VLFI's LFI balance was 91,290,884.97 at 43025776 and 5,990.90 at 43027242. The attacker's own 83,864.793561522410960439 LFI, bought at 43025157 for 250 MATIC (0.119447 WETH into the pair), is excluded as attacker input. The attacker sold 91,376,191.365792993591064312 LFI, its depletion plus its own seed LFI, into QuickSwap pair 0xe3108cdc in four transactions. 0x76045837 (43026822): 80,696,700.22 LFI for 18.904411567266697452 WETH. 0xeaa0e682 (43026917): 6,208,096.76 LFI for 0.268778032419783344 WETH. 0x55c3872c (43027218): 4,347,182.08 LFI for 0.257302450504447259 WETH. 0x5d4f94bc (43038001): 124,212.30 LFI for 0.061116661320902124 WETH. The total is 19.491608711511830179 WETH. The dump crushed the LFI price, so the depletion is valued at the realised unit price. Each sale's WETH is priced with DefiLlama's ETH (ethereum WETH) quote at that sale's timestamp, because the polygon WETH key returns no data. That gives 34,442.51 + 489.79 + 468.59 + 113.52 = 35,514.42 USD for 91,376,191.37 LFI, or 0.000388661611 USD per LFI. Applied to the 91,292,326.57 LFI depletion this is 35,481.82 USD. The attacker's residual VLFI position (about 23,641.59 VLFI, its restaked principal) stayed in VLFI and was later moved through 0xb400a32c and 0x4fb86080. It is not counted. Not counted either: 0xcd7a0682 staked 8.52 VLFI at 43046280 and claimed 45.61 LFI at 43046335 through the same reset. It is worth far under 1 USD at the post-dump price."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xfc604b6fd73a1bc60d31be111f798dd0d4137812",
-      "relationship": "unknown",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xe6e5f921c8cd480030efb16166c3f83abc85298d",
+        "codeHash": "0x91b20cb4c0d94bb289fa39dd24a3ae7939e175352c4e9105e082cf19945970d8"
+      },
       "deployment": {
-        "timestamp": 1654636640
+        "timestamp": 1654636640,
+        "blockNumber": 29289977,
+        "transactionHash": "0xa9f48d49666de57bfc9912c2512ef0dc0dbf3e2464530235b186fe80b1d4a7b3",
+        "transactionIndex": 8,
+        "creatorAddress": "0xa2e31d79e65bf200a9681a38ba18cd9c5fbe4df5"
       },
       "ageReset": {
         "kind": "implementation-change",
         "timestamp": 1684734034,
+        "blockNumber": 43002800,
+        "transactionHash": "0x3e0d33d6ecd0f9027d8b23272714a6ac571b6c825bbf55be7a0770b3508079df",
+        "transactionIndex": 173,
+        "logIndex": 796,
         "mechanism": {
           "type": "event",
           "address": "0xfc604b6fd73a1bc60d31be111f798dd0d4137812",
           "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
           "codeAddressLocation": "topic1-address"
         },
-        "description": "Unreviewed seed-inventory basis: latest of 8 pre-incident Upgraded event(s)."
+        "description": "Deployer 0xa2e31d79 called ProxyAdmin 0x03e835ce.upgrade(VLFI, 0xe6e5f921), emitting Upgraded(0xe6e5f921) at log 796. The EIP-1967 implementation slot reads 0x3ac111b0 at 43002799 and 0xe6e5f921 from 43002800 through 43025776. This is the last of four VLFI_8 activations that day: 0x41cff00c at 42999728 introduced cleanUserMapping, followed by 0x5bd76b00 (43000997), 0x3ac111b0 (43002357) and 0xe6e5f921. All four carry the defect. The last one only changed the getRewards view. It is the latest code activation before the anchor. The setFarm/setRewardPerSecond migration writes at 43000818 and 43001785 and the LFI funding of VLFI are earlier or exposure-only. The next Upgraded, to 0x402f37f7 without claimRewards, is the fix at 43049845."
       },
       "codeAgeSeconds": 55364,
-      "failureModeId": "provisional:eip155:137:0xdd82fde0cc2fb7bdc078aead655f6d5e75a267a47c33fa92b658e3573b93ef0c:failure-1",
+      "failureModeId": "failure:vlfi-migration-reward-debt-reset-applies-to-new-holders",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-12"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-12"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-12"
         ]
       }
     }
@@ -82,13 +137,89 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2023-05/LFI_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0xa9f48d49666de57bfc9912c2512ef0dc0dbf3e2464530235b186fe80b1d4a7b3"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0x3e0d33d6ecd0f9027d8b23272714a6ac571b6c825bbf55be7a0770b3508079df"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction-set",
+      "chainId": 137,
+      "transactionHashes": [
+        "0xff35bd6f1b0ba56c5850e469b661f5e12124e34d5f3b503662efe054ba7898a3",
+        "0x76045837b25e3c5707b88f3df0660b91c31795c7b3f8dee8b67db26e7193a685",
+        "0xeaa0e68270930a49be3ff75bfb70f0aa8d35da949206fd5440a6e7bcc3818b63",
+        "0x55c3872cb5aff882fd40eff0df479aac602c14a2564842a004703e2e55cb1977",
+        "0x5d4f94bcdb01abd7b949bf59b7f2e047de34ccfb4ac4ba10ef3f5904cb2ab778",
+        "0xe947b29753a67763e1a6ecd60dcbc59cbcf1be39dbb54d60322d0ba31caa522d"
+      ]
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0x76045837b25e3c5707b88f3df0660b91c31795c7b3f8dee8b67db26e7193a685"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0x5d4f94bcdb01abd7b949bf59b7f2e047de34ccfb4ac4ba10ef3f5904cb2ab778"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1684792027/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796088770
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1684792261/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796088770
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1684793003/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796088770
+    },
+    {
+      "id": "source-11",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1684816649/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796088770
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:33:58Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history with Polygon PoS RPC (eth_getTransactionByHash, eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_call, eth_getCode, eth_getStorageAt) and Etherscan v2 chainid 137 (getsourcecode, getcontractcreation, txlist, tokentx, getLogs). ANCHOR: block 43025777 index 94 (timestamp 1684789398, status 1, 156 logs). EOA 0x11576cb3 (nonce 3) calls attack contract 0x43623b96 init(50). The callTracer shows the attack contract approving LFI, creating helper 0x0614b17d, and calling VLFI.stake(0x0614b17d, 83,864.793561522410960439 LFI) (selector 0xadc9772e). That call delegates to 0xe6e5f921, takes the LFI by transferFrom (log 404) and mints 82.218686839775932629 VLFI to the helper (log 402). Then come 50 rounds. In each, the current helper delegatecalls the attack code (0xace2014d), calls VLFI.claimRewards(0x43623b96) (0xef5cfb8c), which transfers 431.181026895363411111 LFI and emits RewardsClaimed 0x9310ccfc, creates the next helper, and transfers it the whole 82.22 VLFI. The anchor nets the attacker 21,559.05 LFI. ROOT CAUSE (verified VLFI_8 source of 0xe6e5f921, contracts/VLFI_V8.sol): claimRewards and farmUtil (used by stake) first call cleanUserMapping(). If userCleanMapping[msg.sender] is false, it sets userInfo[msg.sender].rewardDebt = 0 and the flag to true. claimRewards then pays balanceOf x accRewardsPerShare - rewardDebt. _transfer credits the recipient's rewardDebt with amount x acc, and stake mints to onBehalfOf while setting debt only for msg.sender, but any address not yet flagged loses that debt on its first claim. Diffing against VLFI_7 (0xc9f3384e) shows cleanUserMapping, userCleanMapping, pendingRewards and setFarm were all added in VLFI_8 0x41cff00c. The migration admin 0xa2e31d79 called setRewardPerSecond(0.4e18) and setFarm(0x644f0101) three times at 43000818, which under 0x41cff00c set lastRewardTime to 1682899201. It then called setFarm(1) at 43001785, which under 0x5bd76b00 set accRewardsPerShare from 632146.21e18 to 1. getAccRewardPerShare is 5.0868e18 at 43002799, 5.2297e18 at 43025776 and 5.2540e18 at 43027242, matching the attacker's 5.24 LFI per VLFI per claim. Legacy holders were meant to receive this backfill once. ARTIFACT: VLFI proxy 0xfc604b6f, an OZ TransparentUpgradeableProxy, created by 0xa2e31d79 in source-3 (block 29289977 index 8, timestamp 1654636640). Its admin slot holds ProxyAdmin 0x03e835ce. The EIP-1967 implementation slot 0x3608...2bbc reads 0xe6e5f921 at 43002800 and 43025776 and 0x3ac111b0 at 43002799. 0xe6e5f921 was created by 0xa2e31d79 in 0x09f3758f (block 43002731). Its runtime keccak is 0x91b20cb4c0d94bb289fa39dd24a3ae7939e175352c4e9105e082cf19945970d8 at both 43002800 and 43025776. AGE HISTORY: getLogs for Upgraded on VLFI from 0 to latest returns 12 events. Creation 0xee1edd77 (29289977), 0x62416ea6 (32242140), 0xa0c0ab02 (39557360), 0xc9f3384e (42850340), 0x41cff00c (42999728), 0x5bd76b00 (43000997), 0x3ac111b0 (43002357), 0xe6e5f921 (43002800, source-4, index 173, log 796, timestamp 1684734034), then the fix 0x402f37f7 at 43049845 and three later ones. The 0x3ac111b0 to 0xe6e5f921 source diff changes only getRewards. Etherscan txlist for VLFI from 42990000 to 43060000 has 44 transactions. Admin calls are confined to 43000818-43001785. After 43002800 and before the anchor there are only user claimRewards and stake calls plus two activateCooldown calls. The latest pre-exploit reset is therefore the activation at 43002800. codeAgeSeconds = 1684789398 - 1684734034 = 55,364. EARLIEST EXERCISE: getLogs for all 5,785 RewardsClaimed on VLFI. Between the first VLFI_8 activation (42999728) and the anchor there are 17 claims, by 0x69874785, 0x35f096e0, 0xf91e5967, 0x958a18e6, 0x72695632, 0xbe756f91, 0x6b6d9465, 0x7a345557, 0x319cc1e8, 0x1b130248, 0x011dfc79, 0x9a30b08d, 0x773f74f3, 0xf28bc282 (twice) and 0x56309889. For each, VLFI.balanceOf at block 42999000 equals balanceOf at its claim block - 1. These are legacy holders receiving the intended one-time backfill. No address that obtained VLFI after the migration claimed before the anchor, so the anchor is the first exercise. CAMPAIGN: the attacker EOA sent 67 transactions to 0x43623b96 from 43025777 to 43038001: init (the anchor), 51 loop calls 0xa444f5e9 (4 failed), 8 restakes 0xbce1b520, 4 sales 0x8119c065 and 3 withdrawals 0x59770438. Every RewardsClaimed from 43025777 to 43027242 pays 0x43623b96. That is 48 transactions and 2,336 claims: 46 transactions with 50 claims, 0x148b8881 with 35 and 0xe947b297 with 1. The only other claims before the fix at 43049845 are legacy holder 0x67c28716 (834.06 LFI, balance unchanged) and fresh staker 0xcd7a0682 (45.61 LFI after staking 8.52 VLFI at 43046280). The latter is the same defect exercised by someone else, but immaterial. No RewardsClaimed occurs after 43046335. Loss: see loss notes. Seed corrections: mechanism refined as above, attacker contract added, loss structured (35.48k realised rather than an unsourced 36k)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-12"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-05/LFI_exp.sol",
+    "seed:lfi:2023-05-22:lfi"
+  ]
 }

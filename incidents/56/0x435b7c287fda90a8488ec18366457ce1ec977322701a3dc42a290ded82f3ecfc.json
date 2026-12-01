@@ -1,0 +1,526 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x435b7c287fda90a8488ec18366457ce1ec977322701a3dc42a290ded82f3ecfc",
+  "protocol": {
+    "name": "Biswap V3",
+    "slug": "biswap-v3"
+  },
+  "name": "Biswap V3 LiquidityModule burn() leaves phantom active liquidity when the current-point withdrawal rounds to zero",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x435b7c287fda90a8488ec18366457ce1ec977322701a3dc42a290ded82f3ecfc",
+      "blockNumber": 38997507,
+      "transactionIndex": 119,
+      "timestamp": 1716539446
+    },
+    "attackerAddresses": [
+      "0x10a74e4261dce7d75baa34646584d6d181e46cf1",
+      "0x4e851b648a9e534b1acc694df139c21a211b2d01",
+      "0xf874345c1dd13f7ef718175693ca52bb5cddb84a",
+      "0x1ec9d79d1a7c47c3887d8fc322c88e56b16e90a5",
+      "0x6161a9ca16f213c3373c07bcc0c4b4a4705340be"
+    ]
+  },
+  "summary": "Every Biswap V3 pool from factory 0x7c3d53606f9c03e7f54abddffc3868e1c5466863 delegatecalls the same LiquidityModule 0xcbc519bbd6e48061641ac2c332d050fc673e44a1, fixed at pool creation. Its burn() always calls _updateLiquidity with the negative delta, which removes the burnt liquidity from the position and from the endpoint deltas. It lowers the pool's active liquidity (state.liquidity) only inside if (withRet.yc > 0 || withRet.xc > 0), where yc and xc are the amounts withdrawn at the current point. An attacker pushes a pool to an extreme price point and mints a narrow position covering it. There the current-point amounts floor to zero, so burning the position (whole or in slices) leaves its liquidity in state.liquidity with no owner. A following swap trades against that phantom liquidity and pays out the pool's real tokens. Mint, burn and swap are permissionless. The first exercise found is on 2024-05-24 against the SHIB/WBNB pool 0x2c4f6ea5d60ccaa690483c22a010d5ccc629cf31 (3.23 WBNB and 15.45m SHIB). At least 14 senders repeated it on 77 more transactions against other pools: a 62-transaction wave across many pools on 2026-08-31, the 2026-11-24 drain of 50,994 BUSD from the WBNB/BUSD pool 0xc83f96f87f586a858a14c89e16434460bac0b643 reported by SlowMist and DeFiHackLabs, and 14 copycat transactions on 2026-11-25 and 2026-11-26.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 58943.450266211315,
+      "valuationTimestamp": 1795551898,
+      "method": "other",
+      "sourceIds": [
+        "source-4",
+        "source-5",
+        "source-6",
+        "source-9"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "51852.953943904981948339",
+        "usdValue": 51658.797050357505,
+        "valuation": {
+          "method": "other",
+          "timestamp": 1795551898,
+          "unitPriceUsd": null,
+          "sourceIds": [
+            "source-5",
+            "source-6",
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "7.083857052784823452",
+        "usdValue": 4465.816614157902,
+        "valuation": {
+          "method": "other",
+          "timestamp": 1716539446,
+          "unitPriceUsd": null,
+          "sourceIds": [
+            "source-4",
+            "source-5",
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "1560.086555795118518354",
+        "usdValue": 1559.4252691237186,
+        "valuation": {
+          "method": "other",
+          "timestamp": 1788139950,
+          "unitPriceUsd": null,
+          "sourceIds": [
+            "source-6",
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+          "symbol": "BTCB"
+        },
+        "amount": "0.008599149839911039",
+        "usdValue": 592.3499936832425,
+        "valuation": {
+          "method": "other",
+          "timestamp": 1788136840,
+          "unitPriceUsd": null,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x2859e4544c4bb03966803b044a93563bd2d0dd4d",
+          "symbol": "SHIB"
+        },
+        "amount": "15447660.188649005362296152",
+        "usdValue": 365.22414583945766,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1716539446,
+          "unitPriceUsd": 0.000023642683835564016,
+          "sourceIds": [
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xba2ae424d960c26247dd6c32edc70b295c744c43",
+          "symbol": "DOGE"
+        },
+        "amount": "1743.10727713",
+        "usdValue": 142.6734494889779,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1788139302,
+          "unitPriceUsd": 0.0818500681862149,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
+          "symbol": "WETH"
+        },
+        "amount": "0.048916194018336639",
+        "usdValue": 80.44267287478056,
+        "valuation": {
+          "method": "other",
+          "timestamp": 1795611564,
+          "unitPriceUsd": null,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x1d2f0da169ceb9fc7b3144628db156f3f6c60dbe",
+          "symbol": "XRP"
+        },
+        "amount": "52.105122783401927551",
+        "usdValue": 70.65026450124812,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1788136837,
+          "unitPriceUsd": 1.3559178201141049,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb46693ebbea1ac2070e59b4d043b47e2e095f86",
+          "symbol": "BFG"
+        },
+        "amount": "699.420552510410307155",
+        "usdValue": 3.1420155394849556,
+        "valuation": {
+          "method": "other",
+          "timestamp": 1788171737,
+          "unitPriceUsd": null,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x3ee2200efb3400fabb9aacf31297cbdd1d435d47",
+          "symbol": "ADA"
+        },
+        "amount": "14.424849879524590751",
+        "usdValue": 2.7813816130800357,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1788136865,
+          "unitPriceUsd": 0.19281875626505332,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xad29abb318791d579433d831ed122afeaf29dcfe",
+          "symbol": "FTM"
+        },
+        "amount": "40.182462596159034409",
+        "usdValue": 1.1029442259594866,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1795635891,
+          "unitPriceUsd": 0.027448398000000002,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xcc42724c6683b7e57334c4e856f4c9965ed682bd",
+          "symbol": "MATIC"
+        },
+        "amount": "13.6534752521062785",
+        "usdValue": 1.0444648059553494,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1795635978,
+          "unitPriceUsd": 0.076498092,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2",
+          "source-8"
+        ]
+      }
+    ],
+    "confidence": "medium",
+    "notes": "Gross depletion summed over 78 transactions in Biswap V3 pools. Each transaction has a dust burn (Burn event with liquidity > 0 and amountX + amountY <= 1e12 wei), followed in the same transaction by a swap on the same pool, and the pool loses value net. For each transaction, every token's net pool Transfer flow was computed from its receipt. Only net outflows count: inflows within a transaction are attacker-supplied inputs and are netted against outflows of the same token. Each outflow leg is valued with the DefiLlama historical price at its own block timestamp. Components are per-token sums of those legs, so a multi-leg component uses method 'other' with no single unit price; its valuation timestamp is that of its largest leg. Breakdown: anchor 2024-05-24, 3.229898849512028226 WBNB (1,902.44 USD at 589.01) plus 15,447,660.19 SHIB (365.22 USD at coingecko:shiba-inu 0.0000236427, since DefiLlama has no bsc: price for SHIB then). The 2026-08-31 wave totals about 4,785 USD over 62 transactions, the largest being 0x5d868e3b4d31f41dcbf1eb0388515eb43a5f4d8457c0478216f2aafc163b3aad (974.65 USDT + 753.66 BUSD from USDT/BUSD pool 0x31034b4c486fc7f50c8c66fda458bd5a418eadba). The main 2026-11-24 drain 0x13b8310513cc7ff91ad24a966f6ced99aa535d2aef8a231e38737401c8e7f78c took 50,993.978909612723523404 BUSD + 0.327164510994583018 WBNB (50,979.49 USD at BUSD 0.99621 and WBNB 547.21; pool balanceOf deltas over block 135526420 match exactly). The 14 copycat transactions on 2026-11-25..26 total about 914 USD, the largest being 0xd6d516ee14530009adab599b1290fd08b48c713b19defe82ac7b6e198a47826f (501.76 USDT + 0.00394 BTCB). Components under 1 USD (BSW, EGLD, USDC, LINK, FIL, XVS, HERO, WONE and unpriced wei-level dust), together 2.66 USD, are omitted. Tx 0x92af0947678c0c3f5d42b1d6f422de8cbb380170c87846cdc761c9aecec7aa4a matches the call pattern but leaves its pool with a net gain, so it is excluded. Confidence is medium because the 77 non-anchor transactions were classified by event and call pattern plus pool net outflow, not each replayed; the main drain (86% of the total) is reproduced by the DeFiHackLabs PoC.",
+    "realizedAt": 1795656235
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x2c4f6ea5d60ccaa690483c22a010d5ccc629cf31",
+      "relationship": "module-router",
+      "codeArtifact": {
+        "address": "0xcbc519bbd6e48061641ac2c332d050fc673e44a1",
+        "codeHash": "0xc1de30676dc414b65e79961e73061f9011f0699b27c2da50efb40cf2bddaf8bc"
+      },
+      "deployment": {
+        "timestamp": 1688051967,
+        "blockNumber": 29528323,
+        "transactionHash": "0xd86488c1d181eb4f468a90159829961fd9230e3d001d6163c7a51dd48b4a43b9",
+        "transactionIndex": 129,
+        "creatorAddress": "0x7c3d53606f9c03e7f54abddffc3868e1c5466863"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "The SHIB/WBNB BiswapPoolV3 0x2c4f6ea5d60ccaa690483c22a010d5ccc629cf31 copies its module addresses from factory.addresses() in its constructor into private storage, with no setter. Storage slot 65559 (liquidityModule) holds 0xcbc519bbd6e48061641ac2c332d050fc673e44a1 at the anchor. The module was deployed at block 29462087 (2023-06-27), two days before the pool. The pool's own creation is when this code became active for this execution context, following the fixed-pointer clone default."
+      },
+      "codeAgeSeconds": 28487479,
+      "failureModeId": "failure:biswap-v3-burn-skips-active-liquidity-decrement-on-zero-current-point-withdrawal",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-7",
+          "source-10"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-11",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "Later exercises ran the same LiquidityModule from other pools of the same factory, with identical pool runtime 0x3d81a7119778d15ac7ca724400af4d4d136c3fac7fd638296ac6334718ee1143 and the same slot-65559 module, including WBNB/BUSD 0xc83f96f87f586a858a14c89e16434460bac0b643 (created block 29462138). They are covered by the loss evidence and this one target rather than separate targets."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x435b7c287fda90a8488ec18366457ce1ec977322701a3dc42a290ded82f3ecfc"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x13b8310513cc7ff91ad24a966f6ced99aa535d2aef8a231e38737401c8e7f78c"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xd86488c1d181eb4f468a90159829961fd9230e3d001d6163c7a51dd48b4a43b9"
+    },
+    {
+      "id": "source-4",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1716539446/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c,coingecko:shiba-inu",
+      "observedAt": 1796086651
+    },
+    {
+      "id": "source-5",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1795551898/bsc:0xe9e7cea3dedca5984780bafc599bd69add087d56,bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796086651
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1788139950/bsc:0x55d398326f99059ff775485246999027b3197955,bsc:0xe9e7cea3dedca5984780bafc599bd69add087d56",
+      "observedAt": 1796086651
+    },
+    {
+      "id": "source-7",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-11/BiswapPoolV3_exp.sol"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x435b7c287fda90a8488ec18366457ce1ec977322701a3dc42a290ded82f3ecfc",
+        "0xf3bf2db020760c5f88f5d91763932cda190d4bcf4fa027dfe597d884a3d4bfe9",
+        "0xacab924041e32aeaa39b92e63fd7ad0536e2df3c440c52405e7c556d0d21b051",
+        "0xde215efed643a24deb43ba262a0856ed4a959634acc39b05791ce4488efb2dde",
+        "0x544156390bd059a57d7c267e5e5dd6eee67ce24fbe1b614f4713100c17687b1d",
+        "0x9125f865e6a501f4ff491505e3ef07d7a70fb016b7cb66640889ff9a2fdfbcd4",
+        "0xd7e253ba3b83a417850278937bd80fdf07aadcddc55b66ab09f0e7912a4db962",
+        "0x3ffd5e8349f65acc09d6d0babf7ca70efc793beffa0cfbc9f4655de78e1aca34",
+        "0x1d677aeff3388ad81b0b51b046adb0fa02168564777af242cad7120af25eb879",
+        "0xe61175efac24d3b33042864a2122fadd278f3eac5eeb79a704c27fc5d3fffbcd",
+        "0xc8ce20caabdd13e6a4181c8f733f049093c4b8b7a7ff67bcf61f980489a19ef0",
+        "0x28242e8a4d285b3dcc52e77d9bfdb9a37de21d6804cd80d77fba47ead1fd305f",
+        "0x6f785f883b2c1517515d6f15ddde2f9a59c0dae5c175f7361005f5794780298f",
+        "0xc89cf9aaebd50560b653b4551ae34ce8aa3eb37a695f125d7e78f836e48c5b4b",
+        "0xeb835a138805904a0a7f235290feca1b9e2eb595f9e1647886ee231962810d79",
+        "0x5d868e3b4d31f41dcbf1eb0388515eb43a5f4d8457c0478216f2aafc163b3aad",
+        "0x57544280e295c3c2cccdbd39c261c153cab0de7ab20640577acb16f50d81a728",
+        "0xb3fa3e423a22359c46a08951534d0ba4936ba5c3671d0f772b16e4255f97f266",
+        "0xba483a649e6a363af86c6a4dbeb722666307e17751bac5b5cf1c86cd4f88602b",
+        "0x6d4c6eee354c67506e7ba023931221293bcedfb4f6740a5308af11e9fc8cc44d",
+        "0xfa3bff8965970fa32896246e1087e91b0759ab4acd2b41b4f87d15000075989a",
+        "0x0ef40e035e6b4c13f8f5ab92269fb6069fc11c13deba6f26ddf8be0fcdf9400b",
+        "0xecd4141d0b5e9a6ff3b21150f1c2a10c9ed3154035888aca71a594b1f5f563c5",
+        "0x64d0b8720de4517ae263148fd5381d473a6faba39e1809a0235708fe9bae71d1",
+        "0xc2eb90bb5bc835b36cd85524311fd24136cc65c33cbaa53fd8af790ca131b04c",
+        "0xb31d893311bafadf7869e6bcae3204ed2ac902da8a098ce3f7d43d8e9fe3136a",
+        "0xc898c1dc699f3d846d0c8c1d12f3fc886d1e4a75d84792c34c880e7326403252",
+        "0x724f95adfa7f9e6cbe306cf1b21d193294d75fa3573555c8e3ced6c7413cf176",
+        "0x4b702c1efbcb46df12a245a198bc5d1205c70157cbce5b0231ba8a7bd35df0f8",
+        "0x08ee830e2fcf973fcac887d745eb78aa80c40c166beedafbe08b03c6cbbeb203",
+        "0xe5e3c151a2ea8146c2694ca6414ca95f4da3c510c418ad1dc059db0b8bd82f8c",
+        "0x4c4008668e62c5a0491da88aa39eecc37d4e2cb9e97465e057ca8b0e7b431a2f",
+        "0x63bc979523ab6f6b93d9450f69036625bc32056ee39f5c310b2c72f6677beb9d",
+        "0x108449167d37216e0c2549032ef4cec606b8a40d858cfb4055cf595246ecb8ef",
+        "0x796843f86ca3d4ac7978e9aea1b9e2c1bad5d4d326e7ff83be2f04f903fe99e0",
+        "0x8f31fa1a9b6eabf723b2f015e412abc1a01f4a4de30a8b4b0863a56ddc07f7ff",
+        "0x4eca9f31770ac623a10aee329205386e6857b175b9b452a6dabe124879a25626",
+        "0x0778ca6a0f789e4e286e573926617405aa60f33d03384b2c4a0f22fc5758c7a0",
+        "0x2fabe2b805af2e5e5772ff0fda9ff42a5bd00fe33225c1ff67805b6164a0359f",
+        "0x0922157d72c4f98ace6674651a686d7ae7c946f5e310ae44ca64d4ecfabd15eb",
+        "0xac139a4bbd7ea93ed80f1f57855d336c79a082fe433a2f3a3286a8399e01dddd",
+        "0x1f3cbe3c632fd5f268a2029689edc2480a986618fe37192452e0478a9799469f",
+        "0x554dae68ecb9f15d3d0f4e9c7bdef34063db8366f95ff38fb1755612f86de525",
+        "0x710c7c4311f42941d390e699aaa8d3b3f8cd19c253ae47fdc8cb2228fff655b7",
+        "0xc38622a80354170948dc8bce0e9896e6b0f36e771b59096a1648b68a4fe169c7",
+        "0x05e1145925ea15a55e99e86ab61273c78099140a7a7b13b08f6675c8761ecc89",
+        "0x7153a39358a747a14ae3236e142a9d86f9f212909da05d39ef819a2259f7a2d4",
+        "0xcf759c36a569403f75a942ab430a1a3c1ee9009e222ca0c6386ee0980146e849",
+        "0x93145f85ec48cc6f2b9c6a2fdd5912ac2ffd1305463e85484ef0cb96b8c7a386",
+        "0xb02f13acfceee024a6bc27a5d75bd433bacbe44add7a79c7a1d1cac8e94c4770",
+        "0xf19aca6efa5416b77f6696280f04191d06395ecf2cef7918d70f0387d7befd3b",
+        "0x7574e4886ced86b1f19102140fdf992467abea3f8a9e543fc868e7fa092e4a4c",
+        "0xe8f26c22fcd86054adf0efbac30dca4467768d3a1ab4e8a9b5746a722a4d8694",
+        "0xb5e62ba1c4126f22db8cf9017420d7416aa075781817c294a865cfb61fcb40be",
+        "0xe115d7a83463b86eead50f795462f6210cc3ef0808d75d25f33d7fd2f3394096",
+        "0x2ba3dd065eb8f6f7c7b97ed3fc6ecd7e4dc395eaa049f8cb50a4aaa72155b247",
+        "0xa4b88d87761d668b2b5057334c18b9d44928f947afb7c0ec00b0102f72be5914",
+        "0xcecec46679681b01ca2ef4816f9227ab000d09389acdd2986710d0213c3a20ff",
+        "0x194ae900e78b6a4d58c090ff9674d3e347b1c8df03716926161e864e7c84fc49",
+        "0x33345fa4bd74c2286de2f02810d081313a0b7fa3597c1c3fe1844fcc703d92a1",
+        "0x7f09668e31f5ccd39eed45917c7792e0fd02bc56a193b62a7dead1bf2cbf6583",
+        "0xc1c07c3a7d52c52b37bd0eae2bce67bf876d05ed2ab0c4426886d722ae1285b1",
+        "0x402c4b90a428d6bdbb884c262358ea5aa3fe53ce27b4f60488fda8c4e9abd09d",
+        "0x13b8310513cc7ff91ad24a966f6ced99aa535d2aef8a231e38737401c8e7f78c",
+        "0x9cfeeb9de9de06a6efb095dc1f29369722a52f54996b7d23a1aba0bcf9a0e7a7",
+        "0xa77c85440b91be8741f83667e1fc6dc240550d1d330a81fa8ed2e2968ae3a83e",
+        "0x7cd35beadf59b5644509f6e13395709c5ec4340c596c6e4b6a78c65fb88136e0",
+        "0x05edc6c05d856e2f7e208842f616ab16649bba9903229f4e866f0fd4735fb9b3",
+        "0x095b70a7c09819c69301358c1644911dc153388dadca6c1c8e99fa6139fff794",
+        "0x38f8ac7dc9ce1f60d0f875c0c7388dc385f0745b6a3842f0e47d4352429776e7",
+        "0xd6d516ee14530009adab599b1290fd08b48c713b19defe82ac7b6e198a47826f",
+        "0x2de4db73e02ec9f9ab1a17fafa98ab31b3320d5553526686027b36e74f6bd9fc",
+        "0x94751e9903531b84c4c0951c2fc950a1259b0651cdcc5542a88cce5965c650d1",
+        "0x16af58e69f9c3c4bd73e1d5016e2a32c1f089236d158f82220fc1e61f14a326b",
+        "0x3c8770e4e157d02bcca4399fde43b168ee426389e248de6d69edfad6ff4c07d4",
+        "0x4cc97ae1d00b0c2ca08801f4f7e1355380b55152c793a6de857b2a2d32a455e4",
+        "0xe3cf5faf5cf673fd2ad081f3af4fb6e0fced4619672f7d8ed9bc005a42f6996b",
+        "0x907332de506c630756fee9ba0ef954ac3f40af299888bd33f72ac74f446761bd"
+      ]
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1788136837/bsc:0x1d2f0da169ceb9fc7b3144628db156f3f6c60dbe,bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796086651
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:03:32Z",
+      "note": "Reviewed the anchor, root cause, loss, artifact identity and complete age history. Sources were BSC RPC (eth_getBlockByNumber, eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_call, eth_getCode, eth_getStorageAt) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, getLogs). Every hash was matched to (blockNumber, transactionIndex) through eth_getBlockByNumber. Code: BiswapPoolV3 (verified, solc 0.8.16, runtime keccak 0x3d81a7119778d15ac7ca724400af4d4d136c3fac7fd638296ac6334718ee1143, the same for every pool checked) sets swapModuleX2Y, swapModuleY2X, liquidityModule, limitOrderModule and flashModule once in its constructor from IBiswapFactoryV3(msg.sender).addresses(). The variables are private and have no setter. BiswapFactoryV3 0x7c3d53606f9c03e7f54abddffc3868e1c5466863 sets addresses only in its constructor. mint, burn and collect delegatecall the LiquidityModule. LiquidityModule 0xcbc519bbd6e48061641ac2c332d050fc673e44a1 (verified, contracts/core/liquidity.sol, runtime keccak 0xc1de30676dc414b65e79961e73061f9011f0699b27c2da50efb40cf2bddaf8bc at block 29462140 and at 135526419) was created by 0x321fb1002dd7fa1e8d2ad5f697adcdd6dfa6da13 in source-11 (block 29462087 index 12, timestamp 1687852671). burn() calls _updateLiquidity(msg.sender, leftPt, rightPt, -liquidDelta, currentPoint, 0) unconditionally. It then computes _computeWithdrawXY and decrements state.liquidity, liquidityX, feeTimesL and fee only inside if (withRet.yc > 0 || withRet.xc > 0). Anchor source-1: block 38997507 index 119, 2024-05-24T08:30:46Z, EOA 0x10a74e4261dce7d75baa34646584d6d181e46cf1 calling contract 0x4e851b648a9e534b1acc694df139c21a211b2d01, created by it at block 38997502. Pool 0x2c4f6ea5d60ccaa690483c22a010d5ccc629cf31 has tokenX SHIB 0x2859e4544c4bb03966803b044a93563bd2d0dd4d, tokenY WBNB, fee 10000 and slot 65559 = 0xcbc519bb. Decoded pool calls: swapX2Y(attacker, 4.8e26, lowPt -700001); mint(attacker, -700200, -700000, 1583319700684514); burn(-700200, -700000, 1583319700684514); swapY2XDesireX(attacker, 4.854e26, highPt 800000). mint and burn are delegatecalls into 0xcbc519bb. state() is liquidity 7904128331331404570 at currentPoint -171001 at block 38997506, and liquidity 1583319700684514 (exactly the burnt position) at currentPoint -700000 at block 38997507: phantom liquidity left by the burn. Pool balanceOf goes WBNB 3.752481816813587346 -> 0.522582967301559120 and SHIB 15,447,661.188127691185973479 -> 0.999478685823677327, matching the tx's Transfer logs. Pool deployment source-3: block 29528323 index 129, 2023-06-29T15:19:27Z, created inside factory 0x7c3d53.. (tx sender 0x9b65b5ab4f6d1ad08db4f2024d9c74db463fe5e2 via periphery 0x839b0afd0a0528ea184448e890cbaaffd99c1dbf). No later code or configuration change can alter the module for this pool, and fee/discount/farm parameters do not touch burn's liquidity bookkeeping. The pool creation is therefore the age reset; the module was deployed two days earlier. Earliest-exercise and campaign scan: the factory's NewPool logs list 211 pools. For each, all 59,081 Burn logs were collected. 1,613 dust burns (liquidity > 0, amountX + amountY <= 1e12 wei) fall in 103 transactions, and each was classified by callTracer and receipt Transfer flows. 79 have a swap on the same pool after the burn; 78 of these leave the pool with a net value loss (listed in source-8). The other one, 0x92af0947.., gives the pool a net gain and is excluded. The other 24 dust-burn transactions are ordinary LiquidityManager withdrawals of wei-level positions, or burns with no swap. The earliest of the 79 is the anchor itself. A second filter covered all Mint and Burn logs up to block 38997507 and found 57 earlier transactions with a Mint, a Burn and a Swap on one pool. All 57 share one LiquidityManager rebalancing sequence (4 burns via the manager, 2 collects, swapX2Y, 2 re-mints) with non-dust burns, and most leave the pool with a net inflow. None matches the defect. Campaign: one 2024 exercise; 62 transactions on 2026-08-31 00:15-12:41Z from senders 0xf874345c1dd13f7ef718175693ca52bb5cddb84a, 0x033d9c16930f795386d38d97f88d22d05bc15c7a, 0x73433e6b0f4ddbab13944a74e4cc5a8365182ae5, 0x91138476a3fde4bf69c253c134b1647377348b5b and others across 61 pools (77 distinct pools over the whole campaign). In the USDT/BUSD pool, 0x5d868e3b.. (block 119064025 index 40) minted at [400000,400001], pushed the price there with swapY2X, burned, and swapped back. state() afterwards keeps liquidity 484680305, exactly the burnt amount. Then the 2026-11-24 main drain source-2 (block 135526420 index 16, 2026-11-24T20:24:58Z, EOA 0x1ec9d79d.., contract 0x6161a9ca..) on WBNB/BUSD pool 0xc83f96f87f586a858a14c89e16434460bac0b643. state() at block 135526419 is liquidity 0 at point 224000; at 135526420 it is liquidity 4847000000 at -394508 after ten burns of 484,700,000 that each emit Burn(amountX 0, amountY 48 wei). This matches DeFiHackLabs source-7. Finally, 14 copycat transactions on 2026-11-25..26. All pools involved share runtime 0x3d81a711.. and the 0xcbc519bb module, so they are one incident under the same-code rule. Loss is valued as described in loss.notes, with per-leg DefiLlama prices at each block timestamp (source-4, -5, -6 and -9 are representative URLs of that query); observedAt is the retrieval time."
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x7fffb719fea562fa1893bec33c410ea2eb8a51280dce01f677c0114e639efed6"
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [
+      "The main 2026-11-24 attacker EOA 0x1ec9d79d1a7c47c3887d8fc322c88e56b16e90a5 first used decLiquidity on LiquidityManager NFT 6913, a 10 BUSD seed position at [-229200,-229000] in the WBNB/BUSD pool (0x085697d8287c1aee90e7b88dc4a978b956717d9fd9d6d3b90858281411d9576b, block 135526416). Owner 0xecaf57dec7007b81c690567b5e6680465fce13f8 had granted it setApprovalForAll at block 135515351 (0x640db519e7c1cbbca0882792ec1b927d8e45f26cb88d709212834a16fdba7d5f). That owner is a 2023 wallet that seeded positions across many Biswap V3 pools on 2023-07-18. Whether it belongs to the attacker or was compromised is not established. The removed position held only about 10 BUSD, and the drained BUSD sat in other positions. The defect needs no approval, and the 2024 anchor and the 2026-08 wave used no such step, so admission does not depend on it.",
+      "The earliest-exercise scan matched dust burns (amountX + amountY <= 1e12 wei) and, before the anchor block, transactions with a Mint and a Burn on the same pool. An exercise whose burn returned more than 1e12 wei from non-current points and whose position was minted in an earlier transaction would be missed by both filters."
+    ],
+    "reviewSourceIds": [
+      "source-10"
+    ]
+  },
+  "discovery": [
+    "web:2026-11-24:biswap-v3"
+  ]
+}

@@ -5,7 +5,7 @@
     "name": "GAX",
     "slug": "gax"
   },
-  "name": "GAX",
+  "name": "GAX exchange contract pays a caller-chosen amount for a caller-chosen GAX input",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,88 @@
       "timestamp": 1720690324
     },
     "attackerAddresses": [
-      "0x8ccf2860f38fc2f4a56dec897c8c976503fcb123"
+      "0x8ccf2860f38fc2f4a56dec897c8c976503fcb123",
+      "0x64b9d294cd918204d1ee6bce283edb49302ddf7e",
+      "0xa901fda83e9906e6177f3a3f7b85f13f68723326"
     ]
   },
-  "summary": "unprotected function (selector 0x6c99d7c8) drained the contract's BUSD",
+  "summary": "The unverified GAX staking and exchange contract 0xdb4b73df has a public function with selector 0x6c99d7c8(uint256 gaxIn, uint256 amountOut, bool useGusd). It pulls gaxIn GAX from the caller to the receiver wallet with transferFrom and then sends amountOut USDT (or GUSD when the flag is set) from its own balance to the caller. It reads no price or rate, does not relate the two amounts and has no caller check, so any caller can name a payout for zero GAX. The project wallet 0x30bc1f2f had funded the contract with 50,000 USDT 613 blocks earlier. The attacker's transaction deployed 0x64b9d294, which deployed 0xa901fda8. That contract read the victim's USDT balance and called 0x6c99d7c8(0, 49,583.844 USDT, false), received the whole balance and forwarded it to EOA 0x8ccf2860. About 30 minutes later a bot took the contract's 98,506.07 GUSD the same way, but GUSD had no market then.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 50000,
+      "amount": 49583.844,
       "valuationTimestamp": 1720690324,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "49583.844",
+        "usdValue": 49583.844,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1720690324,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross USDT (BSC-USD 0x55d39832) depletion of the GAX contract 0xdb4b73df in source-1. USDT.balanceOf(victim) was 49,583.844 at block 40375924 and 0 at block 40375925; the receipt's single USDT transfer out of the victim (to 0xa901fda8) is 49,583.844 USDT, which the attack contract forwarded to EOA 0x8ccf2860. The attacker paid no GAX (transferFrom of 0 GAX to receiver 0x30bc1f2f) and used no flash loan. USDT is valued at par (DefiLlama shows 1.002 at 1720690262). Not counted: the bot leg 0xc5b799e2 (block 40377767, EOA 0x0000000000004f3d via contract 0x0000000000000bbaa16b) took 98,506.0714 GUSD (0x8e41b541) through the same function with the flag set, then used another function to take 99,316.27 GAX. Neither GUSD nor GAX had a priced market: their PancakeSwap WBNB pairs 0x7fcf560a and 0x471697ca have no code at block 40377766, and DefiLlama returns no price for either token."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xdb4b73df2f6de4afcd3a883efe8b7a4b0763822b",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xdb4b73df2f6de4afcd3a883efe8b7a4b0763822b",
+        "codeHash": "0x7d0d8c67f1566a6c78f9669ada7c4b28903de0e3fdeb2debf94260d5cc9278e7"
+      },
       "deployment": {
-        "timestamp": 1719674293
+        "timestamp": 1719674293,
+        "blockNumber": 40038462,
+        "transactionHash": "0x39d264968eb99e887f1bcda8dd1191141ea9d8bb37ff85acb720482cb863fcdf",
+        "transactionIndex": 22,
+        "creatorAddress": "0xdaa8adc77009c2e249bdc73aa58c81074e7dd952"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Direct top-level deployment of the unverified GAX contract by its owner 0xdaa8adc7. The address has no code at block 40038461 and runtime hash 0x7d0d8c67... at blocks 40038462 and 40375924. The runtime has no DELEGATECALL and its EIP-1967 implementation slot is zero. The GAX (slot 6), USDT (slot 7) and GUSD (slot 4) addresses are already set at block 40038462. The defective function needs no later wiring: the only owner call, setReceiver(0x30bc1f2f) at block 40038847, sets where the pulled GAX goes, and GAX transferFrom has no zero-address check, so the payout worked with receiver 0 too. The 50,000 USDT funding at block 40375312 only set the loss size."
       },
       "codeAgeSeconds": 1016031,
-      "failureModeId": "provisional:eip155:56:0x368f842e79a10bb163d98353711be58431a7cd06098d6f4b6cbbcd4c77b53108:failure-1",
+      "failureModeId": "failure:gax-exchange-unpriced-caller-chosen-payout",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-4"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-4",
+          "source-5"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The contract is unverified. The function's behaviour was established from the anchor's opcode trace and selector table rather than source code. Measured from the 50,000 USDT funding at block 40375312 (timestamp 1720688475), which only sets the size, the age would be 1,849 s."
+        ],
+        "reviewSourceIds": [
+          "source-6"
         ]
       }
     }
@@ -73,15 +112,44 @@
       "id": "source-2",
       "type": "source-code",
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
-      "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
       "path": "src/test/2024-07/GAX_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc5b799e2731f87ad625fc4c9723c86b18e20ec6b3ccd0c0c759f91b8f59a6de9"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x39d264968eb99e887f1bcda8dd1191141ea9d8bb37ff85acb720482cb863fcdf"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc9cd7bf0ce68b5c943f323fd1db39093bfa531db950bc48bef33bf07a1af84d8"
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:42:28Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, debug_traceTransaction with callTracer and the struct logger) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx).\n\nROOT CAUSE. 0xdb4b73df is unverified (getsourcecode returns no source). Its selector table includes 0x6c99d7c8(uint256,uint256,bool), 0x0a75bf14, 0x2d98728d, 0x9c43af78 and owner setters (0x718da7ee setReceiver, 0xf2fde38b). The struct-log trace of source-1 shows the 0x6c99d7c8 frame does only this: ABI decoding checks, CALLER, SLOAD slot 1 (receiver 0x30bc1f2f), SLOAD slot 6 (GAX 0xd5d63074), GAX.transferFrom(caller, receiver, arg0 = 0), then, because the bool is false, SLOAD slot 7 (USDT) and USDT.transfer(caller, arg1), and finally LOG4 0x5d3444bf(caller, tokenIn, tokenOut; amountIn, amountOut). It loads no owner, rate, price or reserve, and arg1 is not derived from arg0. The verified GAX token (GAXToken, solc 0.8.0) transferFrom checks only blacklist, balance and allowance, so a 0-amount pull always succeeds.\n\nANCHOR. Source-1 (block 40375925 index 105): EOA 0x8ccf2860 creates 0x64b9d294, which creates 0xa901fda8 and calls it (0xf03e41ba). 0xa901fda8 reads USDT.balanceOf(victim) = 49,583.844e18 and calls 0x6c99d7c8(0, 49,583.844e18, false). The victim transfers 0 GAX from 0xa901fda8 to 0x30bc1f2f and 49,583.844 USDT to 0xa901fda8, which forwards it to 0x8ccf2860. The victim emits 0x5d3444bf at log index 348.\n\nEARLIEST USE AND CAMPAIGN. eth_getLogs on the victim from deployment (40038462) to block 41000000 returns 106 logs. The seven 0x5d3444bf swap events are: 40039337 (0xda087895, USDT in 0.1, GAX out 0, via 0x2d98728d), 40059994 and 40068214 (0xdbdb9d84, GUSD in, 1 GAX out, via 0x0a75bf14), 40375925 index 33 (0xdbdb9d84, 111.678 GUSD in, 27 GAX out), the anchor, 40375989 (0x9b4807b7, GUSD to GAX), and 40377767 index 109. Only the anchor and 40377767 have GAX as tokenIn with zero input, so no earlier transaction used 0x6c99d7c8 to take assets. Source-3 (40377767) by EOA 0x0000000000004f3d via 0x0000000000000bbaa16b called 0x6c99d7c8(0, 98,506.0714e18, true) and received the victim's whole GUSD balance, then called 0x9c43af78 and received 99,316.27 GAX. tokentx for the victim shows no USDT outflow after the anchor (its USDT balance stayed 0). The bot leg is merged in the notes but not valued (no market, see loss notes).\n\nAGE. getcontractcreation and the receipt (source-4) put creation at block 40038462 index 22 by 0xdaa8adc7, which is not an attacker. keccak256(eth_getCode) is empty at 40038461 and 0x7d0d8c67... at 40038462 and 40375924. The runtime contains no DELEGATECALL or SELFDESTRUCT and the EIP-1967 implementation slot is zero. At block 40038462 slot 0 is the owner 0xdaa8adc7, slot 4 GUSD, slot 6 GAX, slot 7 USDT and slot 1 (receiver) 0. txlist shows the owner's only call after deployment is setReceiver(0x30bc1f2f) at block 40038847 (source-5), which wrote slot 1 and emitted 0xc9c3685c(0 -> 0x30bc1f2f). That write is not necessary: GAX.isBlacklisted(0) is false at 40038462 and transferFrom has no zero-address check, so the function paid out with receiver 0 too. tokentx shows USDT.balanceOf(victim) was 0.1 USDT (6.1 in, 6 out to test users) until 0x30bc1f2f deposited 49,999.99999999999 USDT at block 40375312 (0xd8cf9838); five user withdrawals then took 416.256 USDT. That funding only set the size, so the age is measured from deployment: 1720690324 - 1719674293 = 1,016,031 s.\n\nLOSS. As in the loss notes; USDT at par."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-07/GAX_exp.sol",
+    "seed:gax:2024-07-11:gax"
+  ]
 }

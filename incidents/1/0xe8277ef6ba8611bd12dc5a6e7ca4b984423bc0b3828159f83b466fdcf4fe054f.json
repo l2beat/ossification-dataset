@@ -15,29 +15,127 @@
       "timestamp": 1718064767
     },
     "attackerAddresses": [
-      "0xfcd4acbc55df53fbc4c9d275e3495b490635f113"
+      "0xfcd4acbc55df53fbc4c9d275e3495b490635f113",
+      "0x9d3425d45df30183fda059c586543dcdeb5993e6"
     ]
   },
-  "summary": "JokInTheBox staking's unstake(stakeIndex) paid out principal plus lock-period bonus without clearing or marking the stake record, so the same index 0 could be unstaked repeatedly until the contract's JOK balance was exhausted.",
+  "summary": "JokInTheBoxStaking.unstake(stakeIndex) checks only that the index exists and that the lock period has passed. It then sets stakes[msg.sender][stakeIndex].unstaked = true and transfers amountStaked of JOK back. It never checks unstaked first, so a finished stake can be unstaked again and again, and each call pays its principal out of other stakers' JOK. No lock-period bonus is paid on unstake. Attack contract 0x9d3425d4 staked 366,060,210.111 JOK with the 1-day lock at block 20054629. Two days later it called unstake(0) 298 times in one transaction, taking 109,085,942,613.08 JOK from a contract that held 109,235,160,079.22. It then sold all of it into the JOK/WETH pair for 9.1246 ETH. Two later stakers repeated the double unstake on the same contract.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 33730,
-      "valuationTimestamp": 1718064767,
-      "method": "unspecified",
+      "amount": 33463.04166249632,
+      "valuationTimestamp": 1718500211,
+      "method": "other",
       "sourceIds": [
-        "source-3"
+        "source-1",
+        "source-5",
+        "source-6",
+        "source-7",
+        "source-8",
+        "source-9",
+        "source-10"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97",
+          "symbol": "JOK"
+        },
+        "amount": "108719882402.971146015317561172",
+        "usdValue": 33334.99429472133,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1718064677,
+          "unitPriceUsd": 3.066135977885342e-07,
+          "sourceIds": [
+            "source-5",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-12"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97",
+          "symbol": "JOK"
+        },
+        "amount": "449541.369834466432838163",
+        "usdValue": 0.3132912246754475,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1718362862,
+          "unitPriceUsd": 6.96913e-07,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-6",
+          "source-12"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97",
+          "symbol": "JOK"
+        },
+        "amount": "140825214",
+        "usdValue": 94.173482057364,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1718497582,
+          "unitPriceUsd": 6.68726e-07,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-6",
+          "source-12"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97",
+          "symbol": "JOK"
+        },
+        "amount": "50108314",
+        "usdValue": 33.560594492954,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1718499940,
+          "unitPriceUsd": 6.69761e-07,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-6",
+          "source-12"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1718500211,
+    "notes": "Gross JOK depletion of the staking contract 0xa6447f6156effd23ec3b57d5edd978349e4e192d, whose JOK belonged to its other stakers. Only repeat payouts of an already-unstaked index are counted; each actor's first, legitimate unstake of its own stake is excluded. (1) Anchor: 298 Unstake events for index 0 each paid 366,060,210.111013959647533876 JOK (Transfer logs 49-644, 109,085,942,613.082159974965095048 JOK in all). The first returned the attacker's own stake, so 297 x 366,060,210.111013959647533876 = 108,719,882,402.971146015317561172 JOK is victim loss. JOK.balanceOf(staking) is 109,235,160,079.22 at block 20064928 and 149,217,466.14 at 20064929. The attacker sold all 109,085,942,613.08 JOK into the JOK/WETH pair 0xaa1d422a231278c99fb6b432509653b16f6f0397 in four transactions (source-5, blocks 20064936-20064994). JOK's 4% transfer tax was taken in the same transfers. The router paid 9.124602271586637959 ETH to 0xfcd4acbc. Its own swap-back fees (0.2113 ETH) went to the project wallet 0x9d438a53 and are not counted. The sales moved the price, so the stolen JOK is valued by realised proceeds: 9.124602271586637959 ETH x 3,665.61 USD (DefiLlama WETH point 1718064677, the latest not after the anchor) / 109,085,942,613.08 JOK = 3.0661e-7 USD per JOK. DefiLlama's own JOK quote was 1.84e-6 before the dump, about six times higher. (2) 0xdbc69305 staked 449,541.369834466432838163 JOK with the 1-day lock at block 20065492 and unstaked index 0 twice at block 20091169 (indexes 118 and 123); the second payout (0x09de3289) is counted at DefiLlama JOK 6.96913e-7 (point 1718362862). (3) 0xa39117f2 staked 140,825,214 JOK with the 1-day lock at block 20093323 and unstaked index 0 three times: at 20100759 (legitimate), at 20100764 (0xefbccd9b) and at 20100976 (0xc3ed2f7e). Between them it sent 90,716,900 JOK straight to the staking contract with a plain transfer (0x37126878, block 20100794). That input is netted against the third payout, leaving 50,108,314 JOK. The two components are priced at DefiLlama JOK 6.68726e-7 (point 1718497582) and 6.69761e-7 (point 1718499940), the latest points not after each transaction. Its later stakes, indexes 1 and 2, remain its own claims. realizedAt is 0xc3ed2f7e at 1718500211. The seed's 9.2 ETH matched the anchor's realised proceeds."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xa6447f6156effd23ec3b57d5edd978349e4e192d",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xa6447f6156effd23ec3b57d5edd978349e4e192d",
+        "codeHash": "0xbf524a3bda7695dc8ac0db494a79d4283e8e2f540f73dc36d95aca43cabbbf71"
+      },
       "deployment": {
         "timestamp": 1715768795,
         "blockNumber": 19874775,
@@ -47,27 +145,28 @@
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "The staking contract is immutable and not a proxy. unstake() and the 1-day lock period the attacker used (validLockPeriods[1] = {true, 0}) both come from the constructor, and jokToken is fixed there (setJokToken was never called). Later owner calls only add lock periods of 120-365 days, set the MEV bot, record deposits and transfer ownership. None bears on the replay."
       },
       "codeAgeSeconds": 2295972,
-      "failureModeId": "provisional:eip155:1:0xe8277ef6ba8611bd12dc5a6e7ca4b984423bc0b3828159f83b466fdcf4fe054f:failure-1",
+      "failureModeId": "failure:jokinthebox-unstake-missing-unstaked-check",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-3",
-          "source-4"
+          "source-4",
+          "source-12"
         ],
         "ageSourceIds": [
-          "source-3",
-          "source-4"
+          "source-4",
+          "source-12"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-12"
         ]
       }
     }
@@ -96,16 +195,81 @@
       "type": "onchain-transaction",
       "chainId": 1,
       "transactionHash": "0x16da1d97b0cd14078e832b63c1ff0560d2c53704d3c46aa5fa8765d4d17b6304"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction-set",
+      "chainId": 1,
+      "transactionHashes": [
+        "0x9dc5a6c599272a9e79ad93bced30263dbe439d8f6dd725ca0781f88d6515065b",
+        "0xf2fe4ba118acdd8553d1d915c812b1571431b98d2da85c2886af5fa8c789431e",
+        "0xabddbf823041f27132e5b50fcca319ec5c0e0576cbfd82794253e3bee81276cf",
+        "0x3ae947b12787ccc5003d842b20abba4b337a7a10ef47978c99f263ba3244b7d7"
+      ]
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction-set",
+      "chainId": 1,
+      "transactionHashes": [
+        "0x09de3289a58c6188778aae3384f1668ff8f7fb2884fd8d435b53c551048c4cae",
+        "0xefbccd9b905c9312a10535bde4cca3e0c81872e689e49112e210a2a255d68382",
+        "0x37126878cd35d55f773fadac4d295d621454b702659d5eacfbea7744051300a5",
+        "0xc3ed2f7ee12a38c53bb66dd586974818ae50d9359bb226502a7ab1b935bb6efe"
+      ]
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1718064722/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=45",
+      "observedAt": 1796084883
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1718364000/ethereum:0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97?searchWidth=4500",
+      "observedAt": 1796084883
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1718497600/ethereum:0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97?searchWidth=55",
+      "observedAt": 1796084883
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1718499900/ethereum:0xa728aa2de568766e2fa4544ec7a77f79c0bf9f97?searchWidth=310",
+      "observedAt": 1796084883
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x3b214f07205be5243543c77e7087e1a4974e3ffa0e28daa9e7fda5ed5d3aeb09"
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:28:03Z",
+      "note": "Reviewed anchor, root cause, full-campaign loss, artifact identity and age history on Ethereum archive RPC, using eth_getCode, eth_call at historical blocks, eth_getLogs, eth_getTransactionReceipt, debug_traceTransaction callTracer and trace_filter in 10,000-block windows, plus Etherscan v2 getsourcecode and getcontractcreation. ROOT CAUSE. The staking contract 0xa6447f61 is verified (JokInTheBoxStaking, solc 0.8.25, optimizer off, not a proxy). unstake(stakeIndex) requires stakeIndex < stakes[msg.sender].length and getCurrentDay() > stakedDay + lockPeriod. It then writes unstaked = true and unstakedDay, subtracts amountStaked from totalStaked and transfers amountStaked of jokToken. Nothing reads the unstaked flag, so the same index can be unstaked repeatedly. totalStaked only underflows once the replayed amount exceeds it. The seed's 'principal plus lock-period bonus' is wrong: unstake pays only principal. ANCHOR. Source-1 callTracer (block 20064929, index 5, status 1, sender 0xfcd4acbc, attack contract 0x9d3425d4, created by 0xfcd4acbc at block 20054625): 298 successful calls unstake(0) from 0x9d3425d4, each followed by JOK.transfer(0x9d3425d4, 366,060,210.111013959647533876). A 299th call reverts and is caught. The receipt has 596 logs: 298 JOK Transfers and 298 Unstake events (topic 0x05b744e3, lockPeriod 1, stakeIndex 0). stakes(0x9d3425d4, 0) is (true, 366060210111013959647533876, 1, 19883, 19885) at block 20064929. totalStaked falls from 109,215,160,079.22 to 129,217,466.14 JOK and the contract's JOK balance from 109,235,160,079.22 to 149,217,466.14. The stake was made through 0x9d3425d4 in source-11 (block 20054629, NewStake 366,060,210.111 JOK, lock 1, day 19883), and getCurrentDay() is 19885 at block 20064928. Disposal (source-5): 0x9d3425d4 sold 20bn, 30bn and 30bn JOK at blocks 20064936, 20064946 and 20064955. It moved 29,085,942,613.08 JOK to 0xfcd4acbc and back at 20064964 and 20064989, and sold that at 20064994. Each sale sent 96% to pair 0xaa1d422a and 4% tax to the JOK contract. callTracer shows the router paying 5133710091445167998 + 2432802998572857983 + 1014772240711731002 + 543316940856880976 = 9124602271586637959 wei to 0xfcd4acbc. The JOK contract's swap-backs paid 0.2113 ETH to the project wallet 0x9d438a53. EARLIEST USE AND CAMPAIGN. trace_filter toAddress=staking over blocks 19874775..20399999 (53 windows, 0 errors) returns 393 frames in 95 transactions: 66 stake calls, 314 unstake calls (8 reverted), 9 setValidLockPeriod, 2 updateTotalDeposits, setMEVBot and transferOwnership. eth_getLogs of all staking events from creation to block 20336960 (373 logs), and from 20336961 to latest (2 NewStake logs), were grouped by (staker, stakeIndex). Before the anchor, the only successful unstakes are 0x7041bb74's indexes 0, 2 and 3 at blocks 19944274, 19981732 and 20011270, each the first unstake of that index. The anchor is therefore the earliest repeated unstake. Afterwards 0xdbc69305 unstaked index 0 at block 20091169 in 0x798f394f (index 118) and again in 0x09de3289 (index 123). 0xa39117f2 unstaked index 0 in 0x2b603549 (20100759), 0xefbccd9b (20100764) and 0xc3ed2f7e (20100976). Its plain 90,716,900 JOK transfer to the contract at 20100794 (0x37126878) was not a stake (no NewStake). There are no other repeats. The loss notes value these legs. No other incident references the staking contract, JOK or these transactions. IDENTITY AND AGE. getcontractcreation and source-4 receipt: CREATE in tx 0x16da1d97 at block 19874775, index 71, by 0x9d438a53, the project wallet that also receives JOK tax swap-backs (JOK itself was created by 0x48652dea), not an attacker. keccak256(eth_getCode) is the empty hash at block 19874774 and 0xbf524a3b... (12,607 bytes) at 19874775 and 20064928. The constructor sets jokToken = 0xa728aa2d and validLockPeriods 1/30/60/90. validLockPeriods(1) is (true, 0) at blocks 19874775 and 20064928. Owner calls (decoded inputs): setValidLockPeriod(120..365, true, 20..60) nine times at blocks 19989761-19989785, updateTotalDeposits{0.001 ETH} at 20010322, setMEVBot(0x8aabaf34) at 20010434, transferOwnership(0x8aabaf34) at 20010437, and updateTotalDeposits by 0x8aabaf34 at 20010444. setJokToken, setStakingSigner and setMaxPercentage were never called. No change touches unstake, the 1-day lock or the token, so age runs from deployment: 1718064767 - 1715768795 = 2,295,972 s. LOSS. As in the loss notes. DefiLlama: WETH 3,665.61 at 1718064677 (source-7, the closest point to 1718064722 within 45 s, so none falls in 1718064678-1718064767). JOK 6.96913e-7 at 1718362862 (source-8; queries 1718364000 width 4500, 1718366000 width 2400, 1718375000 width 6600 and 1718381630 width 25 show no later point before 1718381651). JOK 6.68726e-7 at 1718497582 (source-9; 1718497620 width 37 is empty). JOK 6.69761e-7 at 1718499940 (source-10; 1718500080 width 135 is empty). 33,334.99 + 0.31 + 94.17 + 33.56 = 33,463.04 USD."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-12"
     ]
   },
   "discovery": [
+    "dfhl:src/test/2024-06/JokInTheBox_exp.sol",
+    "seed:jok-in-the-box:2024-06-11:jokinthebox-staking-unstake-replay",
     "web:2024-06-10:jokintheboxeth"
   ]
 }

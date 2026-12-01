@@ -1,0 +1,213 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:747:0xdf9e3ed4858103569f684166d9833e1980b6ba96334c9a8ec172b4e2aa1d15d8",
+  "protocol": {
+    "name": "MORE Markets",
+    "slug": "more-markets"
+  },
+  "name": "MORE Markets flash-loan borrow validated against a stale e-mode category",
+  "incident": {
+    "chainId": 747,
+    "exploit": {
+      "transactionHash": "0xdf9e3ed4858103569f684166d9833e1980b6ba96334c9a8ec172b4e2aa1d15d8",
+      "blockNumber": 85326751,
+      "transactionIndex": 0,
+      "timestamp": 1794850215
+    },
+    "attackerAddresses": [
+      "0xe1ea6f2365215389f9dcd50a51c974313bf6785c",
+      "0x9a8cc604b3534eaa1a8627c1d6f6084857bf2765"
+    ]
+  },
+  "summary": "Pool.flashLoan in this Aave v3.0 fork copies the caller's e-mode category into the flash-loan parameters before the receiver callback runs. FlashLoanLogic then validates a debt-mode (interestRateMode 2) flash borrow with that copied category after the callback returns. A receiver that calls setUserEMode(0) inside the callback passes the health-factor check, because no debt is registered yet. The WFLOW borrow is then admitted at the 97% e-mode LTV of category 1 (ankrFLOW/WFLOW), but the account has already left e-mode. Valued at ankrFLOW's 81% non-e-mode liquidation threshold, the position is liquidatable at once, and a self-liquidation with ankrFLOW's 6% bonus seizes all collateral and leaves unbacked WFLOW debt.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 307947.3431433941,
+      "valuationTimestamp": 1794845280,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-2",
+        "source-8",
+        "source-10"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 747,
+          "tokenAddress": "0xd3bf53dac106a0290b0483ecbc89d40fcc961f3e",
+          "symbol": "WFLOW"
+        },
+        "amount": "18356170.908824840827489033",
+        "usdValue": 307947.3431433941,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1794845280,
+          "unitPriceUsd": 0.01677622989418488,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-2",
+          "source-10"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1794850627,
+    "notes": "Gross WFLOW depletion of the MORE Markets WFLOW reserve (aToken 0x02bf4bd075c1b7c8d85f54777eaaa3638135c059) across all 11 exploit transactions in source-2. Each transaction runs 14 rounds, 154 position clones in total. The quantity is the WFLOW Transfer outflow from the aToken minus the inflow in those transactions. It equals the variable-debt WFLOW minted minus burned (0x8ba0641dbb9cd2dbedfcb8f9f179d88289f6b6c0): 671,740,199.84 minted and 653,384,028.93 burned. The reserve fell from 18,629,352.93 WFLOW at block 85326750 to 273,182.02 WFLOW after the last leg. At block 85328856 the 154 clones held zero collateral against 18,356,926.84 WFLOW of variable debt, so the debt was fully unbacked. Inside the rounds the attacker unwrapped 4,266,617.70 of the drained WFLOW and staked 4,266,599.40 FLOW through Ankr stakeCerts (0xfe8189a3016cb6a3668b8ccdac520ce572d4287a). The resulting ankrFLOW paid flash-loan premiums and treasury liquidation fees. That ankrFLOW is recycled loot, not independent attacker principal, so it does not reduce the gross figure. The clones' debt was zero by block 86850000. That later write-off or coverage does not reduce gross loss. The DefiLlama WFLOW quote at 1794845280 is the nearest point that the historical endpoint returns for the anchor time. The total matches the reported ~$308k."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xbc92aac2dbbf42215248b5688eb3d3d2b32f2c8d",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0x91eb147463a84112a57dad27a180cdfdd628806b",
+        "codeHash": "0xfb9d31915ab544401cce4ec79ae4add9687608aaba897fe8381e2876e9cdaee2"
+      },
+      "deployment": {
+        "timestamp": 1736762152,
+        "blockNumber": 14043978,
+        "transactionHash": "0x730542c2ee884e1285fd10d353ff73841a044e9bc933c3d84ea3c57b0bef128b",
+        "transactionIndex": 0,
+        "creatorAddress": "0x1830a96466d1d108935865c75b0a9548681cfd9a"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1736762669,
+        "blockNumber": 14044625,
+        "transactionHash": "0x748852352d6ad261acd96059e8e656f26a8599c7186318c15f04b789d4469503",
+        "transactionIndex": 0,
+        "logIndex": 0,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xbc92aac2dbbf42215248b5688eb3d3d2b32f2c8d",
+          "storageSlot": "0x058d0a947823069d5902e52023ea2e71571a9b3d9e7a496bb678874f39a05425",
+          "valueBefore": "0x0000000000000000000000000000000000000000000005dc8d1229fe1edc1d4c",
+          "valueAfter": "0x0000000000000000000001000000000000000000000005dc8d1229fe1edc1d4c"
+        },
+        "description": "PoolConfigurator.setAssetEModeCategory(ankrFLOW, 1) wrote e-mode category 1 into bits 168-175 of _reserves[ankrFLOW].configuration (EModeAssetCategoryChanged 0 -> 1, configurator log 0). This was the last of three steps that created the exploited condition. EModeCategoryAdded(1: LTV 97%, LT 97.5%, bonus 1%) came at block 14044591 and WFLOW's assignment to category 1 at 14044606. The stale-category borrow gains anything only when collateral and debt share an e-mode category whose LTV exceeds the collateral's non-e-mode liquidation threshold. The gain is extractable only when the non-e-mode liquidation bonus exceeds 1/0.97 - 1, about 3.1%. ankrFLOW's non-e-mode liquidation threshold stayed between 79% and 87.5% and its bonus between 6% and 7.5% through every CollateralConfigurationChanged event, so later configuration writes changed exposure only. The Pool code was activated 517 seconds earlier at block 14043978 and never changed before the exploit."
+      },
+      "codeAgeSeconds": 58087546,
+      "failureModeId": "failure:aave-v3-flashloan-stale-emode-borrow-validation",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-4",
+          "source-10"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-5",
+          "source-6",
+          "source-7",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The defect is inherited Aave v3.0 core logic. The e-mode snapshot is taken in Pool.flashLoan inside this implementation and consumed by the externally linked FlashLoanLogic and BorrowLogic libraries, whose addresses are fixed in the implementation bytecode. No separate library target is recorded. The knot is the causal e-mode configuration write, 517 seconds after the Pool code activation, which is described rather than recorded as a second target with the same code artifact and failure identity."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 747,
+      "transactionHash": "0xdf9e3ed4858103569f684166d9833e1980b6ba96334c9a8ec172b4e2aa1d15d8"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction-set",
+      "chainId": 747,
+      "transactionHashes": [
+        "0xdf9e3ed4858103569f684166d9833e1980b6ba96334c9a8ec172b4e2aa1d15d8",
+        "0xb18d3cf90d8b39a1ff6736b4692a4efd0064dbb23f5e7800e245272aff50ce8c",
+        "0xcb47d6bc68226be0b1f609095c97e3abc0fe0eace4ebc924d7898a3a7da9d046",
+        "0x6743b6fade27a407a251781910e526d927863165ce1e6a59c8b27d01376c4aae",
+        "0xdd6dce5796d9f17bdd81363c7cbcd156be6d624fe080df387e095ae3e26231b6",
+        "0x9979cedf3a5c55f888a3fb142c82adc55d0d8b3b0670c603ab905132193f52cc",
+        "0xaf1336e3199aa3c369a59b0b56cb2a5abf4ae9170df838ad77d38c83852e8b2b",
+        "0xf2fbc2d3900b770c7a0fb862571eff24626cd214d29466a868eaa57aef695cbc",
+        "0x604867f877952e617d77b57b4b24c8a99dfd01b2d5046ff4a97952e74e7ef138",
+        "0x41c8cb0dc975ecc6796d9dc2e459ec13144d8ce260a87f26ff10b9c369c3a716",
+        "0x59f730f44bbff02b3927c294279e00767dcd24aa7716969253a21244dd5667ad"
+      ]
+    },
+    {
+      "id": "source-3",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-11/MOREDeFi_exp.sol"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 747,
+      "transactionHash": "0x730542c2ee884e1285fd10d353ff73841a044e9bc933c3d84ea3c57b0bef128b"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 747,
+      "transactionHash": "0x748852352d6ad261acd96059e8e656f26a8599c7186318c15f04b789d4469503"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 747,
+      "transactionHash": "0xba5a5fb2b5c02cd382ce7542a2f6302ed937460f6c0ecb4fdeddbc162823b0f9"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 747,
+      "transactionHash": "0x91109efe61bbf81d2b95b820a11f9e4cd0166ef1ce825f8cb5e247c711a05840"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1794850215/flow:0xd3bF53DAC106A0290B0483EcBC89d40FcC961f3e",
+      "observedAt": 1796072360
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 747,
+      "transactionHash": "0xcbc3166fe5a0a2f3280fe111f59b0544f58999f7de8483ba189b037d03bf6341"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:59:20Z",
+      "note": "Reviewed the anchor, root cause, loss, artifact identity and complete age history, using Flow EVM RPC https://mainnet.evm.nodes.onflow.org (archive state and debug tracing) and the Blockscout instance at evm.flow.com (evm.flowscan.io redirects there). IDENTITY: pool 0xbc92aac2dbbf42215248b5688eb3d3d2b32f2c8d is a verified InitializableImmutableAdminUpgradeabilityProxy. Its EIP-1967 slot 0x3608...2bbc reads 0x91eb147463a84112a57dad27a180cdfdd628806b at block 14043978 and at block 85326750. That implementation is the verified Aave v3.0 'Pool' (solc 0.8.10, POOL_REVISION 1), with runtime keccak 0xfb9d3191...daee2 at both blocks. Its PoolAddressesProvider 0x1830a96466d1d108935865c75b0a9548681cfd9a created the proxy in source-4 (setPoolImpl, block 14043978, index 0, ProxyCreated log 0, PoolUpdated(0 -> 0x91eb...) log 1). eth_getCode for the proxy is empty at block 14043977. The provider's complete log history has exactly one PoolUpdated event. A Blockscout getLogs query for Upgraded (0xbc7cd75a...) on the proxy returned none, so the code was unchanged from activation to the exploit. ROOT CAUSE, from the verified source: Pool.flashLoan builds FlashloanParams with userEModeCategory = _usersEModeCategory[onBehalfOf] before FlashLoanLogic.executeFlashLoan calls receiver.executeOperation. After the callback, a non-NONE interestRateMode calls BorrowLogic.executeBorrow with that stale params.userEModeCategory. EModeLogic.executeSetUserEMode runs validateHealthFactor only on the post-change state, and that state has no debt during the callback. In source-1 (block 85326751, index 0, ts 1794850215; sender 0xe1ea6f23...785c; orchestrator 0x9a8cc604...2765, deployed at block 85326719), callTracer shows 14 CREATEs of EIP-1167 clones (for example 0xf96483918e287d7f235aeda1bc67df07384c4896 -> logic 0x8016b8e7bb8597f4150671baf271ba701d09899b). Each clone makes setUserEMode(1), an ankrFLOW flash loan (mode 0), supply, then a nested WFLOW flash loan (mode 2). Inside that loan it calls setUserEMode(0), and it ends with a self-liquidationCall. The pool selector counts are 28 setUserEMode, 28 flashLoan, 14 supply and 14 liquidationCall. UserEModeSet values alternate 1,0, and there are 14 LiquidationCall events whose user equals liquidator. Exploit-time configuration (getConfiguration and getEModeCategoryData at block 85326750): category 1 'Wrapped native tokens' has LTV 9700, LT 9750 and bonus 10100. ankrFLOW 0x1b97100ea1d7126c4d60027e231ea4cb25314bdb has LTV 7850, LT 8100, bonus 10600 and eMode 1; WFLOW has LTV 8150, LT 8300, bonus 10500 and eMode 1. EARLIEST EXERCISE: eth_getLogs over the pool from block 14040000 to 85330000, in 300000-block windows, returned 4676 FlashLoan events (first at block 16769723). Only 154 of them have a non-zero interestRateMode, all in the 11 source-2 transactions sent by the attacker EOA, and each of those receipts carries UserEModeSet events. Over the same range, 593 LiquidationCall events exist. All 154 self-liquidations (user == liquidator) belong to the source-2 clones. None of the 434 other liquidation transactions contains a UserEModeSet or a debt-mode FlashLoan. Source-1 is therefore the first exercise. The last leg is 0x59f730f4...7ad (block 85327267, index 14, ts 1794850627). Source-9 paused the reserves at block 85328857 (17:58:19Z), and Blockscout txlist for the EOA shows no further orchestrator calls. LOSS: summing WFLOW Transfer logs into and out of aToken 0x02bf4bd0...c059 in the 11 receipts gives a net outflow of exactly 18356170908824840827489033 wei. The source-1 share is 5924534690155713161770772. This equals the vdWFLOW mint minus burn. WFLOW balanceOf(aToken) is 18629352927922184645677240 at block 85326750 and 273182019097343818188207 at block 85327267. getUserAccountData over the 154 clones at block 85328856 gives total collateral 0 and debt 296734.40 USD (oracle base); vdWFLOW balances sum to 18356926.84. The clones unwrapped 4266617.70 drained WFLOW (Withdrawal events) and sent 4266599.40 FLOW as value to Ankr stakeCerts. The minted ankrFLOW repaid flash-loan premiums and, as aANKR, paid liquidation protocol fees. It is treated as recycled loot. DefiLlama coins (source-8) returns WFLOW at 0.01677622989418488 USD (timestamp 1794845280); quantity times price is 307947.34 USD. AGE: the Pool code activation is block 14043978 (ts 1736762152). The causal configuration came from configurator 0x8385ed74a1a49ebd08044b17e17153cb9d0f0ad9 logs. EModeCategoryAdded(1, 9700, 9750, 10100) appears only once, in source-6 (block 14044591). EModeAssetCategoryChanged has exactly two events: WFLOW 0 -> 1 in source-7 (block 14044606) and ankrFLOW 0 -> 1 in source-5 (block 14044625, index 0, log 0, ts 1736762669). In source-5, prestateTracer diffMode on the pool shows slot keccak256(ankrFLOW, 52) = 0x058d0a94...5425 (the _reserves[ankrFLOW].configuration word, equal to getConfiguration at block 85326750) moving from 0x...05dc8d1229fe1edc1d4c to 0x...01000000...05dc8d1229fe1edc1d4c, which sets eMode bits 168-175 to 1. Every later ankrFLOW CollateralConfigurationChanged event kept LTV, LT and bonus within the exploitable condition, so none recreated it. These are blocks 14044450 (7500/7900/10750), 16410600 (same values), 17046521 (7850/8100/10600), 51742254 (8500/8750/10600) and 53064180 (7850/8100/10600). Before and after each, the LT is below 9700 and the bonus is above 10309, so these were exposure-only changes. Reserve pause and unpause toggles were exposure-only and do not reset age, per existing dataset practice. They include the pause of 2026-08-31 to 2026-10-19 and the final unpause at block 82296353. The knot is therefore the ankrFLOW e-mode assignment: 1794850215 - 1736762669 = 58087546 seconds. The configuration-versus-code decision is documented here because the failure needs both the stale-snapshot code and the e-mode category. Without ankrFLOW and WFLOW in a category whose LTV exceeds ankrFLOW's non-e-mode threshold, the stale category confers no borrowing advantage."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
+    ]
+  },
+  "notes": [
+    "Flow EVM RPC https://mainnet.evm.nodes.onflow.org served archive eth_call, eth_getStorageAt, eth_getLogs and debug_traceTransaction (callTracer, prestateTracer diffMode) for this review."
+  ],
+  "discovery": [
+    "web:2026-11-16:more-markets"
+  ]
+}

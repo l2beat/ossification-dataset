@@ -1,0 +1,218 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:8453:0x94b074f450c2a12ff234c7e0091e15cd539167173a863ff5de2061cc972407de",
+  "protocol": {
+    "name": "Dexodus Finance",
+    "slug": "dexodus-finance"
+  },
+  "name": "Dexodus AutomationPositionsV2 accepts stale replayed Chainlink Data Streams reports",
+  "incident": {
+    "chainId": 8453,
+    "exploit": {
+      "transactionHash": "0x94b074f450c2a12ff234c7e0091e15cd539167173a863ff5de2061cc972407de",
+      "blockNumber": 30698845,
+      "transactionIndex": 169,
+      "timestamp": 1748187037
+    },
+    "attackerAddresses": [
+      "0x863d3b920a6d98d5689d2cb8bb0d61e90a91e0dc",
+      "0xb0aafa4e55f0fa50427fe2e24dab21214109a53a",
+      "0xbccd57b49f4478ac26ec3ac642c6ed27d1fbc9a5"
+    ]
+  },
+  "summary": "Dexodus' AutomationPositionsV2.performUpkeep is callable by anyone and executes FuturesCore.modifyPosition at the price in any Chainlink Data Streams report that the verifier accepts, without checking the report's observation timestamp against block.timestamp, its feedId against the market, or the caller against the position owner. The attacker replayed still-unexpired signed reports: a dust test on 25 May 2025 opened a BTC position at a 4-day-old price, and on 26 May a flash-loaned 10,000 USDC, 100x ETH long was opened at a 27.6-day-old 1816.83 USD report and closed at a 5-day-old 2529.62 USD report, draining 300,866 USDC from the WeightedLiquidityPool.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 300866.132229,
+      "valuationTimestamp": 1748263407,
+      "method": "other",
+      "sourceIds": [
+        "source-2",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH"
+        },
+        "amount": "116.608286045961247557",
+        "usdValue": 298377.311159,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1748263407,
+          "unitPriceUsd": 2558.8002471916475,
+          "sourceIds": [
+            "source-2",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "symbol": "USDC"
+        },
+        "amount": "2488.821070",
+        "usdValue": 2488.82107,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1748263407,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-2"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1748263407,
+    "notes": "Gross depletion of WeightedLiquidityPool 0x1a84d7e27e7f0e93da74b93095e342b6e8dbd50a in the drain transaction (source-2): the pool sold 116.608286045961247557 WETH to Uniswap V3 pool 0xd0b53d9277642d899df5c87a3966a349a798f224 for 298377.311159 USDC (logs 185-186, valued at those realised proceeds; DefiLlama quotes 2565.11 USD/WETH) and paid 300866.132229 USDC to the attacker EOA (log 189), the remaining 2488.821070 USDC coming from its own balance. Attacker-supplied inputs are not netted (434.227134 USDC of fees paid into the pool, 289.484756 USDC to fee recipient 0x07e09f7f64280445484ab831dcd5756377ad8a4c, 10000 USDC collateral of which 9626.288110 stayed in FuturesCore). The anchor's dust leg (about 0.104 USDC of a third-party account) is immaterial. Reported recoveries are not netted."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xf6aad394ed38d860bd2f3cc142d7eb5bbbbba169",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0x42d5295299d0d9b4785a8537317785386752e141",
+        "codeHash": "0x15dd848b6d6b462498e2a7c9fd0311099ef5b121860a46a0d2ffe47c51d2021c"
+      },
+      "deployment": {
+        "timestamp": 1737128075,
+        "blockNumber": 25169364,
+        "transactionHash": "0xef14dba12ccb7b9caa9778616ace7aaac08ed42717f5926a1cb1e02e1ba2f544",
+        "transactionIndex": 87,
+        "creatorAddress": "0x90c2dcee175b606e827f9cc1d8691f983cdeafdb"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1737401889,
+        "blockNumber": 25306271,
+        "transactionHash": "0x5b5f12b1220d30a1117f5aa15abf6db51b09c1772e5a247ac579e1784081cdba",
+        "transactionIndex": 179,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x39016479a05626df9ba4cb80864e1b3b69d694b4",
+          "storageSlot": "0xde9fb529f58f0d1270195f9c2bc42c9c11b2a971bcd26c31e0a27b97698a4fdc",
+          "valueBefore": "0x0000000000000000000000004b85e9b8e27de32be05f7b71f97894662f47a1b4",
+          "valueAfter": "0x000000000000000000000000f6aad394ed38d860bd2f3cc142d7eb5bbbbba169"
+        },
+        "description": "The owner Safe 0x7b2736d2636c508481952eb33646f3a0bce27ad1 called FuturesCore.setAutomationPosition for 14 market keys, setting automationPositionsV2[BTC key 0x95d7f9d6...833c] (the anchor's market; slot keccak(key . 10)) and automationPositionsV2[ETH key 0xbaf2df...a1ef] (the drain's market; slot 0x7bb58741...f3d1, 0x3953ba8d -> 0xf6aad394 in the same transaction) to this AutomationPositionsV2 proxy. FuturesCore.modifyPosition only accepts that address (onlyAllowedTrade), so the permissionless, freshness-unchecked performUpkeep could move funds only from this write on; both slots are unchanged through block 30737029."
+      },
+      "codeAgeSeconds": 10785148,
+      "failureModeId": "failure:dexodus-automation-performupkeep-stale-report-replay",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-8",
+          "source-9"
+        ],
+        "ageSourceIds": [
+          "source-5",
+          "source-6",
+          "source-9"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-10",
+          "source-9"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x94b074f450c2a12ff234c7e0091e15cd539167173a863ff5de2061cc972407de"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x6ffb494293fc5c32c5a6ab7dc3fff1fcc6e90fba9a6d6e486ba0a15ce518147e"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://blog.solidityscan.com/?p=191"
+    },
+    {
+      "id": "source-4",
+      "type": "post-mortem",
+      "url": "https://www.quillaudits.com/blog/hack-analysis/dexodus-finance-exploit"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0xef14dba12ccb7b9caa9778616ace7aaac08ed42717f5926a1cb1e02e1ba2f544"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x5b5f12b1220d30a1117f5aa15abf6db51b09c1772e5a247ac579e1784081cdba"
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1748263407/base:0x4200000000000000000000000000000000000006,base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "observedAt": 1796075603
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x8230df2c2fa8ba09691da0b2798296c243791f68c41ac124d325aa3f8e4e4327"
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T22:42:43Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, target identity and age history over Base RPC (BASE_RPC_URL: debug_traceTransaction callTracer and prestateTracer, trace_filter limited to 100-block windows) and the Etherscan v2 API (chainid=8453). ROOT CAUSE (Etherscan-verified AutomationPositionsV2 0x42d5295299d0d9b4785a8537317785386752e141, solc 0.8.26, src/DexodusV2/automation/AutomationPositionsV2.sol): performUpkeep(bytes performData) is external with no caller restriction; it abi-decodes caller-supplied (bytes[] signedReports, bytes extraData), takes _owner, collateral, size, isLong, isIncrease, market key, price and slippage from extraData, passes the report to Chainlink Data Streams VerifierProxy 0xde1a28d87afd0f546505b28ab50410a5c3a7387a.verify (signature and config check only), decodes the returned PremiumReport and calls futuresCore.modifyPosition with its price. It never compares the report's feedId with the market key, never checks validFromTimestamp or observationsTimestamp against block.timestamp, and never binds _owner to the caller, so any signed report still before its 30-day expiresAt can be replayed as the execution price. FuturesCore 0x39016479a05626df9ba4cb80864e1b3b69d694b4 (implementation 0x25d8318851a10183790e722b8eae954b6afe7b11) accepts modifyPosition only from automationPositionsV2[key] (onlyAllowedTrade) and settles PnL from WeightedLiquidityPool 0x1a84d7e27e7f0e93da74b93095e342b6e8dbd50a. DRAIN (source-2, block 30737030, index 48, timestamp 1748263407, status 1): EOA 0x863d3b920a6d98d5689d2cb8bb0d61e90a91e0dc -> contract 0xbccd57b49f4478ac26ec3ac642c6ed27d1fbc9a5 (created by the EOA at 30736126) flash-borrows 10500 USDC from the Balancer vault and calls 0xf6aad394 performUpkeep twice. Decoded calldata: (1) open long, owner = attacker EOA, collateral 10000 USDC, size 1000000 USDC, key 0xbaf2df...a1ef (ETH), report feedId 0x000362205e10b3a1...3ae9 (ETH/USD) observationsTimestamp 1745935953 (2025-04-29, 27.6 days old), expiresAt 1748527953, price 1816.830254392076500000; (2) close, size 766881.815543, same key, report of the same feed observationsTimestamp 1747824757 (4.97 days old), price 2529.617081. Verifier logs 170 and 179 accept both. WeightedLiquidityPool sells 116.608286045961247557 WETH to Uniswap V3 pool 0xd0b53d9277642d899df5c87a3966a349a798f224 for 298377.311159 USDC (logs 185-186) and pays 300866.132229 USDC to the attacker (log 189); the attacker repays the flash loan (log 192) and swaps 290516.132229 USDC into 113.428619968838227240 WETH (logs 196-197). EARLIEST EXERCISE AND CAMPAIGN: the attacker EOA's full Etherscan txlist (36 transactions) was checked receipt by receipt for logs from 0xf6aad394, FuturesCore or the pool; only source-1 and source-2 touch them. Source-1 (block 30698845, index 169, timestamp 1748187037, status 1, from the EOA to its contract 0xb0aafa4e55f0fa50427fe2e24dab21214109a53a created at 30698476) calls performUpkeep with owner = smart account 0x3c402c1ece6b48d584dc5f851281881b2d9b3a6e (Biconomy EcdsaOwnershipRegistryModule owner 0x1faf5453808c8e90bd624bd2e61a2da665b189b3, a Dexodus user since block 29368145, not the attacker), collateral 0.1 USDC, size 10 USDC, BTC key 0x95d7f9d6...833c and a BTC/USD report (feedId 0x00039d9e4539...75b8) with observationsTimestamp 1747834003, 353034 s before the block, price 106496.67; FuturesCore pulled 0.1 USDC collateral plus 0.0021 and 0.0014 USDC fees from that third party's account. It is the earliest found successful execution of the stale-report path and the anchor. History scan of the target for earlier exercises: trace_filter (toAddress 0xf6aad394ed38d860bd2f3cc142d7eb5bbbbba169) over every 100-block window from its creation block 25169364 to 30900000 (all 55207 windows before 30690000 completed, plus 30690000-30737030 and 30737031-30900000) returns 31348 call frames before block 30690000: 31162 performUpkeep calls (82 reverted) all from the single Chainlink Automation forwarder contract 0x92ef0a7db220400d9e319dd2ab8f704b02bb96e7, 164 updateSupplies calls from operator 0x9abe8c0b and owner/deployer administration. Decoding all 35145 reports carried by the forwarder's successful calls gives a maximum observation age of 62 s against the block timestamp (none above 300 s). From 30690000 to 30737030 the only frames are the attacker contracts' three performUpkeep calls (source-1, and the two in source-2), and there are none from 30737031 to 30900000; FuturesCore was upgraded at 30822263 and the pool at 30744458. The campaign is therefore source-1 plus source-2. TARGET IDENTITY: ERC1967Proxy 0xf6aad394ed38d860bd2f3cc142d7eb5bbbbba169 created by deployer 0x90c2dcee175b606e827f9cc1d8691f983cdeafdb in source-5 (block 25169364, index 87) right after the implementation (source-8, index 86); EIP-1967 slot = 0 at 25169363 and 0x42d52952 at 25169364, 30698844 and 30737029; implementation runtime keccak 0x15dd848b6d6b462498e2a7c9fd0311099ef5b121860a46a0d2ffe47c51d2021c and proxy runtime 0x8090113260ab68326619140eb6390d6f9f7dcfd3c4857d2eba749a92b7296604 unchanged over that range; the only Upgraded event (Etherscan getLogs 0..latest) is the constructor one at 25169364. verifier() = VerifierProxy 0xde1a28d8 and futuresCore() = 0x39016479 at 30698844. AGE HISTORY: FuturesCore.setAutomationPosition(key, automation) is onlyOwner and emits no event; its mapping is storage slot 10 (layout: liquidityPool 0 = 0x1a84d7e2, treasury 1, users 2, operator 3, positionId 4, totalWeights 5, USDC 6 = 0x833589fc, unrealizedPnL 7, positions 8, marketsState 9, automationPositionsV2 10; OZ v5 namespaced Ownable/Initializable). keccak(BTC key . 10) = 0xde9fb529f58f0d1270195f9c2bc42c9c11b2a971bcd26c31e0a27b97698a4fdc and keccak(ETH key . 10) = 0x7bb587416af86358d565b58a8a19bd02ad25d53d789c6d76f0e66d7897b3f3d1 both read 0xf6aad394 at 30698844 and 30737029; bisection finds the first such block 25306271, where BTC changed from 0x4b85e9b8e27de32be05f7b71f97894662f47a1b4 and ETH from 0x3953ba8d5d9bab652d4b84791099b15e123a1eb3. The writer is source-6 (owner Safe 0x7b2736d2636c508481952eb33646f3a0bce27ad1 execTransaction, index 179), whose trace contains 14 setAutomationPosition (0xfe637432) calls wiring 14 market keys, BTC and ETH among them, to 0xf6aad394. Owner since 24921878 (transferOwnership in 0xedef3494); among the Safe's 28 transactions up to the exploit only source-6 and 0xa2b73562 (25686860, one other key) call setAutomationPosition, and both slots are unchanged across 25686860. Before 25306271 FuturesCore rejected modifyPosition from 0xf6aad394 for these markets, so this wiring is the latest causal change; the later FuturesCore implementation change at 25441343 (to 0x25d83188) and pool implementation change at 29368160 (to 0x36169a52) are consumers that trust the automation's price by design and add no defect. codeAgeSeconds = 1748187037 - 1737401889 = 10785148 (124.8 days). LOSS: gross depletion of the liquidity pool in source-2: 116.608286045961247557 WETH sold by the pool for 298377.311159 USDC (realised 2558.80 USD/WETH; DefiLlama WETH 2565.11 at 1748263503) and 2488.821070 USDC of its own balance, i.e. the 300866.132229 USDC paid to the attacker. Attacker inputs are not netted: 210 + 224.227134 USDC of trading fees paid into the pool, 140 + 149.484756 USDC to fee recipient 0x07e09f7f, and the 10000 USDC collateral, of which 9626.288110 USDC stayed in FuturesCore. The dust leg in source-1 (about 0.104 USDC of a third party's funds) is immaterial and omitted. Total 300866.13 USD, consistent with the reported ~291k-300k."
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T07:12:58Z",
+      "note": "Anchor re-checked under METHODOLOGY 'Incident and target units' (a successful exercise moves victim assets; a probe or test that extracts nothing does not anchor) and kept on source-1. eth_getTransactionReceipt of source-1 (block 30698845 = 0x1d46d5d, index 169 = 0xa9, status 1) has exactly three USDC (0x833589fc) Transfer logs, all from the unaware third-party smart account 0x3c402c1ece6b48d584dc5f851281881b2d9b3a6e: 0.002100 USDC to WeightedLiquidityPool 0x1a84d7e2 (log 906), 0.001400 USDC to fee recipient 0x07e09f7f (log 908) and 0.100000 USDC to FuturesCore 0x39016479 (log 910). The attacker's contract made performUpkeep open a 10 USDC BTC position for that account at a 4-day-old report price without the owner's involvement, so the defect moved the victim's funds (0.0035 USDC spent as fees and 0.1 USDC locked as collateral). It is therefore a successful exercise rather than a test that extracted nothing, and it remains the earliest one (source-9's trace_filter history scan). The drain 0x6ffb4942 (source-2) stays a merged loss leg; the dust leg's 0.1035 USDC remains omitted from the loss as immaterial. Anchor, age reset and codeAgeSeconds (10,785,148 s) are unchanged."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10",
+      "source-9"
+    ]
+  },
+  "notes": [
+    "The anchor is the attacker's 25 May 2025 dust test, the earliest found successful stale-report execution. It counts as an exercise because it moved victim assets: 0.1035 USDC of an unrelated user's account into FuturesCore, the pool and the fee recipient. The loss is realised in the 26 May drain (realizedAt).",
+    "Write-ups disagree on the mechanism label (stale oracle report vs signature replay); onchain decoding shows validly signed, unexpired but stale Data Streams reports of the correct ETH/USD feed, accepted because the consumer checks no timestamp."
+  ],
+  "discovery": [
+    "web:2025-05-26:dexodus-finance"
+  ]
+}

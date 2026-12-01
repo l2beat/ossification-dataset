@@ -1,0 +1,236 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x1ad93cc27e39fd176cfa0f9fc7c4d46a260853bdf510a2226996c0c70992b0b3",
+  "protocol": {
+    "name": "NewFi",
+    "slug": "newfi"
+  },
+  "name": "NewFi StakedV3.Invest lets anyone trigger the vault's out-of-range rebalance, which swaps its whole position at a manipulable spot quote",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x1ad93cc27e39fd176cfa0f9fc7c4d46a260853bdf510a2226996c0c70992b0b3",
+      "blockNumber": 30043561,
+      "transactionIndex": 1,
+      "timestamp": 1689602380
+    },
+    "attackerAddresses": [
+      "0x248b0c445586a0e2d3945ac5e9537a77356909b4",
+      "0x59145855a30c473f2c8936584d55143e49ec1da5",
+      "0x3a10408fd7a2b2a43bd14a17c0d4568430b93132",
+      "0x18703a4fd7b3688607abf25424b6ab304def2512"
+    ]
+  },
+  "summary": "NewFi's StakedV3 0xb8dc09ee farms user deposits as PancakeSwap V3 positions. Its public Invest(id, amount, quoteAmount, ...) accepts any deposit, even 1 token, and then checks Challenge(id). If the vault's position is out of range at the current pool price, Invest removes all of the liquidity, calls wightReset and sizes a token0-to-token1 swap of almost the whole balance. It takes the swap's minimum output from PancakeSwap QuoterV2 at the current spot state, less 1%, and re-mints a position around the current tick. If the position is in range, the minimum output is the caller's own quoteAmount. A caller who moves the BUSD/USDT 0.01% pool 0x4f3126d5 first therefore makes the vault sell at the manipulated price and re-mint at it, then reverses the move. In the anchor, contract 0x59145855 (EOA 0x248b0c44) used eight USDT flash loans to swap 20M USDT to BUSD. It called Invest(1, 1 USDT, 2, ...) and swapped back. Pool 1's position, about 171.6k USD, was removed and 171,603.42 USDT of it sold for 147.37 BUSD. Thirteen blocks later, contract 0x18703a4f (EOA 0x3a10408f; the DeFiHackLabs and seed transaction) did the mirror image with 12M BUSD and Invest(2, 1 BUSD, 2, ...) against pool 2's position. The vault lost about 207,974 USD in total. The seed's ~31k was only the second attacker's profit.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 207974.2668288869,
+      "valuationTimestamp": 1689602380,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-4"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "73801.546433329410520031",
+        "usdValue": 73801.54643332941,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1689602380,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "97679.762204896462607265",
+        "usdValue": 97679.76220489646,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1689602380,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "14254.846746865276725537",
+        "usdValue": 14254.846746865277,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1689602419,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-4"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "22238.111443795764550108",
+        "usdValue": 22238.111443795765,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1689602419,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "This is the depletion of StakedV3's stable holdings. That means its USDT and BUSD balances plus the token amounts of its pool-1 and pool-2 positions, which Challenge(id) values at the block's pool price, measured before and after each exploit and valued at par. Each attacker's 1-token Invest deposit is treated as attacker input. Exploit 1 (anchor, block 30043561). Before, at 30043560: balances 14.879567377975116942 USDT and 221.207967815524687218 BUSD, and pool-1 position 73,785.666865951435403363 USDT plus 97,827.281153984904885173 BUSD. After, at 30043561: 274 wei USDT, 368.545504659979031904 BUSD, and a new pool-1 position worth 0 USDT plus 0.181412243987933222 BUSD. Depletion: 73,801.546433329410520031 USDT and 97,679.762204896462607265 BUSD, 171,481.31 in total. In the transaction the vault collected 171,699.768787540195206333 USDT and 0.0527949937881903 BUSD from the old position (logs 27-28). It sold 171,603.415372687356591514 USDT for 147.373862810833208924 BUSD (logs 36-37). It minted the new position with 112.232982230813731487 USDT and 0.089120960167054538 BUSD (logs 42, 44), at ticks -72107..-70681 around the manipulated price, so the position was left out of range once the price came back. Exploit 2 (source-4, block 30043574). Before, at 30043573: 274 wei USDT, 368.545504659979031904 BUSD, and pool-2 position 15,968.982651637345784759 USDT plus 21,868.565939135785518209 BUSD. After, at 30043574: 1,545.523087907646719871 USDT, 5 wei BUSD, and a new pool-2 position worth 168.612816864422339625 USDT and 0 BUSD. Depletion: 14,254.846746865276725537 USDT and 22,238.111443795764550108 BUSD, 36,492.96 in total. That transaction collected 1.882575770628978141 USDT and 37,856.171836799857434099 BUSD. It sold 36,128.604405157936818877 BUSD for 1,627.167720651198783577 USDT, and minted with 83.527208514181042121 USDT and 2,097.112936301899647121 BUSD. The untouched pool-1 remnant (0.1814 BUSD) is excluded from both sides. Balances and Challenge values are identical at 30043561 and 30043573, so no other transaction touched these holdings in between. CAKE harvested in each transaction (8.2008 and 2.3306) stayed in the vault and is not counted. Attacker 1 netted about 163.0k USDT after flash-loan fees. Attacker 2 sent 31,099.528530032487542556 BUSD to its EOA (log 148). The rest of each depletion went to flash-loan fees and to the 0.01% pool's LPs as swap fees.",
+    "realizedAt": 1689602419
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xb8dc09eec82cab2e86c7edc8dd5882dd92d22411",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xb8dc09eec82cab2e86c7edc8dd5882dd92d22411",
+        "codeHash": "0x09f4a16ec20687d975cdab158abc3a076cd5670eb7f9acbf9b8d4eddeb928af9"
+      },
+      "deployment": {
+        "timestamp": 1685427017,
+        "blockNumber": 28655612,
+        "transactionHash": "0xf393df77434c1a2dd7500c1582e3e1379e2c838973ae566fa13b0173e69ca0ef",
+        "transactionIndex": 34,
+        "creatorAddress": "0xbd979715d2082669d70975e3d95337078e8d1445"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1685427185,
+        "blockNumber": 28655668,
+        "transactionHash": "0x215b8706f99aefdd8f81bfa7ac3fc75aa91b3b3f2b1409c567d5b9a7634b8776",
+        "transactionIndex": 54,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xb8dc09eec82cab2e86c7edc8dd5882dd92d22411",
+          "storageSlot": "0xbbc70db1b6c7afd11e79c0fb0051300458f1a3acb8ee9789d9b6b26c61ad9bc7",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "The owner's poolCreat(1, USDT, BUSD, 100, 1e6, ...) listed pool 1, the pool the anchor exercised. It wrote pools[1] (base keccak(1 . 12) = 0xd421a518...): token0 = USDT, token1 = BUSD, pool = 0x4f3126d5, farm = MasterChefV3 0x556b9306 with fee 100, point = 1e6, inStatus = outStatus = true. Through _autoFarm it also set isFarm[1] (slot keccak(1 . 10)) from 0 to 1, and the Invest rebalance-and-swap branch only runs when isFarm[1] is set. The rebalance code is immutable from deployment. No setting() or autoFarm() call followed, and isFarm[1], pools[1].pool and inStatus are unchanged at 30043560. The later owner poolControl calls (29171207 and 29171348) only toggled outStatus and rewrote the weight and lp ratios, which wightReset overrides in the exploited branch. User deposits and the owner's Reboot re-mints only set how much was exposed."
+      },
+      "codeAgeSeconds": 4175195,
+      "failureModeId": "failure:newfi-stakedv3-invest-rebalance-spot-quote-swap",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-4",
+          "source-7"
+        ],
+        "ageSourceIds": [
+          "source-5",
+          "source-6",
+          "source-7"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "Age-basis alternatives: deployment of StakedV3 (28655612) gives 4,175,363 s. Pool 2's listing, poolCreat(2) at 28655828 (0x4bb84419, index 25, 1685427665), was exercised only by the second exploit and would give 4,174,715 s. The anchor executed pool 1, so its listing is the reset."
+        ],
+        "reviewSourceIds": [
+          "source-7"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x1ad93cc27e39fd176cfa0f9fc7c4d46a260853bdf510a2226996c0c70992b0b3"
+    },
+    {
+      "id": "source-2",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
+      "path": "src/test/2023-07/NewFi_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://twitter.com/Phalcon_xyz/status/1680961588323557376"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x557628123d137ea49564e4dccff5f5d1e508607e96dd20fe99a670519b679cb5"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xf393df77434c1a2dd7500c1582e3e1379e2c838973ae566fa13b0173e69ca0ef"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x215b8706f99aefdd8f81bfa7ac3fc75aa91b3b3f2b1409c567d5b9a7634b8776"
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:15:39Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs with tx hashes re-resolved by (blockNumber, transactionIndex)) and Etherscan v2 (chainid 56) getsourcecode, getcontractcreation and txlist.\n\nROOT CAUSE. StakedV3 0xb8dc09ee is verified (StakedV3, solc 0.8.10, Ownable plus ReentrancyGuard, not a proxy: EIP-1967 slot empty). Invest() is public. After pulling `amount` of pools[id].token0 it runs, when isFarm[id] is set, Challenge(id), which is false when the farmed position holds zero of either token at the current slot0 price. If Challenge is false it runs _harvest, _remove (min amounts are the current-price amounts less point), _reSwap and _withdraw, then wightReset. wightReset sets wight1 = QuoterV2.quoteExactInput(token0 to token1, 1e18) at the current pool state. quoteAmount is recomputed from the same quoter, and Swap(id, token0, token1, lpRate(id), quoteAmount, 0) runs router.exactInput with amountOutMinimum = quoteAmount x (1 - point/1e8). Mint then re-mints around the current tick. With a manipulated price, wight1 is close to 0, lpRate returns nearly the whole token0 balance, and the vault sells it at the manipulated rate. When the position is in range, the minimum output is the caller's quoteAmount (the attackers passed 2 wei). No TWAP, deviation bound or caller restriction applies.\n\nANCHOR. Source-1 (block 30043561, index 1, 1689602380): EOA 0x248b0c44 calls contract 0x59145855 (0x95bf7861). It takes eight USDT flash loans: four 0xd0a494e4 lenders (0x9ad32e30, 0xfeafe253, 0x26d0c625, 0x81917eb9) and four 0x490e6cbc flash pools (0x92b7807b, 0x92974438, 0x1b9a1120, 0x4f31fa98), about 20.0M USDT in total (logs 4-11). It swaps 20,000,000 USDT for 18,039,049.967884882868513707 BUSD in pool 0x4f3126d5 (logs 16-17) and calls StakedV3.Invest(1, 1e18, 2, 1, 7, deadline) (decoded from the callTracer frame). Inside the call: CAKE harvest of 8.2008 (log 22); decreaseLiquidity/collect on pool-1 NFT 138671, returning 171,699.768787540195206333 USDT and 0.0527949937881903 BUSD (logs 27-28); NFT 138671 withdrawn from the farm (log 33); a swap of 171,603.415372687356591514 USDT for 147.373862810833208924 BUSD (logs 36-37); a new position minted with 112.2330 USDT and 0.0891 BUSD as NFT 182821 and staked (logs 42-50). The contract then swaps 18,038,988.581274382762227551 BUSD back for 20,167,580.235175112653093825 USDT (logs 54-55) and repays the lenders (logs 58-72). Source-4 (block 30043574, index 51, 1689602419): EOA 0x3a10408f calls contract 0x18703a4f (0xc33fb877). It flash-borrows BUSD from PancakeV3 pools 0x22536030, 0x85faac65 and 0x369482c7, swaps 12,000,000 BUSD for 11,822,760.36 USDT, calls Invest(2, 1e18, 2, 1, 7, deadline) (pool 2: token0 BUSD, the same 0x4f3126d5 pool) and swaps back. The vault collects 1.8826 USDT and 37,856.1718 BUSD from pool-2 NFT 138703 (logs 111-112). It sells 36,128.604405157936818877 BUSD for 1,627.167720651198783577 USDT (logs 120-121) and re-mints as NFT 182823 (logs 126-134). The attacker sends 31,099.528530032487542556 BUSD to its EOA (log 148).\n\nEARLIEST EXERCISE AND CAMPAIGN. The Etherscan txlist of StakedV3 has 1,475 direct transactions: 1,038 Invest, 349 Extract, 22 Reboot, 29 poolControl, 18 harvestFarm, 6 withdrawFarm, 6 Convert, 6 poolCreat and the creation. eth_getLogs from deployment to block 31000000 for Transfer to or from StakedV3 of USDT, BUSD, WBNB, ETH, DOT, CAKE and the position manager NFT gives 1,433 transactions. Only seven were not sent directly to StakedV3: five Extract calls by 0xa53a1b0f via helper 0xbd312603 (29115096-29155160), whose StakedV3 swaps are at par (for example 534.3887 BUSD for 534.5557 USDT), and the two exploits. Every StakedV3 log (1,383 transactions, events InvestToken/ExtractToken) gives the same set. Every position mint to StakedV3 (NPM Transfer from 0) is listed: 17 direct Invest mints by users and 21 owner Reboot calls before the anchor. The user Invest mints on the stable pools (28655715, 28659663, 28853297, 28853974, 29118865) and the twelve on WBNB, ETH, DOT and CAKE pools all swap at market rates. The exploits are the only manipulated rebalances. After 30043574 the owner changed pool settings (poolControl from 30044515), and no further indirect interaction occurs through 31000000. The anchor is the earliest exercise, and the campaign is these two transactions by two actors.\n\nLOSS. See loss.notes. Balance sheet from USDT/BUSD balanceOf(StakedV3) and Challenge(1), Challenge(2) at 30043560, 30043561, 30043573 and 30043574, at par: 171,481.308638225873127296 + 36,492.958190661041275645 = 207,974.266828886914402941 USD.\n\nTARGET IDENTITY AND AGE. getcontractcreation: StakedV3 created in 0xf393df77 (block 28655612, index 34, 1685427017) by EOA 0xbd979715, which is still owner() at 30043560. eth_getCode is empty at 28655611. keccak(runtime) is 0x09f4a16ec20687d975cdab158abc3a076cd5670eb7f9acbf9b8d4eddeb928af9 (23,297 bytes) at 28655612 and 30043560. Storage layout: _owner 0, _status 1, route..fee 2-9, isFarm 10, pointMax 11, pools 12. poolCreat(1) in 0x215b8706 (28655668, index 54, 1685427185) wrote pools[1] slots +0..+5 (USDT, BUSD, pool 0x4f3126d5, farm 0x556b9306 with fee 0x64, point 0xf4240, status 0x0101) and isFarm[1] = 1. All were zero at 28655667. Owner poolControl(1) at 29171207 (0xc20a6a7e) and 29171348 (0xcf39155f) changed status 0x0101 to 0x0001 and back, and rewrote the weights. isFarm[1], pools[1].pool and inStatus are unchanged at 30043560. No setting() or autoFarm() transaction exists. QuoterV2, the router and the MasterChefV3 farm are PancakeSwap infrastructure the vault consults, not defect-bearing NewFi code. Age: 1689602380 - 1685427185 = 4,175,195 s."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
+    ]
+  },
+  "discovery": [
+    "dfhl:src/test/2023-07/NewFi_exp.sol",
+    "seed:newfi:2023-07-17:newfi"
+  ]
+}

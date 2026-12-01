@@ -5,7 +5,7 @@
     "name": "0x8d2e",
     "slug": "0x8d2e"
   },
-  "name": "0x8d2e",
+  "name": "Unverified Base contract 0x8d2e pays any uniswapV3SwapCallback caller named in its own callback data",
   "incident": {
     "chainId": 8453,
     "exploit": {
@@ -15,49 +15,90 @@
       "timestamp": 1755708175
     },
     "attackerAddresses": [
-      "0x4efd5f0749b1b91afdcd2ecf464210db733150e0"
+      "0x4efd5f0749b1b91afdcd2ecf464210db733150e0",
+      "0x2a59ac31c58327efcbf83cc5a52fae1b24a81440"
     ]
   },
-  "summary": "uniswapV3SwapCallback lacks access control and transfers all USDC to a caller-specified address.",
+  "summary": "Contract 0x8d2ef0d3 on Base is an unverified, non-upgradeable contract (owner EOA 0x3b00fe1a). Its uniswapV3SwapCallback(int256,int256,bytes) decodes the data as (token, payer). It only requires payer == msg.sender, a value the caller writes itself. It never checks that the caller is a genuine Uniswap V3 pool. It then transfers the positive delta of `token` to msg.sender. The callback reads no storage. The owner had funded the contract with 40,000 USDC. In the anchor, attacker EOA 0x4efd5f07 called its contract 0x2a59ac31, deployed 33 blocks earlier. That contract read the victim's USDC balance and called the callback with amount0Delta = 40,000e6, amount1Delta = 0 and data (USDC, 0x2a59ac31). The victim transferred all 40,000 USDC to 0x2a59ac31, which forwarded it to the EOA.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
       "amount": 40000,
       "valuationTimestamp": 1755708175,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-4"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "symbol": "USDC"
+        },
+        "amount": "40000",
+        "usdValue": 40000,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1755708175,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross USDC depletion of 0x8d2ef0d3, the contract's whole balance. USDC.balanceOf(victim) is 40,000,000,000 raw at block 34459413 and 0 at 34459414. Receipt log 0x9b moves 40,000 USDC from the victim to 0x2a59ac31, and log 0x9c moves it on to EOA 0x4efd5f07. The victim's whole USDC history (Etherscan tokentx) has only owner transfers in: 1 USDC at 34441799, 1 USDC at 34452581 and 39,999 USDC at 34452619. Before the anchor the only USDC that left was the owner's own 1 USDC withdrawal (0x89476069) at 34445091. Afterwards the contract received only a spam ACHIVX transfer, and its ETH balance was 0. The attacker supplied no funds. USDC is valued at par."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x8d2ef0d39a438c3601112ae21701819e13c41288",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x8d2ef0d39a438c3601112ae21701819e13c41288",
+        "codeHash": "0x8595ca057f50c125a6fef8e904a9022e06c39383e6d0d9357f4104a0497639d8"
+      },
       "deployment": {
-        "timestamp": 1755671149
+        "timestamp": 1755671149,
+        "blockNumber": 34440901,
+        "transactionHash": "0x214ca87dc19e43c2e7d24901ddb97a9f9714bb427fecfff4f41417713c5be984",
+        "transactionIndex": 117,
+        "creatorAddress": "0x3b00fe1a2051855f117f7915dd24973bdf6445a4"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Direct, non-upgradeable runtime created by EOA 0x3b00fe1a. Its runtime hash is the same at deployment, the block before the exploit, and today. The callback path reads no storage: it decodes token and payer from calldata, compares payer with CALLER and transfers. So no later owner call (whitelist 0x92fc490b, 0x693535b4, 0xe7aa29e3) could make it exploitable. The owner's USDC funding at 34452619 is exposure."
       },
       "codeAgeSeconds": 37026,
-      "failureModeId": "provisional:eip155:8453:0x6be0c4b5414883a933639c136971026977df4737b061f864a4a04e4bd7f07106:failure-1",
+      "failureModeId": "failure:0x8d2e-v3-callback-caller-supplied-payer-authentication",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-3",
+          "source-4"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The contract has no verified source. The root cause comes from the exploit trace and the disassembled runtime, not from source text."
+        ],
+        "reviewSourceIds": [
+          "source-4"
         ]
       }
     }
@@ -75,13 +116,30 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2025-08/0x8d2e_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x214ca87dc19e43c2e7d24901ddb97a9f9714bb427fecfff4f41417713c5be984"
+    },
+    {
+      "id": "source-4",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:32:11Z",
+      "note": "Data came from a Base archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, trace_filter in 100-block windows, eth_getCode, eth_call) and Etherscan v2 chainid 8453 (getcontractcreation, getsourcecode, txlist, tokentx).\n\nANCHOR. Tx 0x6be0c4b5 is in block 34459414 at index 80, timestamp 1755708175, status 1, with 2 logs. EOA 0x4efd5f07 calls 0x2a59ac31.0x8cceaf1f(victim, ...). 0x2a59ac31 was created by the same EOA at 34459381 (tx 0xf27f7230). It STATICCALLs USDC.balanceOf(victim) and gets 40,000,000,000. It then CALLs victim.uniswapV3SwapCallback (0xfa461e33) with amount0Delta 40,000,000,000, amount1Delta 0 and data abi.encode(USDC 0x833589fc, 0x2a59ac31). Inside, the victim CALLs USDC.transfer(0x2a59ac31, 40,000,000,000) (log 0x9b), and 0x2a59ac31 transfers that to the EOA (log 0x9c). The DeFiHackLabs PoC (source-2) reproduces the same call from the fork block 34459413.\n\nROOT CAUSE. Etherscan getsourcecode returns no source. Victim runtime: 24,053 bytes, keccak 0x8595ca05...39d8, the same at blocks 34440901, 34459413 and latest. The dispatcher sends 0xfa461e33 to 0x0651, which decodes the arguments and jumps to 0x29f4. There it abi-decodes the data as (address, address). At 0x2a0a-0x2a3c it requires the second address == CALLER, otherwise it reverts with a string. It picks the positive delta (SGT 0) and calls helper 0x3644, which builds transfer(address,uint256) (0xa9059cbb) and CALLs the token. Neither block contains an SLOAD, a factory call or a pool-address derivation. So any contract can name itself as payer and collect any token the victim holds. whitelist(address) (0x9b19251a) returns 0 for both 0x4efd5f07 and 0x2a59ac31 and 1 for the owner, so the whitelist does not gate the callback. failure:0x8d2e-v3-callback-caller-supplied-payer-authentication.\n\nEARLIEST EXERCISE. trace_filter toAddress=victim over every block from deployment 34440901 to 34459420 (186 windows, no errors) returns 218 traces. Owner 0x3b00fe1a made 8 successful calls (0x92fc490b x3, 0x693535b4 x3, 0xe7aa29e3, 0x89476069). Eleven other EOAs made 199 top-level 0x92ef67bc calls, all reverted. The only 0xfa461e33 call is the anchor's, at depth 1 from 0x2a59ac31. tokentx shows no USDC leaving the victim except the owner's 1 USDC withdrawal at 34445091 and the anchor. The anchor is therefore the first exercise. The attacker's earlier contracts 0x388634b4 (34448890) and 0x1c5ec623 (34454523) have no token transfers; 0x1c5ec623's 0x8cceaf1f call at 34466316 reverted.\n\nSIBLINGS. The owner also created 0x69d1f4e7 at 34432541, which has the identical runtime hash. Its USDT (5,000) went back to the owner at 34438612; afterwards it held only 100 raw USDC and spam, and it shows no drain. 0x9b1de808 (34425727) has the callback selector but a different runtime hash and no token history. Neither adds loss.\n\nAGE. Deployment tx 0x214ca87d is at block 34440901, index 117, timestamp 1755671149. Its receipt gives contractAddress 0x8d2ef0d3, and its sender is EOA 0x3b00fe1a. No proxy and no SELFDESTRUCT/CREATE2 redeployment: the runtime hash is unchanged. The callback reads no storage, so no configuration resets age. Code age 1755708175 - 1755671149 = 37,026 s.\n\nLOSS. See loss.notes. Balances come from eth_call USDC.balanceOf(victim) at 34459413 (40,000,000,000) and 34459414 (0)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-4"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-08/0x8d2e_exp.sol",
+    "seed:0x8d2e:2025-08-20:0x8d2e"
+  ]
 }

@@ -5,7 +5,7 @@
     "name": "TINU",
     "slug": "tinu"
   },
-  "name": "TINU transfer-fee burn from pair",
+  "name": "TINU public deliver inflates pair balance for skim",
   "incident": {
     "chainId": 1,
     "exploit": {
@@ -15,55 +15,103 @@
       "timestamp": 1674717047
     },
     "attackerAddresses": [
-      "0x14d8ada7a0ba91f59dc0cb97c8f44f1d177c2195"
+      "0x14d8ada7a0ba91f59dc0cb97c8f44f1d177c2195",
+      "0xdb2d869ac23715af204093e933f5eb57f2dc12a9"
     ]
   },
-  "summary": "TINU's _transfer charged its fee against the Uniswap pair's own balance, so repeatedly transferring to the pair shrank the token reserve while WETH stayed constant, and the attacker skimmed the resulting price dislocation.",
+  "summary": "Tom Inu (TINU, contract TomInu 0x2d0e64b6) is a reflection token. A non-excluded holder's balance is _rOwned / rate, where rate = _rTotal / _tTotal. Its public deliver(tAmount) burns the caller's reflected balance and lowers _rTotal, which raises every non-excluded holder's balanceOf. The TINU/WETH Uniswap V2 pair 0xb835752f was never excluded, so a deliver raises the pair's TINU balance above its stored reserve. skim() pays that surplus out, and swap() counts it as input. Attack contract 0xdb2d869a flash-borrowed WETH from the Balancer Vault and bought 1.35 trillion TINU for 104.85 WETH. It delivered 1.466 trillion TINU and skimmed 1.595 trillion TINU back from the pair. It then delivered 1.734 trillion TINU and swapped against the inflated balance for 126.99 WETH. The pair lost 22.14 of its 22.14 WETH. The seed described a transfer fee burned from the pair. In fact deliver inflates the pair's balance against unchanged reserves.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 35426,
+      "amount": 35683.58517012792,
       "valuationTimestamp": 1674717047,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-8"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "22.140751624171150782",
+        "usdValue": 35683.58517012792,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1674716863,
+          "unitPriceUsd": 1611.67,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1674717047,
+    "notes": "Gross WETH depletion of the TINU/WETH Uniswap V2 pair 0xb835752feb00c278484c464b697e03b03c53e11b, whose liquidity belonged to its LP holders. WETH.balanceOf(pair) is 22.144561461014981232 at block 16489408 and 0.003809836843830450 at 16489409. The attacker's own 104.85 WETH purchase (log 3) is netted against the 126.990751624171150782 WETH swapped out (log 9), leaving 22.140751624171150782 WETH. The attack contract unwrapped 22.140751624171150782 WETH, paid 0.03 ETH to 0xdafea492 and selfdestructed 22.110751624171152 ETH to 0x14d8ada7. WETH is priced at DefiLlama point 1674716863 (1,611.67 USD). That is the latest point not after the exploit, since no point falls in 1674716864-1674717047. The TINU taken from the pair and the TINU burned by deliver are not valued. No other transaction exercised the defect (see the review note). The seed figure of about 22 ETH x 1,610.25 USD was the same quantity at a later price."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x2d0e64b6bf13660a4c0de42a0b88144a7c10991f",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x2d0e64b6bf13660a4c0de42a0b88144a7c10991f",
+        "codeHash": "0xfea88858f9437e2e9b838887de549ee29b978c2712be6c2376dc82930b18b75b"
+      },
       "deployment": {
         "timestamp": 1624128335,
+        "blockNumber": 12666499,
+        "transactionHash": "0x4b983ad9c37ffc4e823f63f8465d056b01edf5adb1288508da76e3475e003334",
+        "transactionIndex": 3,
         "creatorAddress": "0x777777f9ef0f0193d2ab2ad4ff7381578119259d"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1624128661,
+        "blockNumber": 12666522,
+        "transactionHash": "0xca73e171e35715b1750bd0e675e5631057c59819a7a44e9718196dcdeff2a93a",
+        "transactionIndex": 39,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x2d0e64b6bf13660a4c0de42a0b88144a7c10991f",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000018",
+          "valueBefore": "0x000000000000000001000100eba4a1e0ff3baf18a9d2910874ffaee11911cc31",
+          "valueAfter": "0x000000000000000001010100eba4a1e0ff3baf18a9d2910874ffaee11911cc31"
+        },
+        "description": "Owner 0x777777f9 called LetTradingBegin(true), which set tradingEnabled (byte 22 of slot 0x18, packed with _marketingWalletAddress, inSwap, swapEnabled and cooldownEnabled) from 0 to 1. _transfer requires tradingEnabled for any transfer from or to the pair unless the owner is a party. Before this write, skim() and swap() could not pay TINU out of the pair to anyone but the owner, so a deliver-inflated pair balance could not be extracted. The pair was created in TINU's constructor at block 12666499, and the owner seeded it with 370,000,000,000 TINU and 100 WETH at block 12666516 (source-7, Mint log 23), so this write is the latest change the exploited combination needs. The pair was never excluded from reflections. The owner renounced ownership at block 12667621, so no owner-only setting could change after that. Later owner calls before the renounce only set the size: excludeAccount(0xc77aab3c, a contract) at block 12666659, plus fee, cooldown and blacklist settings."
       },
-      "codeAgeSeconds": 50588712,
-      "failureModeId": "provisional:eip155:1:0x6200bf5c43c214caa1177c3676293442059b4f39eb5dbae6cfd4e6ad16305668:failure-1",
+      "codeAgeSeconds": 50588386,
+      "failureModeId": "failure:tinu-public-deliver-inflates-unexcluded-pair-balance",
       "evidence": {
         "identitySourceIds": [
-          "source-2",
-          "source-4"
+          "source-1",
+          "source-5",
+          "source-9"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-7",
+          "source-9"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reset is the owner's trading-enable write, 326 s after the immutable TINU deployment. Measured from deployment, the age would be 50,588,712 s."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
       }
     }
@@ -91,13 +139,49 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: TINU 0x2d0e64b6bf13660a4c0de42a0b88144a7c10991f created 2021-06-19T18:45:35Z by 0x777777f9ef0f0193d2ab2ad4ff7381578119259d, unrelated to the attack sender; no EIP-1967 events, age from deployment. ~22 ETH x $1,610.25 at incidentTimestamp 1674717047 (DefiLlama) = $35,426."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x4b983ad9c37ffc4e823f63f8465d056b01edf5adb1288508da76e3475e003334"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xca73e171e35715b1750bd0e675e5631057c59819a7a44e9718196dcdeff2a93a"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xfcee4619091bf22d60189faf08006b9efb3b9b4a508e91709eacfd108e2910cb"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1674716900/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796084538
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:28:03Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Ethereum archive RPC, using eth_getCode, eth_getStorageAt, eth_call at historical blocks, eth_getTransactionReceipt, debug_traceTransaction callTracer and prestateTracer diffMode, and trace_filter in 10,000-block windows, plus Etherscan v2 getsourcecode and getcontractcreation. ROOT CAUSE. TINU 0x2d0e64b6 is verified (contract TomInu, solc 0.6.12, not a proxy, 9 decimals). deliver(tAmount) is public and requires only that the caller is not excluded. It subtracts rAmount from _rOwned[caller] and from _rTotal, which raises tokenFromReflection(_rOwned[x]) for every non-excluded x. The Uniswap V2 pair 0xb835752f (token0 TINU, token1 WETH) is uniswapV2Pair() and isExcluded(pair) is false at blocks 12666700 and 16489408. Its balanceOf therefore rises while its stored reserve0 does not. skim() pays balance - reserve to any caller, and swap() treats the surplus as amountIn. The seed's 'transfer-fee burn from pair' label is wrong: no fee is charged against the pair's balance. ANCHOR. Source-1 receipt and callTracer (block 16489409, index 1, status 1, sender 0x14d8ada7, attack contract 0xdb2d869a, created by 0x14d8ada7 at block 16489394): Balancer Vault 0xba122222 flashLoan of 139,039.729301264180297254 WETH (log 1). Router swapExactTokensForTokensSupportingFeeOnTransferTokens sends 104.85 WETH to the pair (log 3), and the pair swaps out 1,470,449,218,539.614 TINU, of which 1,352,813,281,056.445 arrive after the 8% fee (log 4; Sync log 5: 316,871,513,264.116 TINU, 126.994561461014981232 WETH). deliver(1,465,904,852,700.232 TINU), then pair.skim(0xdb2d869a) transfers 1,595,069,238,022.872 TINU and 0 WETH (logs 7-8). deliver(1,733,769,909,104.888 TINU), then pair.swap(0, 126.990751624171150782 WETH) with the inflated TINU balance as input (logs 9-11). It repays the flash loan (logs 12-13), unwraps 22.140751624171150782 WETH (log 14), sends 0.03 ETH to 0xdafea492 and selfdestructs 22.11 ETH to 0x14d8ada7. WETH.balanceOf(pair) is 22.144561461014981232 at block 16489408 and 0.003809836843830450 at 16489409. owner() is zero at block 16489408. EARLIEST USE AND CAMPAIGN. trace_filter toAddress=TINU over blocks 12666499..16699999 (404 windows, 0 errors) returns 12,009 frames in 3,333 transactions. deliver (0x3bd5d173) appears three times: the two anchor calls, and 0xb46f7534 at block 12666643 by EOA 0x61572ca1, a plain one-call transaction that delivered 115,792.089 TINU with no other call and no logs. That call only donated reflections and extracted nothing, so it is not an exercise of the pair-surplus path. trace_filter toAddress=pair over the same range (404 windows, 0 errors) returns 7,641 frames in 2,827 transactions. skim (0xbc25cf77) appears only in the anchor, sync never, and burn never. There are mints at 12666516 and 12806684 (0x3c511139). The pair held 0.0038 WETH after the anchor, so no later transaction could repeat the drain. No other incident references TINU, the pair or the attacker contract. Attacker 0x14d8ada7 also exploited Shoco (a separate codebase, separate record). IDENTITY AND AGE. getcontractcreation and source-5 receipt: CREATE in tx 0x4b983ad9 at block 12666499, index 3, by 0x777777f9, which is not an attacker. The constructor created the pair (factory initialize at 12666499 index 3). keccak256(eth_getCode) is the empty hash at block 12666498 and 0xfea88858... (15,291 bytes) at 12666499, 12666522 and 16489408. Owner calls on TINU, from trace_filter with tx inputs: setCoolDown(40) (out of gas) and _setTaxFee(2) at 12666516, _setteamFee(6) at 12666517 and 12666520, setCoolDown(40) at 12666520, LetTradingBegin(true) at 12666522 index 39 (source-6), addBotToBlackList(0x975a6739) at 12666528, setCoolDown(15) at 12666546, excludeAccount(0xc77aab3c, a contract) at 12666659, addBotToBlackList(0x3dca07e1) at 12666699, a reverted excludeAccount(0xc77aab3c) at 12666716, and renounceOwnership at 12667621. A LetTradingBegin(true) by non-owner 0xb2735a39 at 12666703 reverted. prestateTracer diffMode of source-6 shows TINU slot 0x18 changing as in the ageReset, and tradingEnabled() is false at block 12666521 and true at 12666522 and 16489408. Pair slot 0 (LP totalSupply) is 0 at block 12666515 and 192.3538 LP at 12666516 after the owner's addLiquidityETH (source-7: Mint log 23, 370,000,000,000 TINU and 100 WETH). Before block 12666522 every transfer out of the pair to a non-owner reverted with 'Trading is not enabled yet', so tradingEnabled is the latest necessary state. Age = 1674717047 - 1624128661 = 50,588,386 s. LOSS. As in the loss notes. DefiLlama coins/historical ethereum:WETH returns 1,611.67 at 1674716863 (source-8). Queries at 1674716960 and 1674717000 with searchWidth 60 return no point, and the next point is 1,610.42 at 1674717155, after the exploit. 22.140751624171150782 x 1,611.67 = 35,683.59 USD."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-01/TINU_exp.sol",
+    "seed:tinu:2023-01-26:tinu-transfer-fee-burn-from-pair"
+  ]
 }

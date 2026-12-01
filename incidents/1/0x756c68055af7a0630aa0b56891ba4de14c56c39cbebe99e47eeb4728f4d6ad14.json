@@ -1,0 +1,230 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:1:0x756c68055af7a0630aa0b56891ba4de14c56c39cbebe99e47eeb4728f4d6ad14",
+  "protocol": {
+    "name": "BiFi",
+    "slug": "bifi"
+  },
+  "name": "BiFi USDT market charges a whole idle gap of interest at attacker-set utilisation on every same-block action",
+  "incident": {
+    "chainId": 1,
+    "exploit": {
+      "transactionHash": "0x756c68055af7a0630aa0b56891ba4de14c56c39cbebe99e47eeb4728f4d6ad14",
+      "blockNumber": 26210256,
+      "transactionIndex": 1,
+      "timestamp": 1792215791
+    },
+    "attackerAddresses": [
+      "0xc0ffeebabe5d496b2dde509f9fa189c25cf29671",
+      "0xe08d97e151473a848c3d9ca3f323cb720472d015",
+      "0x7c78a049fff71609990017b58a959e926e6ec4c6",
+      "0x8c0d729d03cb8ecbc79a62a68cdd67ccfa6a7b92"
+    ]
+  },
+  "summary": "BiFi's TokenHandler logic (delegatecalled by UsdtHandlerProxy) stores the whole block gap since the market's last action on the first action of a block, and the interest model applies that full gap on every later action in the same block at a rate recomputed from the market's live deposit and borrow totals. After the USDT market had been idle for 264,059 blocks, a same-block loop of deposits, borrows, repays and withdrawals let the caller choose the utilisation and credit about 36 days of deposit interest on each action, then withdraw it, draining 165,575.149730 USDT. MEV bot c0ffeebabe.eth executed the drain one block after the original exploiter deployed its contract.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 165575.14973,
+      "valuationTimestamp": 1792215791,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "symbol": "USDT"
+        },
+        "amount": "165575.14973",
+        "usdValue": 165575.14973,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1792215791,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Exact gross depletion of the USDT market in the anchor: UsdtHandlerProxy USDT balanceOf is 170,038.086459 at blocks 26210254 and 26210255 and 4,462.936729 at 26210256. The original exploiter's transaction in block 26210255 only deployed its contract and moved nothing. Over the next blocks, dozens of 137-transfer copycat transactions repeated the loop for about 2.5 USDT each, and the balance reached 2,986.410025 USDT by block 26220000 and stayed there through 26300000. That further 1,476.526704 USDT is not attributed transaction by transaction and is left out, so the figure is a slight floor. USDT is valued at par."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x808c3ba97268dbf9695b1ec10729e09c7e67a9e3",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0x47be3d1def039bd85e7570864bb5148e7491a65f",
+        "codeHash": "0x2d9eff1f751ec564c6a131385435dea29080882954ea1c87f6ab1434f49f4304"
+      },
+      "deployment": {
+        "timestamp": 1609988297,
+        "blockNumber": 11604982,
+        "transactionHash": "0x2417e2fa226e1f06086044ba466013e59b072803baa0920ce35d2c0137daf54c",
+        "transactionIndex": 6,
+        "creatorAddress": "0x2184ad186ff046e1038d9ebbefab82e297f37e95"
+      },
+      "ageReset": {
+        "kind": "implementation-change",
+        "timestamp": 1624014276,
+        "blockNumber": 12658051,
+        "transactionHash": "0x8df3cbeaaab177baac22cfbf7c546c9fe476dd263e1f4d9e13259e816a52166d",
+        "transactionIndex": 73,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x808c3ba97268dbf9695b1ec10729e09c7e67a9e3",
+          "storageSlot": "0x000000000000000000000000000000000000000000000000000000000000000a",
+          "valueBefore": "0x00000000000000000000000066a2ea39b0413d672fd032389731fc7ee0a33a57",
+          "valueAfter": "0x00000000000000000000000047be3d1def039bd85e7570864bb5148e7491a65f"
+        },
+        "description": "The last owner initialize() on the proxy wrote handler (storage slot 10) from 0x66a2ea39 to TokenHandler 0x47be3d1d, which holds _checkFirstAction. Only ownershipTransfer calls follow before the anchor."
+      },
+      "codeAgeSeconds": 168201515,
+      "failureModeId": "failure:bifi-same-block-full-idle-gap-interest",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-7"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-3",
+          "source-7"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-7"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x29ecabde2c57b6d4183f915ebca1a25804a60db1",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x29ecabde2c57b6d4183f915ebca1a25804a60db1",
+        "codeHash": "0xd4b0f3ba6c7f22ed71edf61e0c49945fe7f99262b2cfcec5f819f33e4655ce24"
+      },
+      "deployment": {
+        "timestamp": 1614966211,
+        "blockNumber": 11979759,
+        "transactionHash": "0xdbf7afb6f41c85f3f3088ea0a92939fd2d2a35bcba6c2c0cf7eaca95a32274aa",
+        "transactionIndex": 55,
+        "creatorAddress": "0x2184ad186ff046e1038d9ebbefab82e297f37e95"
+      },
+      "ageReset": {
+        "kind": "module-change",
+        "timestamp": 1615008790,
+        "blockNumber": 11982951,
+        "transactionHash": "0x168f16f9dbbc0694dcfee504fe1a375cf23a7a1422f1a0c9db8fa34f6f30111f",
+        "transactionIndex": 22,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x808c3ba97268dbf9695b1ec10729e09c7e67a9e3",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000006",
+          "valueBefore": "0x0000000000000000000000004f5f62a3e013e56be3fcfc9e3b2182525f18df97",
+          "valueAfter": "0x00000000000000000000000029ecabde2c57b6d4183f915ebca1a25804a60db1"
+        },
+        "description": "An owner initialize() relayed by 0x0433345552f1af71866ce1c01094a77457d3aaf4 wrote proxy slot 6 (interestModelInstance) to this immutable model, whose getInterestAmount applies the stored inactive-action delta in full at live totals. Its runtime is unchanged through the anchor."
+      },
+      "codeAgeSeconds": 177207001,
+      "failureModeId": "failure:bifi-interest-model-unamortized-idle-delta",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-4",
+          "source-7"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-6",
+          "source-7"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: the proxy selected this model at block 11982951 (source-6), before the target-1 handler change at 12658051, which is the later reset."
+        ],
+        "reviewSourceIds": [
+          "source-7"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x756c68055af7a0630aa0b56891ba4de14c56c39cbebe99e47eeb4728f4d6ad14"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x2417e2fa226e1f06086044ba466013e59b072803baa0920ce35d2c0137daf54c"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x8df3cbeaaab177baac22cfbf7c546c9fe476dd263e1f4d9e13259e816a52166d"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xdbf7afb6f41c85f3f3088ea0a92939fd2d2a35bcba6c2c0cf7eaca95a32274aa"
+    },
+    {
+      "id": "source-5",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-10/BiFi_exp.sol"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x168f16f9dbbc0694dcfee504fe1a375cf23a7a1422f1a0c9db8fa34f6f30111f"
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:25:13Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Ethereum archive RPC and Etherscan v2. UsdtHandlerProxy 0x808c3ba97268dbf9695b1ec10729e09c7e67a9e3 (verified, solc 0.6.12) was created by 0x2184ad186ff046e1038d9ebbefab82e297f37e95 in source-2 (block 11604982 index 6). Its fallbacks delegatecall the address in storage slot 10 (handler) and slot 11 (SI), which only owner initialize(0x7ad23b7f), setHandlerAddr(0x478a4251) or setSiHandlerAddr(0xadc49556) write, without events. trace_filter toAddress=[proxy] over blocks 11604982..26220000 in 10000-block windows (1462 windows, no errors, 218595 frames) finds every call with those selectors or ownershipTransfer: initialize at 11605217, 11695906, 11884903, 11982951 (source-6, via 0x0433345552f1af71866ce1c01094a77457d3aaf4), 12657648 (via 0x9ffef5be382570e9405cb38fd581213a8fcae5d5) and 12658051 (source-3); setHandlerAddr at 11710552; ownershipTransfer only after that, the last at 15132850. eth_getStorageAt slot 10 reads 0x66a2ea39 at 12658050 and TokenHandler 0x47be3d1def039bd85e7570864bb5148e7491a65f from 12658051 through 26210255. Slot 6 (interestModelInstance) has held 0x29ecabde2c57b6d4183f915ebca1a25804a60db1 since 11982951 (0x4f5f62a3 before). Runtime keccak at 12658051 and 26210255: TokenHandler 0x2d9eff1f751ec564c6a131385435dea29080882954ea1c87f6ab1434f49f4304, interest model (created in source-4, block 11979759 index 55) 0xd4b0f3ba6c7f22ed71edf61e0c49945fe7f99262b2cfcec5f819f33e4655ce24, proxy 0x2c7efc0e127d91c96878a165a04c3256a026d95b7a8e4bf14b55564f68bce903. Root cause from the verified TokenHandler and interestModel sources, as quoted in source-5: _checkFirstAction stores blockDelta = currentBlock - lastUpdatedBlock and freezes actionEXR on the first action in a block; getInterestAmount multiplies the stored delta in full by SIR/BIR recomputed from current deposit and borrow totals on every call. callTracer of source-1 (block 26210256 index 1, sender c0ffeebabe.eth via 0xe08d97e151473a848c3d9ca3f323cb720472d015) shows 303 proxy delegatecalls into TokenHandler and 137 staticcalls to the interest model, plus applyInterestHandlers delegatecalls from four other BiFi handler proxies that share the logic but lost nothing. The original exploiter 0x7c78a049fff71609990017b58a959e926e6ec4c6 only deployed 0x8c0d729d03cb8ecbc79a62a68cdd67ccfa6a7b92 in block 26210255 (0 logs, handler balance unchanged), so source-1 is the first successful exercise. Earliest use: Etherscan tokentx for USDT on the handler from 11605544 to the anchor shows no transaction with more than 4 USDT transfers; all are ordinary single-user actions. Loss and copycat remainder: see loss notes. target-1 is the knot because its handler selection at 12658051 is later than the interest model's activation at 11982951."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-17:bifi"
+  ]
+}

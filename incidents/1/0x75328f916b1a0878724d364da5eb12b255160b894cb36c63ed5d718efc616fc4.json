@@ -1,0 +1,164 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:1:0x75328f916b1a0878724d364da5eb12b255160b894cb36c63ed5d718efc616fc4",
+  "protocol": {
+    "name": "FlashLoopAdapter (Aave v3 loop Safe module)",
+    "slug": "flashloopadapter"
+  },
+  "name": "FlashLoopAdapter self-attested Safe check and arbitrary router call drive enabled Safes",
+  "incident": {
+    "chainId": 1,
+    "exploit": {
+      "transactionHash": "0x75328f916b1a0878724d364da5eb12b255160b894cb36c63ed5d718efc616fc4",
+      "blockNumber": 26098264,
+      "transactionIndex": 317,
+      "timestamp": 1790867327
+    },
+    "attackerAddresses": [
+      "0x42c2633438609881c8fbab82414eb9a0c45f9353",
+      "0xf09168963ac7b31917a02aa82fa9cd667f4b67ff"
+    ]
+  },
+  "summary": "FlashLoopAdapter, a Safe module for opening and closing Aave v3 leveraged loops, authenticates open()/close() by asking msg.sender whether the adapter is an enabled module on it, then in _swap approves and makes a raw call to a caller-supplied router with caller-supplied calldata. A fake Safe contract that answers true passed the check and named itself as flash provider and pool, so the only real effect was the swap call, aimed at two genuine Safes that had enabled the adapter with execTransactionFromModule calldata. After repaying one Safe's 1,335.26 WETH Aave debt with a Morpho flash loan, the attacker made that Safe withdraw its weETH collateral and the other Safe transfer its 6.426 weETH, then sold the weETH for WETH.",
+  "loss": {
+    "kind": "net-loss",
+    "usd": {
+      "amount": 306469.85249599605,
+      "valuationTimestamp": 1790867300,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-6",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "114.096151469674448809",
+        "usdValue": 306469.85249599605,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1790867300,
+          "unitPriceUsd": 2686.066519758578,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Net loss measured as the attacker cluster's exact gain in the single exploit transaction: summing WETH Transfer logs into and out of attacker EOA 0x42c2633438609881c8fbab82414eb9a0c45f9353 and contract 0xf09168963ac7b31917a02aa82fa9cd667f4b67ff gives +114.096151469674448809 WETH (unwrapped to the EOA), plus 0.008411991068573623 weETH dust not valued. Gross victim depletion is not used because the first Safe's weETH collateral was released only after the attacker repaid that Safe's WETH debt with flash-loaned, attacker-supplied WETH. Victim-side cross-check: Aave getUserAccountData for Safe 0xcfedf95a3653a128dfc2e4288758a1a1850d169f falls from collateral 3,870,090.78 USD and debt 3,579,981.01 USD (equity 290,109.77 USD in Aave oracle base) at block 26098263 to zero at 26098264, and Safe 0xe3b23e47df7cd85876ac6cb05bdb9d7cd5b28520 loses 6.426087021311600894 weETH (about 19,073 USD at DefiLlama 2,968.17), about 309,183 USD in total; the roughly 2.7k USD gap is swap cost, so the attacker-side figure is a conservative floor. WETH is valued at DefiLlama's quote 27 seconds before the anchor."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x16bb8b912da187870c23ec6756bb3fad061283d8",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x16bb8b912da187870c23ec6756bb3fad061283d8",
+        "codeHash": "0xfe0c529fc9bab5573db8f250051930d987086bf4acab7155d9891f457b9f0380"
+      },
+      "deployment": {
+        "timestamp": 1784227967,
+        "blockNumber": 25547144,
+        "transactionHash": "0x96897f63cebf4a2b34e379392cdf4b8b8dad4c357dd90722e5cd39efcafda9ed",
+        "transactionIndex": 275,
+        "creatorAddress": "0x3cbded22f878afc8d39dcd744d3fe62086b76193"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "Immutable, non-proxy module (verified FlashLoopAdapter, solc 0.8.28) with no owner or configurable state; the defect is present from deployment. The two victim Safes enabled it later (blocks 25551132 and 25552508), which, like a token allowance, sets exposure rather than creating the defect."
+      },
+      "codeAgeSeconds": 6639360,
+      "failureModeId": "failure:flashloopadapter-self-attested-safe-arbitrary-router-call",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-7"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-3",
+          "source-4",
+          "source-7"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-7"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x75328f916b1a0878724d364da5eb12b255160b894cb36c63ed5d718efc616fc4"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x96897f63cebf4a2b34e379392cdf4b8b8dad4c357dd90722e5cd39efcafda9ed"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x44b55cee8282731f92b06d1f8cc4b09b91c670af10dfc8bad3de0379cfcd1eab"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xb43db7a76c8756d87ce3eed6fc36ca05fb7c6dad22e9b5ee10e1570dc46d4d4c"
+    },
+    {
+      "id": "source-5",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-10/FlashLoopAdapter_exp.sol"
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1790867327/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2,ethereum:0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee?searchWidth=600",
+      "observedAt": 1796067979
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:47:08Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Ethereum archive RPC and Etherscan v2. Adapter 0x16bb8b912da187870c23ec6756bb3fad061283d8 is verified FlashLoopAdapter (solc 0.8.28), created directly by EOA 0x3cbded22f878afc8d39dcd744d3fe62086b76193 in source-2 (block 25547144 index 275). It is not a proxy (EIP-1967 slot zero), has no owner, setter or storage beyond two transient variables, and its runtime keccak is 0xfe0c529fc9bab5573db8f250051930d987086bf4acab7155d9891f457b9f0380 at blocks 25547144 and 26098263. Source: open()/close() call _start, which only checks ISafe(msg.sender).isModuleEnabled(address(this)) before treating msg.sender as the Safe; _swap does IERC20(tokenIn).approve(router, max) and router.call(data) with router and data from caller params. trace_filter toAddress=[adapter] over blocks 25547144..26098264 in 10000-block windows (56 windows, no errors) returns 12 frames: open/close (0xa10acfd6, 0x7d1eba36) from the two genuine Safes (slot 0 singleton 0x41675c099f32341bf84bfc5382af534df5c7461a) and their Morpho onMorphoFlashLoan callbacks in 0x5db98f90614a15ff0c37723e92bc7184b5b35afba88dca807c4e6b628563d5dd (block 25551495), 0xb6345bf547..., 0x7d199688bad344d62053da1f4e7b5f48ce496d5f499d56269fa5ad895ae55b0c and 0xc675671fe3..., then four frames in source-1 from attacker contract 0xf09168963ac7b31917a02aa82fa9cd667f4b67ff (whose slot 0 is Morpho's address, not a Safe singleton). source-1 (block 26098264 index 317) is therefore the earliest and only exercise. EnabledModule logs (topic 0xecdf3a3e) on Safe 0xe3b23e47df7cd85876ac6cb05bdb9d7cd5b28520 are at block 25551132 (source-3) and on Safe 0xcfedf95a3653a128dfc2e4288758a1a1850d169f at 25552508 (source-4), both after deployment; they set which Safes are exposed and are not age-bearing, the same treatment as token allowances. Loss and cross-check are described in the loss notes (attacker net WETH from receipt Transfer logs; Aave getUserAccountData and weETH balanceOf at blocks 26098263 and 26098264)."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-01:flashloopadapter-aave-v3-loop-safe-module"
+  ]
+}

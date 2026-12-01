@@ -15,55 +15,104 @@
       "timestamp": 1701348947
     },
     "attackerAddresses": [
-      "0x5aa27d556f898846b9bad32f0cdba5b1f8bc3144"
+      "0x5aa27d556f898846b9bad32f0cdba5b1f8bc3144",
+      "0xc4566ae957ad8dde4768bdd28cdc3695e4780b2c"
     ]
   },
-  "summary": "CAROLProtocol.sell() routed the payout through swapExactTokensForETH, which calls the seller's receive() before the contract's ethReserved bookkeeping is finalised, so re-entering from that callback let a bond position funded by chained flash loans be sold against a manipulated reserve figure.",
+  "summary": "CAROLProtocol.sell() mints the seller's CAROL and swaps it for ETH through swapExactTokensForETH with the seller as recipient. Only after that external call does it read the CAROL/WETH pair's WETH reserve as ethReserved and size the protocol-owned liquidity to withdraw as LP supply x ethAmount x (1 + PRICE_BALANCER_PERCENT) / ethReserved. The function has no reentrancy guard. The ETH payout calls the seller's receive(), so the seller can move the pair's reserves before ethReserved is read. The attacker flash-borrowed WETH and bought CAROL, which raised the price that sell() would pay. During the payout callback it sold 90% of that CAROL back, so ethReserved fell from 3398 to 37.5 WETH. sell() then removed about 98.6% of the LP supply, which the protocol owned, and spent the 36.99 WETH it withdrew buying CAROL. The attacker sold its remaining CAROL into the pair and took the pool's WETH.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 53000,
-      "valuationTimestamp": 1701348947,
-      "method": "unspecified",
+      "amount": 68546.39532787511,
+      "valuationTimestamp": 1701348927,
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-8"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH"
+        },
+        "amount": "33.528857037700600138",
+        "usdValue": 68546.39532787511,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1701348927,
+          "unitPriceUsd": 2044.4,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "This is the WETH depletion of the CAROL/WETH pair 0x0c477c729816228af3cb4e014cbf9412aa080b86, whose liquidity was about 99.03% protocol-owned. CAROLProtocol held 20611.145312683580506812 of the 20812.870921577813509809 LP tokens at block 7279799. WETH.balanceOf(pair) and reserve0 are 33.647459623314536802 at block 7279799. The anchor's last pair Sync (log 42) leaves 0.070302585613936664, so the pair lost 33.577157037700600138 WETH. The attacker's preparation transaction 0x6462f5e3 at block 7246081 added 0.0483 WETH to that liquidity through buy() and stake(), as pair Mint logs 11 and 23 show (0.021 and 0.0273). That input is netted, which leaves 33.528857037700600138 WETH. The attacker withdrew 29.92213875967552 ETH. The rest of the depletion paid flash-loan and swap fees. The minted CAROL and the CAROL removed from the pool are not valued, because the token had no market after the drain. WETH is priced at DefiLlama 2044.4 USD, point 1701348927, the latest quote before the exploit at 1701348947. Single-transaction incident: no other successful sell() through block 7500000 shows reentrant pair activity. See the review note."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x26fe408bbd7a490feb056da8e2d1e007938e5685",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x26fe408bbd7a490feb056da8e2d1e007938e5685",
+        "codeHash": "0xc518a74b7a49ed88d826ba0d44d32f42a24f747a887708285f4c718c814b6402"
+      },
       "deployment": {
         "timestamp": 1694093523,
+        "blockNumber": 3652088,
+        "transactionHash": "0x85a31ad4307807566f61e4c5b4fb05201de4ab8e706441d5c4fe9a824d6bf848",
+        "transactionIndex": 13,
         "creatorAddress": "0xf993ac8c118e3cc16a8c37accfdd442b2fd66666"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1700244435,
+        "blockNumber": 6727544,
+        "transactionHash": "0xe3ce7b91ab9d1d71a0bffe9f22867ff06df2cefc91eb808447a0a7c5fa4635b0",
+        "transactionIndex": 5,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x4a0a76645941d8c7ba059940b3446228f0db8972",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000007",
+          "valueBefore": "0x00000000000000000000000126fe408bbd7a490feb056da8e2d1e007938e5685",
+          "valueAfter": "0x00000000000000000000000026fe408bbd7a490feb056da8e2d1e007938e5685"
+        },
+        "description": "The CAROL token owner called unlockBuy(), which cleared buyLocked (bit 160 of slot 7, packed with mainContractAddress). While buyLocked is set, CAROL leaving the pair or router may go only to CAROLProtocol, the router, the pair or address zero. Nobody else could buy CAROL from the pool, so the flash-funded purchase that sets up the sell() callback was impossible. buyLocked stayed false from this write through the exploit. A debug_traceCall replay of the exploit at block 7279799 with slot 7 set back to the locked value reverts with 'Transfer: only main contract can buy tokens'. The earlier unlock from block 3683696 to 3683720 was relocked 25 blocks later. Later changePriceBalancerPercent calls only scale the amount of liquidity withdrawn."
       },
-      "codeAgeSeconds": 7255424,
-      "failureModeId": "provisional:eip155:8453:0xd962d397a7f8b3aadce1622e705b9e33b430e86e0d306d6fb8ccbc5957b4185c:failure-1",
+      "codeAgeSeconds": 1104512,
+      "failureModeId": "failure:carol-sell-payout-callback-stale-reserve-lp-withdrawal",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-5",
+          "source-10"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-9",
+          "source-10"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Measured from the deployment of the immutable CAROLProtocol runtime at block 3652088, the age would be 7255424 s. The sell() defect was also reachable during the 25-block unlock window from block 3683696 (0x3a460e56) to block 3683721 (0x03928bd2), but no successful sell() in that window or any other before the anchor shows reentrant pair activity."
+        ],
+        "reviewSourceIds": [
+          "source-10"
         ]
       }
     }
@@ -91,13 +140,55 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: CAROLProtocol 0x26fe408BbD7A490fEB056DA8e2D1e007938E5685 created 2023-09-07T13:32:03Z by 0xf993ac8c118e3cc16a8c37accfdd442b2fd66666, not the attack-tx sender 0x5aa27d556f898846b9bad32f0cdba5b1f8bc3144; no EIP-1967 events, 84.0 days old. The PoC's own comment marks sell() as the flawed function and ethReserved as the state manipulated from receive(). Preparation transaction 0x6462f5e358eb2c7769e6aa59ce43277be4799b297bc4c9503610443b9d56cc24 creates the bond. Reported loss ~$53K."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x85a31ad4307807566f61e4c5b4fb05201de4ab8e706441d5c4fe9a824d6bf848"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0xe3ce7b91ab9d1d71a0bffe9f22867ff06df2cefc91eb808447a0a7c5fa4635b0"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x6462f5e358eb2c7769e6aa59ce43277be4799b297bc4c9503610443b9d56cc24"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1701348947/base:0x4200000000000000000000000000000000000006?searchWidth=600",
+      "observedAt": 1796080923
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x03928bd245bb0c333fc18bd1438f4e4cb426b58e93c7b0f90af11ae02da33ef5"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:29:48Z",
+      "note": "Reviewed the anchor, root cause, loss, artifact identity and complete age history on the Base archive RPC. Methods: eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionReceipt, debug_traceTransaction callTracer and debug_traceCall with stateOverrides, plus Etherscan v2 (chainid 8453) getsourcecode, getcontractcreation and txlist. Base trace_filter accepts only 100-block ranges, so the history scans use events, receipts and top-level transaction lists instead. ROOT CAUSE. The verified source is CAROLProtocol, solc 0.8.18, not a proxy. Its 17227-byte runtime contains no DELEGATECALL, CALLCODE, CREATE or SELFDESTRUCT opcode. sell(tokensAmount) checks userBalance and runs collect(). It mints tokensAmount CAROL to itself and calls router 0x327df1e6.swapExactTokensForETH with msg.sender as recipient. Only afterwards does it read (ethReserved,) = pair.getReserves(); token0 is WETH. It sets liquidity = LP.totalSupply() x ethAmount x (10000 + PRICE_BALANCER_PERCENT) / 10000 / ethReserved, calls removeLiquidityETH to itself and buys CAROL with the ETH it receives. There is no reentrancy guard, and the router's ETH payout calls the seller. Source-1 callTracer: attack contract 0xc4566ae9 (logic 0x2526c3d5) nests flash loans from Synapse 0x6223bd82, Balancer, Kokonut 0x73c3a78e and Uniswap V3 0x4c36388b, plus a flash swap on pair 0xb4885bc6, for about 3400 WETH. It buys CAROL, then calls sell() 55 times with a shrinking amount. The first 54 calls revert inside removeLiquidityETH with ds-math-sub-underflow, because the computed liquidity exceeds the protocol's LP balance. Pair Syncs: log 8 shows 3433.647 WETH after the buy. Log 15 shows 3398.390 after sell's swap paid 35.257007142168510 ETH. In the attacker's receive() a CAROL sale gives log 21, 37.527 WETH and 11.876M CAROL, and that is the ethReserved sell() reads. The burn removes 36.989881491171495 WETH and 11.70M CAROL (log 29, 0.538 WETH left). The protocol's swapExactETHForTokens gives log 36, 37.527 WETH and 2443 CAROL. The attacker's final CAROL sale gives log 42, 0.070302585613936664 WETH. The contract repays its lenders and sends 29.92213875967552 ETH to 0x5aa27d55. IDENTITY. Etherscan and the source-5 receipt show a CREATE at block 3652088, index 13, by 0xf993ac8c, the protocol and token owner, which is not an attacker. eth_getCode is empty at 3652087 and hashes to 0xc518a74b... at 3652088, 6727544 and 7279799. EARLIEST USE. eth_getLogs returns 7,767 Sell events from CAROLProtocol over blocks 3652088 to 7500000, and every receipt was fetched. In each, the pair Swap logs between the previous Sell boundary and that sell's Burn were counted. Only the anchor has more than one: it has 3, the protocol's own swap plus the attacker's callback swaps. It is also the only Sell whose transaction did not call CAROLProtocol directly. Every other sell came from an EOA, which has no callback. No earlier exercise therefore exists, and nothing comparable followed. Only 3 dust Sells occur after block 7500000. Pair WETH was 0.00495 at block 7500000 and 0.00035 at block 20000000. AGE HISTORY. Owner txlist for 0xf993ac8c up to the exploit, 1042 transactions, and owner() at 7279799 is unchanged. CAROLProtocol owner calls are influencerBond, swap and 31 configuration calls. These are changePriceBalancerPercent, with the last at 7243768 (500 bps; earlier values 50 to 2500 bps), activateBondType(1/2) and deactivateBondType(1/2). Those change only the amount withdrawn or bond types the exploit did not use. Bond type 0 cannot be deactivated. The CAROL token 0x4a0a7664, created at block 3648768, has code hash 0x40bdc1fa... at 3648768 and 7279799. Its complete txlist, 1439 transactions up to block 7279555, has these owner calls: setLPTokenAddress(pair) at 3651637, setMainContractAddress(CAROLProtocol) at 3652161, unlockBuy at 3683696, lockBuy at 3683721 (source-9) and unlockBuy at 6727544 (source-6). A transferOwnership at 6819497 reverted. Slot 7 reads 0x...0126fe408b (locked) at 3683695, 3683721 and 6727543. It reads 0x...0026fe408b (unlocked) at 3683696, 3683720, 6727544 and 7279799, and buyLocked() agrees. debug_traceCall of the source-1 call at block 7279799 (0x6f14b7) pays out 29.92186 ETH. With slot 7 overridden to the locked value, the same replay reverts at the pair's CAROL transfer to the attack contract with 'Transfer: only main contract can buy tokens', and nothing is paid out. The 3683696 unlock was relocked 25 blocks later, so the last necessary enablement is the 6727544 write. LOSS. As in the loss notes; the preparation transaction source-7 is at block 7246081, index 1. Age 1701348947 - 1700244435 = 1104512 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-11/CAROLProtocol_exp.sol",
+    "seed:carol-protocol:2023-11-30:carol-protocol-sell-reentrancy-on-ethreserved"
+  ]
 }

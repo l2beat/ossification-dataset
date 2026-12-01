@@ -5,7 +5,7 @@
     "name": "Bao",
     "slug": "bao"
   },
-  "name": "Bao",
+  "name": "Bao bdbSTBL empty-market donation and redeem rounding",
   "incident": {
     "chainId": 1,
     "exploit": {
@@ -15,27 +15,58 @@
       "timestamp": 1688477447
     },
     "attackerAddresses": [
-      "0x00693a01221a5e93fb872637e3a9391ef5f48300"
+      "0x00693a01221a5e93fb872637e3a9391ef5f48300",
+      "0x3f99d5cd830203a3027eb0ed6548db7f81c3408f"
     ]
   },
-  "summary": "cToken exchange rate inflated by donating underlying to a near-empty bdbSTBL market, then over-borrowing baoETH.",
+  "summary": "Bao's bdbSTBL market is a Compound v2 CErc20Delegator, and it had never had a supplier. Its exchange rate is (getCash() + totalBorrows - totalReserves) / totalSupply, where getCash() is the market's raw bSTBL balance. redeemUnderlying sets redeemTokens = redeemAmount / exchangeRate, rounded down. With Aave V2 flash loans the attacker minted bSTBL. It minted 5 bdbSTBL wei for 1 wei of bSTBL and redeemed 3, so 2 wei of supply remained. It then donated 34,819,000 bSTBL to the market. Those 2 wei became collateral worth about 34.8 million dollars at the 0.75 collateral factor. Against them it borrowed 41.3 baoETH from bdbaoETH, the one market whose borrow restriction had been lifted. redeemUnderlying(34,819,000e18) then burned only 1 wei, because 1.99 rounds down to 1. That returned the whole donation while the 41.3 baoETH debt stayed open against 1 wei of collateral. The attacker unwound the flash loans and sold the baoETH for 39.634 WETH.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 46000,
+      "amount": 77612.07775251566,
       "valuationTimestamp": 1688477447,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "realised-proceeds",
+      "sourceIds": [
+        "source-1",
+        "source-8"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xf4edfad26ee0d23b69ca93112ecce52704e0006f",
+          "symbol": "baoETH"
+        },
+        "amount": "41.3",
+        "usdValue": 77612.07775251566,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1688477447,
+          "unitPriceUsd": 1879.2270642255608,
+          "sourceIds": [
+            "source-1",
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-11"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The bdbaoETH market 0xe853e5c1edf8c51e81bae81d742dd861df596de7 lent 41.3 baoETH: anchor log 81 is the Transfer and log 82 the Borrow event. The borrower kept 1 wei of bdbSTBL whose cash is dust, so getAccountLiquidity at block 17620871 reports a shortfall of 80896.33e18. The attacker's disposal moved the price. In one Balancer swap (log 106, pool 0x1a44e35d...051b) it sold all 41.3 baoETH for 39.633992989815064523 WETH, so the debt is valued at realised proceeds. That is 39.633992989815064523 WETH x 1958.22 USD, the DefiLlama WETH point at 1688477264, the latest before the exploit at 1688477447. DefiLlama has no baoETH price. Flash-loan premiums are excluded. The attacker paid them by swapping 16.118 WETH for 15,795 USDC and 15,759 DAI (logs 110 and 113) and kept 23.515708843994092512 WETH (log 121). That net profit, about USD 46k, is the source of the seed figure. Bao address 0x3dfc49e5 repaid the debt on the attack contract's behalf at block 17635188 (source-10). This is a later recovery and does not reduce gross depletion. Single-transaction incident; see the review note."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xb0f8fe96b4880adbdede0ddf446bd1e7ef122c4e",
-      "relationship": "unknown",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xdb3401bef8f66e7f6cd95984026c26a4f47eee84",
+        "codeHash": "0xcf256cf0dc1154f57ea263d298ce963d3517cedad3489f5c3f7fbed59d5247e3"
+      },
       "deployment": {
         "timestamp": 1676942915,
         "blockNumber": 16673620,
@@ -44,27 +75,47 @@
         "creatorAddress": "0x380d28b50e336dde7750eb4fe7b735e19b180640"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1676943371,
+        "blockNumber": 16673657,
+        "transactionHash": "0x2367c1dd6c5b52a42f23deae38f3db3d248654e31b027f7621a3e2bf5c9e5f63",
+        "transactionIndex": 145,
+        "logIndex": 256,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x8e8c327ad3fa97092cdaba70efcf82dac3081fa1",
+          "callData": "0xd6654a7d000000000000000000000000e853e5c1edf8c51e81bae81d742dd861df596de7",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "description": "The comptroller admin called _setBorrowRestriction([bdbaoETH], [false]), emitting NewMarketRestriction at log 256. _supportMarket sets borrowRestricted to true for every new market, and borrowAllowed reverts with 'Borrower is not whitelisted' for a non-whitelisted borrower of a restricted market. This write made bdbaoETH the only market anyone could borrow from. At block 17620870 the other markets 0x104079a8, 0xf7548a6e and bdbSTBL still read true, and the attack contract is not whitelisted. With no borrowable market, the inflated collateral could not extract anything. Other inputs to the exploited combination came earlier: the defect-bearing implementation selected when bdbSTBL was created (block 16673620), the bdbSTBL feed (16673626), MarketListed (16673635) and the collateral factor change from 0 to 0.75 (16673639). Later changes only set amounts: bdbSTBL's IMF factor (16673654) and bdbaoETH's 1000-baoETH borrow cap (16673656) tighten limits, and the 1000-baoETH supply at 16673675 is exposure."
       },
-      "codeAgeSeconds": 11534532,
-      "failureModeId": "provisional:eip155:1:0xdd7dd68cd879d07cfc2cb74606baa2a5bf18df0e3bda9f6b43f904f4f7bbdfc1:failure-1",
+      "codeAgeSeconds": 11534076,
+      "failureModeId": "failure:empty-market-donation-rounding",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-4",
+          "source-7",
+          "source-11"
         ],
         "ageSourceIds": [
           "source-3",
-          "source-4"
+          "source-4",
+          "source-5",
+          "source-6",
+          "source-11"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence."
+          "Measured from the bdbSTBL delegator's deployment at block 16673620, which selected the implementation, the age would be 11534532 s. Measured from the collateral-factor change at block 16673639, it would be 11534304 s. Measured from the shared implementation's own deployment at block 14192469 (source-7), it would be 43792472 s. The record ages the delegator, not the shared logic. The empty-market defect only became exploitable through this instance: a market listed with collateral value that never had a supplier. The other markets on this implementation had suppliers and no exercise."
+        ],
+        "reviewSourceIds": [
+          "source-11"
         ]
       }
     }
@@ -93,13 +144,61 @@
       "type": "onchain-transaction",
       "chainId": 1,
       "transactionHash": "0x4de5b0658600a5329aad5c94bb4e7b787f89408340fb367ff5a2ab6f9c0ae0ca"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x2367c1dd6c5b52a42f23deae38f3db3d248654e31b027f7621a3e2bf5c9e5f63"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x57a5bc3daf5be3ba5976aaf8665c0b20ade37e6b27141f4fe1f3bfc0281de417"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x9acd80537c5e44e2b89676113d538a4ecec2915dee7fac55dbd6d1b14be7100a"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1688477200/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796080923
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x3ede66be9747f8eab47bb1f8f9bbd8100123ade7082751a14cd38a8b2c0a49d9"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x5ce8b79f883604fd58fe718af5c83f085a55976802a75c495614aeb18995f620"
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:29:48Z",
+      "note": "Reviewed the anchor, root cause, loss, artifact identity and complete age history on Ethereum archive RPC, using eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, debug_traceTransaction callTracer and trace_filter in 10,000-block windows, plus Etherscan v2 getsourcecode, getcontractcreation and txlist. MECHANISM. The seed's label of donation-inflated exchange rate and over-borrowing on a near-empty bdbSTBL market is correct. ROOT CAUSE. The verified CErc20Delegate implementation 0xdb3401be, solc 0.5.16, computes exchangeRateStoredInternal as (getCashPrior() + totalBorrows - totalReserves) / totalSupply. getCashPrior() is underlying.balanceOf(this), so a direct transfer counts. redeemFresh with redeemAmountIn sets redeemTokens = divScalarByExpTruncate(redeemAmountIn, exchangeRate), which rounds down. Source-1 callTracer and receipt: attack contract 0x3f99d5cd, created by 0x9af92afb at block 17124571 and called by 0x00693a01, flash-borrows 17.55M USDC and 17.51M DAI from Aave V2. It deposits them into Aave and joins bSTBL 0x5ee08f40 with 34,819,000e18 + 1 bSTBL. On bdbSTBL it calls mint(1, true) (log 70: Mint of 1 for 5) and redeem(3) (log 76). It transfers 34,819,000e18 bSTBL to the market. bdbaoETH.borrow(41.3e18) succeeds (logs 81-82). redeemUnderlying(34,819,000e18) burns 1 wei (log 86: Redeem 0x1ccd35c5ae27969be00000 for 1). It then exits bSTBL, withdraws from Aave, sells 41.3 baoETH on Balancer for 39.633992989815064523 WETH, buys USDC and DAI to pay the premiums, and sends 23.515708843994092512 WETH to 0x00693a01. IDENTITY. Delegator bdbSTBL 0xb0f8fe96 was created at block 16673620, index 55, by 0x380d28b5, the deployer and initial admin, not an attacker. Its code is empty at 16673619. It hashes to 0x5b002c0a... at 16673620 and 17620870 and contains 2 DELEGATECALLs. Implementation slot 19 holds 0xdb3401be at 16673620, 16673657 and 17620870, and the market's only NewImplementation event is in its creation transaction. The implementation was created at block 14192469 by 0xab0c9bc6 (source-7). Its 23174-byte runtime hashes to 0xcf256cf0... at 16673600, 16673620 and 17620870 and contains no DELEGATECALL opcode. EARLIEST USE. eth_getLogs on bdbSTBL from block 0 to 20000000 returns 16 logs. The only Mint and Redeem events are the anchor's (logs 70, 76 and 86), so the market had no supplier before or after. trace_filter toAddress=bdbSTBL over 16673620..17700000 in 103 windows returns 33 frames with 0 errors. The admin calls were _setReserveFactor at 16673664, _setPendingAdmin at 16673669 and _acceptAdmin at 16678909. There was no _setInitialExchangeRate or _setImplementation call. The only other user transaction is source-9 at block 17620411, from 0x34225e4d to contract 0x169a0349, which reverted (status 0) inside the Aave flash loan. The same implementation runs bdbaoETH (5000e18 supply) and 0xf7548a6e (supply 0.05e18 or more after its first mint). Their Mint and Redeem logs show ordinary deposits and no donation pattern. Market 0x104079a8 does not expose this implementation. AGE HISTORY. Unitroller 0x8e8c327a logs from block 0 to 17620871 total 36. NewImplementation to comptroller 0xb814c49e happened only at 16673607; comptrollerImplementation() is unchanged at 16673620 and 17620870. NewPriceOracle 0xbcb0a842 at 16673627, close factor, liquidation incentive, MarketListed for the four markets (bdbaoETH 16673630, bdbSTBL 16673635), NewCollateralFactor for bdbaoETH 0.25 (16673636), 0x104079a8 (16673637) and bdbSTBL 0 to 0.75 (16673639, source-6, log 40; markets() reads 0 at 16673638), NewImfFactor 0.04 for each market (bdbSTBL 16673654), NewBorrowCap(bdbaoETH, 1000e18) at 16673656, NewMarketRestriction(bdbaoETH, false) at 16673657 (source-5), the admin handover at 16820793 and the 0xf7548a6e collateral factor at 16820798. Everything later is MarketEntered and DistributedSupplierComp from users. There is no ActionPaused event. borrowRestricted(bdbaoETH) (0xd6654a7d) returns true at 16673656 and false at 16673657 and 17620870. For 0x104079a8, 0xf7548a6e and bdbSTBL it is true at 16673656, 16673657 and 17620870. borrowWhitelist(0x3f99d5cd) is false. trace_filter toAddress=oracle 0xbcb0a842 over 16670000..17620871 (96 windows, 0 errors) shows setFeed calls: bdbaoETH to the Chainlink ETH/USD feed 0x5f4ec3df at 16673624, 0x104079a8 at 16673625, bdbSTBL to BasketsPriceFeed 0x4626ceb8 at 16673626, and 0xf7548a6e at 16793724 and 16813058, plus changeOwner at 16793740. feeds(bdbSTBL) at 17620870 is still 0x4626ceb8. That feed is not a proxy; its txlist shows only its creation, three setTokenFeed calls at 15146092-15146095 and transferOwnership at 16045952. The latest necessary change is therefore the 16673657 borrow-restriction lift. LOSS. As in the loss notes. RepayBorrow at 17635188 (source-10) shows 0x3dfc49e5 repaying 0x23d29a773d5810575 wei of the attack contract's debt; it is treated as recovery. Age 1688477447 - 1676943371 = 11534076 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-11"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-07/Bao_exp.sol",
+    "seed:bao:2023-07-04:bao"
+  ]
 }

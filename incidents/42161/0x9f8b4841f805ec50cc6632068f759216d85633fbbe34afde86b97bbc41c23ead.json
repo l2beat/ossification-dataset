@@ -1,0 +1,415 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:42161:0x9f8b4841f805ec50cc6632068f759216d85633fbbe34afde86b97bbc41c23ead",
+  "protocol": {
+    "name": "SharwaMarginTrading",
+    "slug": "sharwamargintrading"
+  },
+  "name": "Sharwa Finance one-click position swaps sandwiched into pool bad debt",
+  "incident": {
+    "chainId": 42161,
+    "exploit": {
+      "transactionHash": "0x9f8b4841f805ec50cc6632068f759216d85633fbbe34afde86b97bbc41c23ead",
+      "blockNumber": 391402389,
+      "transactionIndex": 2,
+      "timestamp": 1760934841
+    },
+    "attackerAddresses": [
+      "0xd356c82e0c85e1568641d084dbdaf76b8df96c08",
+      "0xd9ff21caeeea4329133c98a892db16b42f9baa25",
+      "0xd4a687b03008d9a347e6862e66d68003c8dc662a"
+    ]
+  },
+  "summary": "Sharwa's one-click FacadeTradeRouter closes a long, or opens a short, by swapping the margin account's tokens through FacadeInput and MarginTrading.swap with amountOutMinimum 0. It sizes the long-close repayment from a live Uniswap V3 Quoter quote. MarginTrading.swap checks the Chainlink-valued margin ratio only before the swap. Inside a Morpho flash loan, the attacker sold 37 WBTC into the WBTC/USDC 0.05% pool and closed a 0.36199999 WBTC long. That long had been opened at a fair price with 39,953.19041 USDC borrowed from LiquidityPool 0x02434cd23972c82fbabf610d157b41bfb45a45a3. The protocol sold the position for 2,075.724303 USDC and repaid only that amount. The attacker then bought the WBTC back. A later short opening repeated the defect against the WBTC pool. Together, the two legs left 37,877.466107 USDC and 0.3 WBTC of unrecoverable pool debt.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 70993.48502177703,
+      "valuationTimestamp": 1760934841,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-6",
+        "source-9",
+        "source-20",
+        "source-21",
+        "source-23"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "symbol": "USDC"
+        },
+        "amount": "37877.466107",
+        "usdValue": 37870.20240689108,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1760934841,
+          "unitPriceUsd": 0.9998082316254101,
+          "sourceIds": [
+            "source-20"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-6",
+          "source-23"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+          "symbol": "WBTC"
+        },
+        "amount": "0.3",
+        "usdValue": 33123.28261488596,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1760936579,
+          "unitPriceUsd": 110410.94204961986,
+          "sourceIds": [
+            "source-21"
+          ]
+        },
+        "sourceIds": [
+          "source-9",
+          "source-23"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1760936579,
+    "notes": "This is the net pool cash outflow to the attacker's margin accounts that was never repaid, from Sharwa's new-deployment LiquidityPools. In the USDC leg, pool 0x02434cd23972c82fbabf610d157b41bfb45a45a3 lent 39,953.190410 USDC to margin account 18 in source-1 (log 18). Only 2,075.724303 USDC came back in the anchor (log 17), leaving 37,877.466107 USDC. In the WBTC leg, pool 0x20d96638da7b7e8fd7b78427ea49048d4a847946 lent 0.3 WBTC to margin account 20 in source-9 (log 24), and none of it was repaid. In each leg the attacker deposited its own LP liquidity in the same transaction and withdrew it in full: 40,000 USDC deposited against 39,999.999999 withdrawn, and 0.3 WBTC against 0.3 WBTC. Those attacker inputs are excluded on both sides. The attacker's margin was 2,200 USDC in account 18, plus 0.016 WBTC and 34.248913 USDC of swap output in account 20. It stayed in protocol custody until blocks 485814253 and 485815490. As a later recovery, it does not reduce gross loss. Prices are DefiLlama historical quotes at each leg. The attacker's realised profit was 0.30750293 + 0.26341852 WBTC, about $63k. The separate legacy-deployment drain in 0xb0bf77475818b2501e78f0927f4131e52c6efd45bc4978992cbbe218a57e6f7f, which accounts for most of the reported ~$146k, is a different code artifact and is not counted here."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xb84945ec1c4e9973cb108a6ba76fa6d46856e679",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xb84945ec1c4e9973cb108a6ba76fa6d46856e679",
+        "codeHash": "0xd475c9b33aa63b0bab9269e1367dbe5f7b3915275169b778ecd591d949993828"
+      },
+      "deployment": {
+        "timestamp": 1759394473,
+        "blockNumber": 385232818,
+        "transactionHash": "0xdf415c081025aacc0a3993107c83fbc347174914840ff1c5c5e2ac3bbd7badf2",
+        "transactionIndex": 6,
+        "creatorAddress": "0x8b57f3a9bdf2cfdbf9b2627ff8bea86fb5641a50"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1759394505,
+        "blockNumber": 385232946,
+        "transactionHash": "0xa14f4141e957df77dce65d1f4170cc5d0a4758497450e9d451131eae34c4f0b4",
+        "transactionIndex": 1,
+        "logIndex": 0,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xb84945ec1c4e9973cb108a6ba76fa6d46856e679",
+          "storageSlot": "0x9aae8a7ff173180e7cbdcb64804799f61b827c145e410a7fa1009b529848f7ec",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "grantRole(ONE_CLICK_CONTRACT_ROLE, TradeRouter 0xd3fde5af30da1f394d6e0d361b552648d0dff797) set _roles[ONE_CLICK_CONTRACT_ROLE].members[TradeRouter] from 0 to 1 (RoleGranted log 0). This completed the user-reachable route into the facade. TradeRouter.facadeTradeRouter (slot 2) had been set to this facade 27 blocks earlier in 0xf85ca01ac90dfeca6e7da66010204ee9cfc9afb10be71c48958d5a00d8f4a53a. Before this write, every decrease/increase position call from TradeRouter reverted on the role check. The facade has no setters and is not a proxy. Its runtime hash and this role bit were unchanged at block 391402388, and the only later grant (0xbccd8174ffefe2b9323dc7702b73bb29ac238731d9b4e290a54fccf07dc8dd6e) re-granted the same role as a no-op with no event."
+      },
+      "codeAgeSeconds": 1540336,
+      "failureModeId": "failure:sharwa-margin-swap-sandwich-bad-debt",
+      "evidence": {
+        "identitySourceIds": [
+          "source-6",
+          "source-13",
+          "source-14",
+          "source-23"
+        ],
+        "ageSourceIds": [
+          "source-14",
+          "source-15",
+          "source-23"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-23"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0xd50dffb8a9997d1651f3ab67e55a394c81170137",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xd50dffb8a9997d1651f3ab67e55a394c81170137",
+        "codeHash": "0xcd602659e7f4c28afcef9db752ac6d5b072d3e820613f3796c747e166cd627f7"
+      },
+      "deployment": {
+        "timestamp": 1759392556,
+        "blockNumber": 385225144,
+        "transactionHash": "0x0cee5907191611346d3c7a39285cd385ae5ef5f37b22250299240b2ca14269f4",
+        "transactionIndex": 4,
+        "creatorAddress": "0x8b57f3a9bdf2cfdbf9b2627ff8bea86fb5641a50"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1759394120,
+        "blockNumber": 385231405,
+        "transactionHash": "0xa7e23763f8574bc9c52440b3db4c99052aee96ec54d7d97c4843e5d521f5b102",
+        "transactionIndex": 6,
+        "logIndex": 11,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xd50dffb8a9997d1651f3ab67e55a394c81170137",
+          "storageSlot": "0xbf13f1a2240635bd62fa627d73f7114a6c35790ddfaaf1b3ba0402deea813729",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "grantRole(ONE_CLICK_PROXY_ROLE, OneClickProxy 0x742b9169ec4a0ff96aeb37932a8ed5a8546f17c7) set _roles[ONE_CLICK_PROXY_ROLE].members[OneClickProxy] from 0 to 1. Every swap, borrow, and provide entry point of this MarginTrading is gated on that role, so this write made its pre-trade-only swap check reachable. setModularSwapRouter (UpdateModularSwapRouter at 385227492) is earlier. The later setRedCoeff calls only moved the ratio threshold between 1.05 and 1.5 and ended at the constructor value 1.05e5; they change the leverage available (exposure), not whether the defect is reachable."
+      },
+      "codeAgeSeconds": 1540721,
+      "failureModeId": "failure:sharwa-margin-swap-sandwich-bad-debt",
+      "evidence": {
+        "identitySourceIds": [
+          "source-6",
+          "source-13",
+          "source-16",
+          "source-23"
+        ],
+        "ageSourceIds": [
+          "source-16",
+          "source-17",
+          "source-23"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: this consumer's activation (block 385231405) precedes the installation of the FacadeTradeRouter route at block 385232946 (target-1), which is the latest reset of the exploited combination."
+        ],
+        "reviewSourceIds": [
+          "source-23"
+        ]
+      }
+    },
+    {
+      "id": "target-3",
+      "executionAddress": "0x839fba840df186cad94411f0d66e308e7102ef1e",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x839fba840df186cad94411f0d66e308e7102ef1e",
+        "codeHash": "0x05e100504e56052440f2a602f6dcf99a9fda4f8309f05e608742f67795cae223"
+      },
+      "deployment": {
+        "timestamp": 1759394362,
+        "blockNumber": 385232374,
+        "transactionHash": "0xd4ef2c913e099cdc3efb282c28015c63044ac6f96cda662dff3c874149344544",
+        "transactionIndex": 4,
+        "creatorAddress": "0x8b57f3a9bdf2cfdbf9b2627ff8bea86fb5641a50"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1759394483,
+        "blockNumber": 385232860,
+        "transactionHash": "0x9b0f83dcff6340d14aa04008de6c2919af1cbd06908a81b95e07578ba56c8558",
+        "transactionIndex": 6,
+        "logIndex": 3,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x839fba840df186cad94411f0d66e308e7102ef1e",
+          "storageSlot": "0x108ab7a6aeb082f4c9d9d784586c071e4ead4cdbe64a9992427cfc039d0787af",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "grantRole(ONE_CLICK_CONTRACT_ROLE, FacadeTradeRouter 0xb84945ec1c4e9973cb108a6ba76fa6d46856e679) set _roles[ONE_CLICK_CONTRACT_ROLE].members[FacadeTradeRouter] from 0 to 1. This authorised the facade to call multiSwapInputRepay and borrowSwapInput, which execute the zero-floor swaps and repay the quote-sized amount. getAmountOut returns the immutable Uniswap V3 Quoter's quoteExactInput through the 0.05% pool. The quoter, OneClickProxy and MarginAccount are constructor values with no setters."
+      },
+      "codeAgeSeconds": 1540358,
+      "failureModeId": "failure:sharwa-margin-swap-sandwich-bad-debt",
+      "evidence": {
+        "identitySourceIds": [
+          "source-6",
+          "source-13",
+          "source-18",
+          "source-23"
+        ],
+        "ageSourceIds": [
+          "source-18",
+          "source-19",
+          "source-23"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: this executor and spot-quote source was authorised for the facade at block 385232860, before the TradeRouter route into the facade was completed at block 385232946 (target-1)."
+        ],
+        "reviewSourceIds": [
+          "source-23"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xd64729c528e6689cb18b0c90345ab0c9ed18fea44247c89af2f1374643fc89c2"
+    },
+    {
+      "id": "source-2",
+      "type": "post-mortem",
+      "url": "https://blog.verichains.io/p/vulnerability-analysis-deconstructing"
+    },
+    {
+      "id": "source-3",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
+      "path": "src/test/2025-10/SharwaFinance_exp.sol"
+    },
+    {
+      "id": "source-4",
+      "type": "review-note",
+      "note": "Superseded by source-5 and then source-23. The seed mislabeled TradeRouter as the liquidity pool and confused raw token quantities with decimal units. Its deployment timestamp is not an established defect age."
+    },
+    {
+      "id": "source-5",
+      "type": "review-note",
+      "reviewer": "OpenAI Codex",
+      "reviewedAt": "2026-09-16T15:12:04Z",
+      "note": "Superseded by source-23. Partial review, not promotion. Reproduce with eth_getTransactionReceipt and debug_traceTransaction(callTracer) for source-1 and source-6 on Arbitrum. Source-1 Transfer logs 4/6/11/14/18/45/48 show attacker input 2,201 USDC, flash loan/deposit 40,000 USDC, margin 2,200 USDC, pool borrow 39,953.190410 USDC, LP withdrawal 39,999.999999 USDC and loan repayment 40,000 USDC (USDC has 6 decimals). WBTC logs 28/31/33 carry 36,200,000 base units = 0.362 WBTC. Source-6 logs 17/18 return 2,075.724303 USDC to that pool and pay 0.000001 USDC insurance; log 28 sends 0.30750293 WBTC to the attacker. Verified Etherscan V2 getsourcecode for source-7 identifies TradeRouter and for source-8 LiquidityPool; TradeRouter forwards to facade 0xb84945ec1c4e9973cb108a6ba76fa6d46856e679 in source-1 trace. Pool getTotalLiquidity includes debt by design; the observed LP withdrawal alone does not establish double-counting."
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0x9f8b4841f805ec50cc6632068f759216d85633fbbe34afde86b97bbc41c23ead"
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "note": "Verified explorer source: https://arbiscan.io/address/0xd3fde5af30da1f394d6e0d361b552648d0dff797#code"
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "note": "Verified explorer source: https://arbiscan.io/address/0x02434cd23972c82fbabf610d157b41bfb45a45a3#code"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0x35a523bdaf60a9e8b66ab92bb8b78d5012e102e462b665e98ce46f7e07addd36"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xb0bf77475818b2501e78f0927f4131e52c6efd45bc4978992cbbe218a57e6f7f"
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "OpenAI Codex",
+      "reviewedAt": "2026-09-28T07:05:04Z",
+      "note": "Superseded by source-23. Partial follow-up; no promotion. Source-9 is block 391409320 transaction 2: WBTC log 1 supplies 0.01600001, logs 13/38 deposit/withdraw 0.3, and log 46 returns 0.26341852 WBTC to the sender; the trace reaches TradeRouter then FacadeTradeRouter 0xb84945ec1c4e9973cb108a6ba76fa6d46856e679 with selector 0x27e1e39f. Source-10 is later, block 391450359 transaction 1, and uses different pool contexts: 0x9b6ceb59bbe4e98e6edea6226a07a0b3c8aa7320 (USDC), 0x6736da3cc7f28817d4060947d41b92b26495c96d (WBTC), 0xb17e214d94350274723ff4ba85015affddeee84b (WETH). Logs 76/78 pay 0.40264081 WBTC and 10.000413246997093659 WETH to 0x9bcab76878e301dfe05af5c78b528b096e870283."
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-09-28T17:20:00Z",
+      "note": "Superseded by source-23. Partial review, not promotion. Etherscan V2 getcontractcreation: FacadeTradeRouter 0xb84945ec1c4e9973cb108a6ba76fa6d46856e679 created in 0xdf415c081025aacc0a3993107c83fbc347174914840ff1c5c5e2ac3bbd7badf2 (block 385232818) and TradeRouter 0xd3fde5af30da1f394d6e0d361b552648d0dff797 in 0xeca481d437133a191d125c802047e7e9d6ec522cb83a0840873170097df25235 (block 385232893), both by 0x8b57f3a9bdf2cfdbf9b2627ff8bea86fb5641a50; LiquidityPool 0x02434cd23972c82fbabf610d157b41bfb45a45a3 at block 385225783. Verified FacadeTradeRouter.decreaseLongPosition sizes the swap and repayment from facadeInput.getAmountOut(token, usdc, amount), a spot quote; TradeRouter.decreaseLongPosition only forwards to it."
+    },
+    {
+      "id": "source-13",
+      "type": "review-note",
+      "note": "Verified explorer sources (Etherscan V2 getsourcecode, chainid 42161, solc 0.8.20): FacadeTradeRouter https://arbiscan.io/address/0xb84945ec1c4e9973cb108a6ba76fa6d46856e679#code, FacadeInput https://arbiscan.io/address/0x839fba840df186cad94411f0d66e308e7102ef1e#code, MarginTrading https://arbiscan.io/address/0xd50dffb8a9997d1651f3ab67e55a394c81170137#code, OneClickProxy https://arbiscan.io/address/0x742b9169ec4a0ff96aeb37932a8ed5a8546f17c7#code, MarginAccount https://arbiscan.io/address/0x5c479762c8fe57b6d874893a4b4932b40f612580#code, ModularSwapRouter https://arbiscan.io/address/0xed5c9c9b9a50c4a82de3f67045b5fcf07df138bc#code, UniswapModuleWithChainlink https://arbiscan.io/address/0x96fef070f845440c6df3dba28e72c2844470c9bd#code."
+    },
+    {
+      "id": "source-14",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xdf415c081025aacc0a3993107c83fbc347174914840ff1c5c5e2ac3bbd7badf2"
+    },
+    {
+      "id": "source-15",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xa14f4141e957df77dce65d1f4170cc5d0a4758497450e9d451131eae34c4f0b4"
+    },
+    {
+      "id": "source-16",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0x0cee5907191611346d3c7a39285cd385ae5ef5f37b22250299240b2ca14269f4"
+    },
+    {
+      "id": "source-17",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xa7e23763f8574bc9c52440b3db4c99052aee96ec54d7d97c4843e5d521f5b102"
+    },
+    {
+      "id": "source-18",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xd4ef2c913e099cdc3efb282c28015c63044ac6f96cda662dff3c874149344544"
+    },
+    {
+      "id": "source-19",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0x9b0f83dcff6340d14aa04008de6c2919af1cbd06908a81b95e07578ba56c8558"
+    },
+    {
+      "id": "source-20",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1760934841/arbitrum:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f,arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831?searchWidth=600",
+      "observedAt": 1796067230
+    },
+    {
+      "id": "source-21",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1760936579/arbitrum:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f,arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831?searchWidth=600",
+      "observedAt": 1796067230
+    },
+    {
+      "id": "source-22",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xd31ea5bb660f7518aebc7f83b2450c29e1f4e1762a77670b74782a7c58504d62"
+    },
+    {
+      "id": "source-23",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:35:30Z",
+      "note": "Full review superseding sources 4, 5, 11 and 12; re-anchors the record from setup transaction 0xd64729c5 (source-1) to the first defect exercise 0x9f8b4841 (source-6). ROOT CAUSE (verified Etherscan V2 getsourcecode, solc 0.8.20, source-13): FacadeTradeRouter 0xb84945ec.decreaseLongPosition (selector 0x7fe355a6) builds SwapData{tokenIn: position token, amountIn, amountOutMinimum: 0} and sets repayAmount from facadeInput.getAmountOut(token, usdc, amount), which is FacadeInput 0x839fba84.getAmountOut = immutable Uniswap V3 Quoter 0xb27308f9.quoteExactInput(token,500,usdc), a live spot quote. increaseShortPosition (0x27e1e39f) calls FacadeInput.borrowSwapInput(..., amountOutMinimum 0). FacadeInput.multiSwapInputRepay/borrowSwapInput execute OneClickProxy.swap with those floors and repay only the quote-sized amount. MarginTrading 0xd50dffb8.swap requires _calculatePortfolioRatio(value, debt) >= redCoeff BEFORE calling MarginAccount.swap and never re-checks afterwards; values come from UniswapModuleWithChainlink.getPositionValue (Chainlink), so an in-transaction pool manipulation passes the check, and UniswapModuleWithChainlink.swapInput executes exactInput with the caller's amountOutMinimum. Anyone holding a margin account can therefore sell the account's borrowed assets into a pool they have just crashed, back-run it, and leave the account's pool debt unpayable. TradeRouter 0xd3fde5af only forwards (onlyApprovedOrOwner) and is not a target. ANCHOR AND CAMPAIGN: Etherscan txlist for 0xd356c82e (22 txs) plus txlist/tokentx of its contracts 0xd9ff21ca, 0x45dcda8b, 0xd4a687b0; debug_traceTransaction(callTracer) of every attacker tx. Only three touch Sharwa: source-1 (391402008:6) opens a 0.362 WBTC long for margin account 18 at a fair price (39,953.19041 USDC for 36,200,000 sat = $110,368/BTC against DefiLlama $110,283), with no pool manipulation; this is setup, not an exercise. Source-6 (391402389:2): Morpho flash loan 37 WBTC; log 5 sells 37 WBTC for 3,743,027.28442 USDC into Uniswap pool 0x0e4831319a50228b9e450861297ab92dee15b44f; TradeRouter->FacadeTradeRouter.decreaseLongPosition(18, WBTC, 36199999); Quoter returns 2,075.724303; MarginTrading Swap log 8 passes the pre-check; log 12 sells 0.36199999 WBTC for 2,075.724303 USDC (log 11) with floor 0; log 17 repays 2,075.724303 to pool 0x02434cd2 (Repay log 19); log 22 buys back 37.30750293 WBTC; log 28 sends 0.30750293 WBTC to the attacker. Pool getDebtWithAccruedInterest(18) = 39,953.190528 at block 391402388 and 37,877.466226 at 391402389. Source-9 (391409320:2) repeats the defect through increaseShortPosition for account 20: it sells 37.7 WBTC (log 10), deposits 0.3 WBTC LP into 0x20d96638 (log 13), adds 0.016 WBTC margin, borrows 0.3 WBTC (log 24), and sells it at floor 0 for 34.248913 USDC (logs 28/30). It then withdraws 0.3 WBTC LP (log 38), buys back, and sends 0.26341852 WBTC to the attacker (log 46). Debt(20) = 0.3 WBTC afterwards. Txs 0xa002dcde (NFT withdraw), 0xcd260e37/0xf2887e7c (account mints) and four 0x9dda6ef3 calls (MetaMask swap router, no Sharwa contract in trace) are not exploits. Earlier-exercise scan: TradeRouterEventsStorage 0x003356ff eth_getLogs over blocks 385000000-392500000 = 99 logs in 99 txs; every pre-attack trade tx was sent by an EOA directly to TradeRouter (Etherscan txlist), so no in-transaction sandwich was possible; FacadeTradeRouter RoleGranted logs show only the admin and TradeRouter ever held access. All MarginTrading 0xd50dffb8 event txs before 391402389 originate from EOAs calling protocol routers, the deployer, or liquidator 0xf864d7f2; the first contract-originated call is source-1. The episode ended when the deployer revoked MARGIN_ACCOUNT_ROLE from MarginAccount on pools 0x02434cd2 and 0x20d96638 (source-22, 391410049:5 RoleRevoked log 13, and 0x758da84c8b453d76be6d4fb9baf3a2fb58b32199c4c7c578c54795e369f4322c at 391410065). EXCLUDED LEG: 0xb0bf7747 (391450359:1) by 0xaa24987b uses legacy MarginTrading 0xeac9a2fb, MarginAccount 0x4fb8d765, ModularSwapRouter 0x37b1b0ea and pools 0x9b6ceb59/0x6736da3c/0xb17e214d. That MarginTrading's swap is onlyApprovedOrOwner (the source diff against 0xd50dffb8 differs in access modifiers and yellowCoeff), it never calls FacadeTradeRouter, and it is a different runtime, so it is a separate incident lead, not a loss component here. LOSS: per-pool cash flows from receipt logs. Pool 0x02434cd2 paid 39,953.190410 USDC to MarginAccount 0x5c479762 for account 18 (source-1 log 18) and received 2,075.724303 (source-6 log 17; 0.000001 forwarded to insurance pool 0xee1c5a8c, log 18), net 37,877.466107 USDC. Pool 0x20d96638 paid 0.3 WBTC (source-9 log 24) and received nothing. The attacker's same-transaction LP deposits and withdrawals (source-1 logs 11/45: 40,000 in, 39,999.999999 out; source-9 logs 13/38: 0.3 in, 0.3 out) are attacker inputs and are excluded. DefiLlama coins/prices/historical (source-20, source-21): USDC $0.9998082316254101 at 1760934841, WBTC $110,410.94204961986 at 1760936579. Value = 37,870.202407 + 33,123.282615 = 70,993.485022 USD. TARGETS AND AGE: eth_getCode keccak at the creation block and at block 391402388 is identical for FacadeTradeRouter (0xd475c9b3...3828), MarginTrading (0xcd602659...27f7) and FacadeInput (0x05e10050...e223); none is a proxy (getsourcecode Proxy=0). Creations (getcontractcreation and receipts, creator 0x8b57f3a9): MarginTrading 385225144:4, FacadeInput 385232374:4, FacadeTradeRouter 385232818:6. OZ AccessControl _roles is at slot 0 in all three. The member slot is keccak(account . keccak(role . 0)). eth_getStorageAt before/after: FacadeTradeRouter slot 0x9aae8a7f...f7ec (ONE_CLICK_CONTRACT_ROLE, TradeRouter) is 0 at 385232945 and 1 at 385232946 (tx 0xa14f4141, idx 1, RoleGranted log 0). MarginTrading slot 0xbf13f1a2...3729 (ONE_CLICK_PROXY_ROLE, OneClickProxy) is 0 at 385231404 and 1 at 385231405 (0xa7e23763, idx 6, log 11). FacadeInput slot 0x108ab7a6...87af (ONE_CLICK_CONTRACT_ROLE, FacadeTradeRouter) is 0 at 385232859 and 1 at 385232860 (0x9b0f83dc, idx 6, log 3). hasRole() eth_call agrees, and all three are 1 at 391402388. TradeRouter slot 2 (facadeTradeRouter) became 0xb84945ec at 385232919 (0xf85ca01a) and was unchanged at 391402388. Complete pre-exploit eth_getLogs of FacadeTradeRouter, TradeRouter, FacadeInput, OneClickProxy, MarginTrading, MarginAccount, ModularSwapRouter, UniswapModuleWithChainlink 0x96fef070, PositionsStorage and both pools (from 385220000) show no RoleRevoked and no later grant, pointer or module change on the exploited path after 385232946. Repeated deployer setter calls at 385233504-385234722 rewrote identical values; FacadeTradeRouter emitted no second RoleGranted. MarginAccount availableErc20 rewrites (last 385235640) and the ModularSwapRouter ephemeral-token modules (385235567-385235625) only add ephemeral output tokens to valuation; calculateTotalPositionValue skips tokens without a module. They gate the long-opening helper used by source-1, not the zero-floor swap, which increaseShortPosition could already exercise at 385232946. Treating 385235625 as the reset would shorten the age by 669 s. setRedCoeff (11 calls, final 105000 = constructor value) and LiquidityPool setInterestRate are exposure-only. Knot: target-1 at 385232946, age 1760934841 - 1759394505 = 1,540,336 s. npm run verify reproduces the anchors."
+    }
+  ],
+  "discovery": [
+    "dfhl:src/test/2025-10/SharwaFinance_exp.sol",
+    "seed:sharwamargintrading:2025-10-20:sharwa-finance-pool-liquidity-double-counted-against-a-margin-position"
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [
+      "The reported ~$146-147k (Verichains) also covers 0xb0bf77475818b2501e78f0927f4131e52c6efd45bc4978992cbbe218a57e6f7f by 0xaa24987bab540617416b77c986f66ae009c55795, which drained Sharwa's legacy deployment through its owner-callable MarginTrading 0xeac9a2fb46c9e123c04bf0cdd850b4a6b6489e8d (different bytecode, never touching FacadeTradeRouter). That leg is tracked as the separate lead web:2025-10-20:sharwa-finance-legacy-margin-trading, and its loss is not counted here.",
+      "Gross loss is the net unrepaid pool cash outflow. Attacker margin left in the accounts (2,200 USDC; 0.016 WBTC plus 34.248913 USDC) and the protocol's later handling of it are not subtracted."
+    ],
+    "reviewSourceIds": [
+      "source-23"
+    ]
+  }
+}

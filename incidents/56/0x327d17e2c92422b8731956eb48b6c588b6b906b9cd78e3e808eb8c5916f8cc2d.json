@@ -1,0 +1,259 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x327d17e2c92422b8731956eb48b6c588b6b906b9cd78e3e808eb8c5916f8cc2d",
+  "protocol": {
+    "name": "3913 Token",
+    "slug": "token-3913"
+  },
+  "name": "3913 v1 public pullOffer sells the 9419 vault into a pumped 3913 price",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x327d17e2c92422b8731956eb48b6c588b6b906b9cd78e3e808eb8c5916f8cc2d",
+      "blockNumber": 32610531,
+      "transactionIndex": 0,
+      "timestamp": 1697330024
+    },
+    "attackerAddresses": [
+      "0x7cb74265e3e2d2b707122bf45aea66137c6c8891",
+      "0x9180981034364f683ea25bcce0cff5e03a595bef",
+      "0x9709d7bf7615dcf657b0d17dc2138f705f4fb81d",
+      "0xc1b23b8af86f338bc004c2c111889df6350b0ccc",
+      "0xb29f18b89e56cc0151c7c17de0625a21018d8ae7",
+      "0x372d74640c740536764c07f1965fd7a9fae8db88"
+    ]
+  },
+  "summary": "The first 3913 token (T3913 v1, 0x9cc5a958) holds a 9419 reserve in its SmartVault 0xde59191d. Its pullOffer() is public. When the Market_1 vault holds less 3913 than 10% of the 3913/USDT pair's balance, each call sells 0.1% of the vault's 9419 for USDT on the 9419/USDT pair and buys 3913 on the 3913/USDT pair 0xb7b104c2. Both swaps use amountOutMin 0. The token calls it once on every sell, but anyone can call it any number of times. In the anchor, EOA 0x7cb74265's contract 0x91809810 flash-borrowed 300,000 USDT from PancakeSwap V3 pool 0x92b7807b and bought 3913 to pump its price. It then called pullOffer() 241 times and the public addLiquidity() once, so the vault's 9419 bought 3913 at the pumped price. Selling the 3913 back left 13,500.93 USDT with the attacker. The same EOA and 0x9709d7bf repeated this in seven more transactions over the next 67 blocks. 0xb29f18b8 ran nine more between blocks 32618019 and 32618055. In all, 17 transactions took 46,310.92 USDT, counted as net outflow from the protocol's pools and vaults.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 46310.9184334146,
+      "valuationTimestamp": 1697330024,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-2",
+        "source-3",
+        "source-4"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "27769.977617485372827312",
+        "usdValue": 27769.977617485373,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1697330225,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-2"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-2"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "7936.890328259490205349",
+        "usdValue": 7936.89032825949,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1697330195,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-3"
+          ]
+        },
+        "sourceIds": [
+          "source-3"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "10604.050487669739239655",
+        "usdValue": 10604.05048766974,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1697352640,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-4"
+          ]
+        },
+        "sourceIds": [
+          "source-4",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1697352640,
+    "notes": "For each transaction, this is the net USDT outflow (from the receipt's USDT Transfer logs) from every account except the attackers' accounts, their disposal venues and the flash lenders. These accounts are the 9419/USDT pair 0x5b4d39f3, the 3913/USDT pair 0xb7b104c2, the 6827/USDT pair 0x57528d1c, the 3913 token, its Market_1 vault 0xcf73e797, the 9419 token, and the 9419-family helpers 0x1e6cb84c and 0x128112af. Netting avoids double counting: the 9419/USDT pair paid out 48,184.04 USDT over the campaign for the vault's 9419, but 3,242.20 of it stayed in the 3913/USDT pair. The 6827/USDT pair's 1,562.50 USDT outflow comes from the 9419 helper 0x11cd2168, which the 9419 token calls once per 9419 transfer, and it mostly went into the 9419/USDT pair as well. The total equals the attackers' USDT gain plus the 30 USDT PancakeSwap V3 flash fee in each of the first eight transactions; the fee is financing and does not reduce gross depletion. The vault's 9419 and the 3913 bought are not counted separately; their value is reflected in these USDT flows. Component 1 is EOA 0x7cb74265 via contract 0x91809810, blocks 32610531-32610598, 6 transactions: 0x327d17e2 13,530.929809575307745776 (241 pullOffer calls), 0xeb093fef 6,861.402112036811089477 (257), 0xa34b702b 2,702.246369942840763118 (141), 0xfb790bc2 2,007.273709503320613582 (143), 0x131af868 1,455.720328643631633019 (126) and 0x3ba97ac7 1,212.40528778346098234 (126). Component 2 is EOA 0x9709d7bf via 0xc1b23b8a: 0x820c0a6f in the anchor block, 6,887.716338993758458891 (183), and 0x8816a862, 1,049.173989265731746458 (70). Component 3 is EOA 0xb29f18b8 via 0x372d7464, blocks 32618019-32618055, 9 transactions of 250 calls each, each opening with burnPairs(). These were financed by a fee-free flash loan from 0xfeafe253 and a flash swap from the attacker's own USDT/fake-USDT pair 0xc6e1bd1e (fake USDT 0x833f98e4, created by the attacker's 0x1d71f9ef at block 32617248). The amounts are 0xa9f64a02 3,301.101728675843447615 (3,300.92 swapped to BNB through the WBNB/USDT pair 0x16b9a828), 0xfee6d067 2,320.345675935695361058, 0x427a0cf6 1,681.219184129700104036, 0x20990dcb 1,208.630273317690665016, 0x5134e89e 854.417816437664677431, 0x01aead17 584.292024634823392333, 0x3c221a99 373.383587888558200472, 0xf618514c 206.715496078210235743 and 0x1d595aba 73.944700571553155951, all parked in 0xc6e1bd1e. The EOA withdrew the parked 7,303.27 USDT for 100 fake USDT at block 32679482 (source-9). USDT is valued at par."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x9cc5a958b78af1d2fa3966dd91194d6443a7e024",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x9cc5a958b78af1d2fa3966dd91194d6443a7e024",
+        "codeHash": "0x9f165c4d43828c6e9690bf5096f616952a926403f1f3947c248ce19d633d8706"
+      },
+      "deployment": {
+        "timestamp": 1694434508,
+        "blockNumber": 31648516,
+        "transactionHash": "0x7b8183012c83797d0d55f88d3a1390798481b6dcdc1c16ff23a626294dd2d2a5",
+        "transactionIndex": 55,
+        "creatorAddress": "0x40aef5550b3e23cbc8cd6575598efddd9489854b"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1694497150,
+        "blockNumber": 31669336,
+        "transactionHash": "0xa0d2f8040ee348b39781bc177c4e9e4277c66db89884c1a728a4d442acd90fde",
+        "transactionIndex": 14,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xb7b104c21e6d99732ec942270fb6469e4b2ed9bd",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x64fff97e0001e4ad1785a42b23aff000000000000000032d26d12e980b600000"
+        },
+        "description": "This is the first liquidity of the 3913/USDT PancakeSwap pair 0xb7b104c2, where pullOffer() buys 3913 and the attacker pumps the price. 0xa6e860b3 called router addLiquidity with 15,000 USDT and 150bn 3913 (Mint log 47), writing the pair's packed reserves (slot 8) from zero. 0xa6e860b3 was funded with 200bn 3913 by the project wallet 0x08c62f54, which the owner had made burn-exempt at block 31648640. Before this, pullOffer() could not complete its USDT -> 3913 buy. The other preconditions came earlier. The 9419 vault 0xde59191d was created in the deployment transaction. Its first 9419 (3.6T, from the deployment's receipt address 0x7f6dcfa2) arrived at block 31668895 index 15. The 9419/USDT pair 0x5b4d39f3 has had liquidity since block 27535783. The 3913/9419 pair's first liquidity at 31670945 is not needed: the first pullOffer vault sale is at block 31670225. The later owner calls do not touch the pullOffer path. setMaxDividend at 31707620 and 31707633, setDividendRate at 31707807 and setInviteRate at 31756544 change dividends and invite bonuses. setPullAssignRate(200) at 31755162 sends 98% instead of 90% of each purchase to Market_1, which closes the gate sooner, so it only reduces exposure. transferOwnership(0x...01) at 31878006 disabled every owner setter."
+      },
+      "codeAgeSeconds": 2832874,
+      "failureModeId": "failure:3913-pulloffer-public-unslipped-vault-swap",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-5",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-5",
+          "source-6",
+          "source-7"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The reset is the 3913/USDT pair's first liquidity, not an owner parameter. It is treated as causal because it completed pullOffer()'s USDT -> 3913 leg, the same pool-seeding treatment as the Token 8633/9419, VTF and AES records. Measured from the token's deployment instead, the age would be 2,895,516 s.",
+          "The 9419 vault 0xde59191d (SmartVault runtime 0xcfdfe00d..., created in the deployment transaction) only lets its owners, the token and the deployer, move funds. It is the asset source, not a defect-bearing artifact, so it is not a separate target. The public addLiquidity() and burnPairs() that the attackers also called only move value between protocol vaults and pairs.",
+          "Exercise scan: every pre-anchor transaction with a vault 9419 outflow has exactly one, and the 50 of them not sent to the PancakeSwap routers were traced. No external pullOffer() call moved funds before the anchor; the one direct EOA call (block 31871033) emitted no logs because the gate was closed. Single-call transactions after the campaign (to block 32775131, the vault's last outflow before block 33300000) were not traced."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x327d17e2c92422b8731956eb48b6c588b6b906b9cd78e3e808eb8c5916f8cc2d"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x327d17e2c92422b8731956eb48b6c588b6b906b9cd78e3e808eb8c5916f8cc2d",
+        "0xeb093fef715f2ec00ec03ccc0687a8933e58badde147eac569d0a5a67133c87c",
+        "0xa34b702b4984de90626505166d5e30854b480abf51107204178093aea8643a3d",
+        "0xfb790bc21dcbcfb01411a052c32feff5fb1a2f891b9a1067ec0c64d6e4542b15",
+        "0x131af868633acd7362fab0893270c020c2d8df88d36ddbeb94513126ce838e74",
+        "0x3ba97ac73d351e194d5da5a4ffa7850941a2a90ba4353ae64de9bd40daf66533"
+      ]
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x820c0a6fe70ca0e77507c9b2fbab96a16e504d6bb36edca97d8ce8a6a31a68d1",
+        "0x8816a8626402abb6fa3fe8a4e0fb1667e007ffb0e2d05b022e13323b103c978f"
+      ]
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0xa9f64a0229e4bb35d795c28f53c04d479a693a54865e4b1b74e4ad35f0cd09d1",
+        "0xfee6d0675dd3abba83a3a2766847cbb99e5ca4af5a343fb737be2b963249c824",
+        "0x427a0cf6cbd23e344fe8b9b6d55808971e71b9810cbc9f847c3abcbdc9e47cb1",
+        "0x20990dcb29b9f69a9fda8eaedde8505509b669a73d4f72434e18db3b7bae40f1",
+        "0x5134e89e113e0fcd370bd2b4dda861299c2709e90df70b10ff02b09ad94b2fe2",
+        "0x01aead172b69a2b5c635e85dfe5c14a7cfe62145152c32ad814ce421faa85009",
+        "0x3c221a99dd02fb1fa3165675a26ab716a553fcb58b8b7b25ee77853ee80d22bc",
+        "0xf618514cc103b1831f35bb7b51a29291de4da17be75368cac648c7913c0ee266",
+        "0x1d595aba4ce7825ddd15c00226702deee79e1e1a9b9b554aa4885b80204d5987"
+      ]
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x7b8183012c83797d0d55f88d3a1390798481b6dcdc1c16ff23a626294dd2d2a5"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa0d2f8040ee348b39781bc177c4e9e4277c66db89884c1a728a4d442acd90fde"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x3abbc66665e6fe7e18785e690ba10d0d01acb8da2b6a21a2580e5f6ade5d5718"
+    },
+    {
+      "id": "source-8",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0x9cc5a958b78af1d2fa3966dd91194d6443a7e024#code"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x1fb6d31b5a793853c5594b3c85b94a7e4b8b27cf6affec3d11860f7edc4ad02a"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:17:46Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex, eth_getTransactionReceipt, debug_traceTransaction callTracer) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx). This RPC sometimes returns the wrong transactionHash in eth_getLogs results. Every log was therefore resolved to its transaction by (blockNumber, transactionIndex) with eth_getTransactionByBlockNumberAndIndex. For example, the vault's first 9419 inflow log at 31668895/15 is labelled 0x32929ce6, but the transaction there is 0x3abbc666.\n\nROOT CAUSE. The T3913 v1 source is verified (solc ^0.8.10). The constructor creates the USDT and 9419 pairs and four SmartVaults: 9419 vault, Market_1, Market_2 and Transit. getMarketing() at block 32610530 returns 0xde59191d, 0xcf73e797, 0xd87fbc1d and 0xd6633891. pullOffer() is public with no caller check. If _balances[Market_1] < _balances[_v2Pair] * _burnCrondRate (1000) / 10000, it moves 9419 vault balance * _pullRate (10) / 10000 to the token. It then calls _tokenSell(9419 -> USDT, to Transit) and _tokenBuy(USDT -> 3913, to Transit), both via router swapExactTokensForTokensSupportingFeeOnTransferTokens with amountOutMin 0. Of the 3913 bought, 98% goes to Market_1 and 2% to Market_2 after setPullAssignRate(200). _transfer calls pullOffer() once on each sell. An attacker who first raises the 3913 price makes each call buy little 3913, so the gate stays open, and can call it repeatedly in one transaction.\n\nANCHOR. In the callTracer of source-1 (block 32610531, index 0), EOA 0x7cb74265 calls 0x91809810 (selector 0x2e2f2315). That contract flash-borrows 300,000 USDT from PancakeV3Pool 0x92b7807b (flash 0x490e6cbc), buys 3913 on 0xb7b104c2, makes 241 external CALLs of pullOffer() (0x5250a703) on the token and one of addLiquidity() (0xe8078d94), and sells the 3913. It repays 300,030 USDT and leaves 13,500.93 USDT with the EOA. Net USDT in the receipt: 9419/USDT pair -13,134.72, 6827/USDT pair -532.47, Market_1 -85.51, 9419 token -13.67, 3913 token +30.23, 3913/USDT pair +78.22, helper 0x1e6cb84c +126.98, flash pool +30, EOA +13,500.93. The 9419 vault sent 241 9419 Transfer logs (1,529,084,173,487.6 9419).\n\nEARLIEST USE AND CAMPAIGN. eth_getLogs for 9419 Transfer(from = 0xde59191d) over blocks 31648516-33300000 returns 4,451 logs in 931 transactions. 914 of these transactions have exactly one outflow (904 of them before the anchor) and 17 have 70-257. The 17 are exactly this campaign: 8 by 0x7cb74265/0x91809810 and 0x9709d7bf/0xc1b23b8a at blocks 32610531-32610598, and 9 by 0xb29f18b8/0x372d7464 at blocks 32618019-32618055. Their callTracers show 241, 183, 257, 141, 70, 143, 126, 126 and 9 x 250 external pullOffer() calls from those contracts. The first vault outflow is at block 31670225 and the last at 32775131. Of the 904 pre-anchor single-outflow transactions, 753 went to the PancakeSwap router 0x10ed43c7 (swaps and addLiquidity) and 101 to the smart router 0x13f4ea83. The other 50 went to aggregators and bots and were traced with callTracer: none makes an external pullOffer() CALL. So each pre-anchor outflow is the token's own once-per-sell call. Token txlist (38,912 entries to block 33200000) has one direct pullOffer() transaction before the anchor: 0x78a24887 at block 31871033 (0xd9991406). Its receipt has no logs, so the gate was closed and nothing moved. The 2023-11-01 redeployment 0xd74f28c6 has no pullOffer(). Its separate 2023-11-02 defect is recorded in eip155:56:0x8163738d. The Token 8633/9419 record (eip155:56:0x7b188476) excluded the first three of these transactions as this different defect, and no other record cites them.\n\nAGE. getcontractcreation and the receipt place the creation at block 31648516, index 55 (source-5), by 0x40aef555, which is not an attacker. The vault 0xde59191d (contractFactory = token) is created in the same transaction. keccak256(eth_getCode) of the token is empty at 31648515 and 0x9f165c4d... at 31648516, 32610530 and 32618055; the vault's is 0xcfdfe00d... at the same blocks. Constructor args: router 0x10ed43c7, USDT, 9419 0x86335cb6 and receipt 0x7f6dcfa2. The token's non-transfer calls before the anchor, from txlist, are: setBurnNot(0x08c62f54) at 31648640; setMaxDividend at 31707620 and 31707633; setDividendRate(3) at 31707807; setPullAssignRate(200) at 31755162; setInviteRate(1000, 200) at 31756544; a failed empty-data call at 31793659; pullOffer at 31871033 (no-op); transferOwnership(0x...01) at 31878006 (owner() = 0x...01 at 32610530); and 1,035 public burnPairs() calls by 0x40aef555. Vault 9419 inflows start with 3.6T 9419 from 0x7f6dcfa2 at 31668895, index 15 (source-7, 9419.transfer to the vault). The first Mint on the 3913/USDT pair is at 31669336, index 14, log 47 (source-6, addLiquidity of 15,000 USDT and 150bn 3913 by 0xa6e860b3, which received 200bn 3913 from 0x08c62f54 at 31669049). Pair slot 8 is 0 at 31669335 and 0x64fff97e0001e4ad1785a42b23aff000000000000000032d26d12e980b600000 at 31669336, the exact initial reserves. The 3913/9419 pair's first Mint is at 31670945. Age = 1697330024 - 1694497150 = 2,832,874 s.\n\nLOSS. As in the loss notes; the per-transaction values were computed from each receipt's USDT Transfer logs. The attacker pair 0xc6e1bd1e was confirmed with Etherscan tokentx: seeded with 0.207 USDT and 0.001 fake USDT at 32617248 by 0x1d71f9ef (deployed by 0xb29f18b8 at 32617242), paid into in every leg, and emptied of 7,303.27 USDT to 0xb29f18b8 at 32679482."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
+    ]
+  },
+  "discovery": [
+    "web:2023-10-15:3913-token-v1"
+  ]
+}

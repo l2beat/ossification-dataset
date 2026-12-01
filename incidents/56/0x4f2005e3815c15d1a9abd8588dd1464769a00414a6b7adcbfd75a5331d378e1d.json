@@ -5,7 +5,7 @@
     "name": "Wiener DOGE",
     "slug": "wiener-doge"
   },
-  "name": "Wiener DOGE transfer burn without pair sync",
+  "name": "Wiener DOGE (WDOGE) transfer burns an extra 4% from the sender, so a pair skim can zero the pair's WDOGE balance and free its WBNB",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,101 @@
       "timestamp": 1650875635
     },
     "attackerAddresses": [
-      "0x962f8b446de3e524cf99042149ebecc0130bcdbf"
+      "0x962f8b446de3e524cf99042149ebecc0130bcdbf",
+      "0x614a198523aee53b420fd20d0c97481226c4ce85"
     ]
   },
-  "summary": "The WDOGE token's _transfer() deducts a burn/fee from the PancakeSwap pair's own balance without calling sync(), so the attacker could repeatedly transfer in, skim() the resulting surplus and swap out the pair's WBNB.",
+  "summary": "WDOGE 0x46ba8a59 is a fee token. Outside a constructor-fixed fee-free window (openingTime 1622686000 to closingTime 1623002400), _transfer debits the full amount from the sender and credits the recipient with 90% of it. It pays 1% each to the fee and dev wallets and 4% to redistribution, then calls _burn(sender, 4% of amount), which takes a further 4% from the sender's remaining balance. A sender therefore loses 104% of every amount it transfers. When the sender is the WDOGE/WBNB PancakeSwap pair, as in skim(), the pair's WDOGE balance falls below its reserve by the extra 4%. In the anchor, attack contract 0x614a1985 flash-borrowed 2,900 WBNB from DODO pool 0x0fe261ae and bought 6,638,066,501,837 WDOGE, leaving a WDOGE reserve of 199,177,850,468. It sent 5,532,718,068,557 WDOGE back to the pair, of which 4,979,446,261,701 was credited. That surplus was sized so that skimming it burned exactly the reserve, and it called skim(). The pair's WDOGE balance fell to 1 wei. sync() set the reserves to 1 wei WDOGE and 2,978.66 WBNB, and the contract sold WDOGE for all but 10,000 wei of the pair's WBNB. It repaid 2,900 WBNB and sent the 78.658 WBNB that was left to 0xbdf77c7e. The seed said the burn was deducted from the pair without a sync(). In fact the burn is an extra debit on the sender, and the attacker called sync() itself.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 30236,
+      "amount": 30239.53683743639,
       "valuationTimestamp": 1650875635,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-6"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "78.65835261948570464",
+        "usdValue": 30239.53683743639,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1650875635,
+          "unitPriceUsd": 384.4415224880425,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The victim is WDOGE/WBNB PancakeSwap pair 0xb3e708a6, WDOGE's only pool. getPair against WBNB, BUSD and USDT on PancakeSwap v1 and v2, Biswap, ApeSwap, BabySwap and MDEX returns only this pair. WBNB.balanceOf(pair) was 78,658,352,619,485,714,640 wei at block 17248705 and 10,000 wei at 17248706, a depletion of 78.65835261948570464 WBNB. Within the anchor the contract paid the borrowed 2,900 WBNB into the pair (log 351) and received 2,978.65835261948570464 WBNB (log 364). It repaid 2,900 WBNB to DODO 0x0fe261ae (log 367) and sent 78.65835261948570464 WBNB to 0xbdf77c7e (log 369), so the attacker's take equals the pair's depletion. The pair's WDOGE is not valued: WDOGE had no other market, and the anchor left the pair holding 4,109,316,124,204 WDOGE against 10,000 wei of WBNB. The WBNB is valued at the DefiLlama price of 384.4415 (source-6, point 1650875695)."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x46ba8a59f4863bd20a066fd985b163235425b5f9",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x46ba8a59f4863bd20a066fd985b163235425b5f9",
+        "codeHash": "0x13235f7af7baf1f6c34dd472cf61cdb0989a50a7b6696d999fe1606bc2a8a487"
+      },
       "deployment": {
         "timestamp": 1622686363,
+        "blockNumber": 7962097,
+        "transactionHash": "0x687406d3759ca2d6b5c5eb0d76c1059720e45ddc7b2d47d5b162cd4e95c52ef3",
+        "transactionIndex": 149,
         "creatorAddress": "0x7e03eddc5a3fe778b4eb2a333728f3fa45d30933"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1623000618,
+        "blockNumber": 8066556,
+        "transactionHash": "0xa741b4e41fed74b82693c46f9bafb695e20316a5d4b5d70f4a6e1a7cb0b339d2",
+        "transactionIndex": 100,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xb3e708a6d1221ed7c58b88622fdbee2c03e4db4d",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x60bd062a000000000009925990bb4e70f0590027cbcb980b52a982c719859500"
+        },
+        "description": "This is the first liquidity of WDOGE's only pool, the WDOGE/WBNB PancakeSwap pair 0xb3e708a6. The deployer 0x7e03eddc called launch contract 0xc5fe2804 (selector 0x267dd102). Its presale contract 0xe9e1bab1 added 3,152,969,925,000 WDOGE and 176.566 WBNB through the router, which created the pair (PairCreated log 349) and wrote its packed reserves (slot 8) from zero (Mint log 357). WDOGE has no owner-settable state: feeWallet, dev, openingTime and closingTime are fixed at deployment and have no setters. The fee and burn branch became active when block.timestamp passed closingTime 1623002400, 1,782 s after this transaction, and no transaction marks that moment. The pair's reserves never returned to zero before the anchor."
       },
-      "codeAgeSeconds": 28189272,
-      "failureModeId": "provisional:eip155:56:0x4f2005e3815c15d1a9abd8588dd1464769a00414a6b7adcbfd75a5331d378e1d:failure-1",
+      "codeAgeSeconds": 27875017,
+      "failureModeId": "failure:wdoge-transfer-burn-double-debits-sender-pair-skim",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-5",
+          "source-7"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-5",
+          "source-7"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternatives: measured from when the constructor-fixed closingTime (1623002400) switched on the burn branch, the age would be 27,873,235 s. That moment has no transaction, so the reset used is the last change anchored by a transaction, the pair's first liquidity, 1,782 s earlier. Measured from deployment (block 7962097), the age would be 28,189,272 s."
+        ],
+        "reviewSourceIds": [
+          "source-7"
         ]
       }
     }
@@ -89,15 +135,40 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa741b4e41fed74b82693c46f9bafb695e20316a5d4b5d70f4a6e1a7cb0b339d2"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x687406d3759ca2d6b5c5eb0d76c1059720e45ddc7b2d47d5b162cd4e95c52ef3"
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1650875635/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796092113
+    },
+    {
+      "id": "source-7",
       "type": "review-note",
-      "note": "onchain review: WDOGE 0x46bA8a59f4863Bd20a066Fd985B163235425B5F9 created 2021-06-03T02:12:43Z by 0x7e03eddc5a3fe778b4eb2a333728f3fa45d30933, unrelated to attack sender 0x962f8b446de3e524cf99042149ebecc0130bcdbf; no EIP-1967 Upgraded events, age measured from deployment. Loss verified onchain: 78.66 WBNB left the WDOGE/WBNB pair to the attack contract in the exploit transaction, comfortably above the $1,000 floor at April 2022 BNB prices. Loss converted: 78.6584 WBNB x $384.40 at incidentTimestamp 1650875635 (DefiLlama coingecko:binancecoin) = $30,236."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:28:33Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex) and with Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist).\n\nROOT CAUSE. 0x46ba8a59 is verified as WDOGE (solc 0.8.1) and is not a proxy. _transfer(sender, recipient, amount) is a plain transfer inside [openingTime 1622686000, closingTime 1623002400]. Outside that window, with onePercent = amount/100, it sets _balances[sender] -= amount and credits the recipient with amount minus 10%. It credits the feeWallet and the dev wallet 1% each and calls redistribute(sender, 4%). It then calls _burn(sender, 4%), which subtracts another 4% from the sender's balance and from totalSupply and emits Transfer(sender, 0x0). The sender pays 104% of amount. A pair's skim(to) transfers balance minus reserve, so the pair also loses 4% of the skimmed surplus from its reserved tokens. A surplus of 25 times the reserve takes the balance to zero.\n\nANCHOR. Source-1 (block 17248706, index 67, 1650875635, status 1, 20 logs): EOA 0x962f8b44 (nonce 4) calls 0x614a1985, which the EOA created at 17248693 (tx 0x53a9e095). In the callTracer, DODO 0x0fe261ae's flashLoan (0xd0a494e4) lends 2,900 WBNB (log 350). That WBNB goes to the pair (log 351). pair.swap sends out 6,638,066,501,837.82 WDOGE: the pair burns 265,522,660,073.51 (log 352) and 5,974,259,851,654.04 reaches the contract (log 353). Sync log 354 reads 199,177,850,468.06 WDOGE and 2,978.658353 WBNB. The contract transfers 5,532,718,068,557.30 WDOGE to the pair, which is credited with 4,979,446,261,701.57 (log 357). pair.skim(contract) (0xbc25cf77) sends 4,481,501,635,531.41 to the contract (log 359) and burns 199,177,850,468.06 from the pair (log 358), exactly the reserve. pair.sync() emits Sync log 361: 1 wei WDOGE and 2,978.658353 WBNB. The contract transfers 4,466,647,961,091.57 WDOGE to the pair (4,019,983,164,982.41 credited, log 363) and swaps out 2,978.65835261948570464 WBNB (log 364). Sync log 365 reads 4,109,316,124,204.24 WDOGE and 10,000 wei of WBNB. The contract repays 2,900 WBNB (log 367) and sends 78.65835261948570464 WBNB to 0xbdf77c7e (log 369).\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs for Sync on the pair from its creation (8066556) to 17300000 returns 990 events. Apart from the two in the anchor, none shows a WDOGE reserve below 1e24 wei or a WBNB reserve more than 40% below the previous Sync, so the pair was not zeroed or drained earlier. The anchor's last Sync is the last one in the range, and the pair was left with 10,000 wei of WBNB. The attacker EOA's Etherscan txlist (nonces 0-24) shows later calls with the same selector, 0xca0d4522, to other attack contracts: 17250808 (0x8eeb0591), 17254906 (0x584a28f8) and 17259173 (0xc6f2e10a). Their receipts touch other tokens and pairs (0xc998c43b/0x057fe585, 0x54f227fe/0xaf93908f, 0x4b3865ac/0x4cca8ccd) and never WDOGE or 0xb3e708a6. They are separate leads against other code, not part of this incident.\n\nLOSS. WBNB.balanceOf(pair) was 78,658,352,619,485,714,640 wei at 17248705 and 10,000 wei at 17248706. DefiLlama prices bsc:WBNB at 384.4415224880425 (point 1650875695, queried for 1650875635). 78.65835261948570464 x 384.4415224880425 = 30,239.54 USD.\n\nTARGET AND AGE. getcontractcreation: EOA 0x7e03eddc created 0x46ba8a59 in 0x687406d3 (source-5, block 7962097, index 149, 1622686363) as a top-level creation; the receipt's contractAddress matches. eth_getCode is empty at 7962096. keccak(runtime) is 0x13235f7af7baf1f6c34dd472cf61cdb0989a50a7b6696d999fe1606bc2a8a487 (10,123 bytes) at both 7962097 and 17248705. The source has no setters beyond Ownable. PancakeSwap factory 0xca143ce3 created pair 0xb3e708a6 in 0xa741b4e4 (source-4, block 8066556, index 100, 1623000618). Slot 8 is zero at 8066555. At 8066556 it reads 0x60bd062a000000000009925990bb4e70f0590027cbcb980b52a982c719859500, which is 3,152,969,925,000 WDOGE and 176.566315800000000089 WBNB and matches Mint log 357. The age is 1650875635 - 1623000618 = 27,875,017 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-04/Wdoge_exp.sol",
+    "seed:wiener-doge:2022-04-25:wiener-doge-transfer-burn-without-pair-sync"
+  ]
 }

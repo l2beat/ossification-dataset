@@ -1,0 +1,143 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:8453:0x5c1febd5047c2a15c37988b6abd5c8b984236dddf6fd24eed96b0f43951ad2c9",
+  "protocol": {
+    "name": "GoldPesa",
+    "slug": "goldpesa"
+  },
+  "name": "GoldPesa GPXHooks rebalances protocol liquidity inside any swapper's unlock at the manipulated price",
+  "incident": {
+    "chainId": 8453,
+    "exploit": {
+      "transactionHash": "0x5c1febd5047c2a15c37988b6abd5c8b984236dddf6fd24eed96b0f43951ad2c9",
+      "blockNumber": 52078502,
+      "transactionIndex": 154,
+      "timestamp": 1790946351
+    },
+    "attackerAddresses": [
+      "0x4a5fd2e9357cc87df4cd6a1808174dbc8646899f",
+      "0x3d69591a3868fe77b531187486862c459cce4e86"
+    ]
+  },
+  "summary": "GPXHooks owns the GPX/USDC Uniswap v4 pool's protocol liquidity and, from beforeSwap of any swap once an hour has passed, runs reBalance(): it burns and re-mints that position through PositionManager.modifyLiquiditiesWithoutUnlock inside the swapper's own unlock, sized from the pool's current spot price. The attacker borrowed 175,000 USDC from Morpho, moved the GPX price within its unlock, triggered the rebalance so the protocol USDC was redeployed against that manipulated state, and swapped back, leaving with 114,428.509331 USDC of the hook's liquidity.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 114428.509331,
+      "valuationTimestamp": 1790946351,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-5"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "symbol": "USDC"
+        },
+        "amount": "114428.509331",
+        "usdValue": 114428.509331,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1790946351,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "From the anchor receipt's USDC Transfer logs: attacker contract 0x3d69591a3868fe77b531187486862c459cce4e86 receives the 175,000 USDC Morpho flash loan, pays 5,500 + 5,500 USDC into PoolManager, receives 114,999.999186 + 10,428.510145 USDC from it, and repays 175,000. That leaves exactly 114,428.509331 USDC, swapped to 0.96388996061 cbBTC for EOA 0x4a5fd2e9357cc87df4cd6a1808174dbc8646899f. GPX in and out of the attacker contract nets to zero (1,705.196488487470341997 GPX each way). The PoolManager's net USDC outflow to non-hook addresses in the transaction is 114,536.13; the 107.62 USDC difference went to the protocol's swap-fee recipients and is not counted. USDC is valued at par."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x4519e2b040ff1b64fa03abe2aef0bc99d7cceaa8",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x4519e2b040ff1b64fa03abe2aef0bc99d7cceaa8",
+        "codeHash": "0x892c8ee367a963cd6b5fad76356f959bfbfa3ebc06c414c86b72fe85169379e3"
+      },
+      "deployment": {
+        "timestamp": 1752333143,
+        "blockNumber": 32771898,
+        "transactionHash": "0xcf1cdda7f596605d8b86cea9374f723d0f017186bd685d0493eaf1ccd1db72ec",
+        "transactionIndex": 62,
+        "creatorAddress": "0x4e59b44847b379578588920ca78fbf26c0b4956c"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "Immutable, non-proxy v4 hook (verified GPXHooks, solc 0.8.30). Its only owner transactions, mintInitialLiquidity and setAddresses, are in the deployment block; the first funds the exposed position and the second wires fee addresses, so neither resets age."
+      },
+      "codeAgeSeconds": 38613208,
+      "failureModeId": "failure:gpxhooks-in-swap-rebalance-inside-caller-unlock",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-4",
+          "source-5"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-5"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-5"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x5c1febd5047c2a15c37988b6abd5c8b984236dddf6fd24eed96b0f43951ad2c9"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0xcf1cdda7f596605d8b86cea9374f723d0f017186bd685d0493eaf1ccd1db72ec"
+    },
+    {
+      "id": "source-4",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-10/GoldPesa_exp.sol"
+    },
+    {
+      "id": "source-5",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:30:30Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Base RPC (debug_traceTransaction available) and Etherscan v2 chainid 8453. GPXHooks 0x4519e2b040ff1b64fa03abe2aef0bc99d7cceaa8 (verified, solc 0.8.30, not a proxy) was CREATE2-deployed by the deterministic deployer 0x4e59b44847b379578588920ca78fbf26c0b4956c in source-2 (block 32771898 index 62, sent by 0xe8748c38bd82f8d12cc02519418bf8627d7afd15; the same trace CREATE2s the GPX token 0x454f8c3f1fc79a98363db6104a20ac59a02a3133). Runtime keccak is 0x892c8ee367a963cd6b5fad76356f959bfbfa3ebc06c414c86b72fe85169379e3 at 32771898 and 52078501. Its txlist up to the anchor contains only mintInitialLiquidity (index 63) and setAddresses (index 89), both in the deployment block. Source: beforeSwap calls reBalanceRoutine when block.timestamp - lastRebalance >= 1 hours; reBalance encodes BURN_POSITION + TAKE_PAIR and the re-mint and executes them with positionManager.modifyLiquiditiesWithoutUnlock inside the caller's PoolManager unlock, sizing the new position from the current sqrtPrice, which the caller has just moved. Earliest use: Etherscan getLogs for Rebalanced(uint256,int24,int24,uint256,uint256,uint256,uint256,uint256) on the hook over 32771898..52078502 returns 342 transactions. For each, receipt USDC Transfer logs give the PoolManager's net USDC paid to non-hook addresses: only the anchor exceeds 10,000 USDC (114,536.13); the hourly rebalances in ordinary swaps never did. No Rebalanced event occurs after the anchor; lastRebalance stays at the anchor timestamp 1790946351, so there is no repeat. Loss is derived from the anchor receipt as described in the loss notes."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-02:goldpesa"
+  ]
+}

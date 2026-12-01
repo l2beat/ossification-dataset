@@ -1,0 +1,304 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:1:0xbfed8d33561ed5f9cbd0f4e62a5bbd20187a64f3e22180148dcb58ed6ebaa795",
+  "protocol": {
+    "name": "Argent-style smart wallet (unverified module stack)",
+    "slug": "argent-style-smart-wallet"
+  },
+  "name": "Argent-style wallet modules replay years-old owner and guardian signatures",
+  "incident": {
+    "chainId": 1,
+    "exploit": {
+      "transactionHash": "0xbfed8d33561ed5f9cbd0f4e62a5bbd20187a64f3e22180148dcb58ed6ebaa795",
+      "blockNumber": 26225798,
+      "transactionIndex": 1,
+      "timestamp": 1792402955
+    },
+    "attackerAddresses": [
+      "0xc10609ce5c032db92e562e463b1234aab0872b02",
+      "0x3c5884377cca79ff221936aea4a5df43293fb310"
+    ]
+  },
+  "summary": "Two upgradeable modules of an unverified Argent-style smart-wallet stack expose a public relayed execute(wallet,data,nonce,signatures,gasPrice,gasLimit) entry that checks owner or guardian signatures but never consumes a nonce or records the signed hash. The recovery module also has a public 0x254a2e49 function that writes module-wide configuration slots 0x37 and 0x38 with no caller check. In the anchor, the attacker contract overwrote that configuration, replayed wallet 0xe545's November 2020 guardian-signed executeRecovery, which reinstated the 2020 owner, and finalized it in the same transaction. It then replayed that owner's February 2021 signed swap 19 times through the execution module against a thin MARK/WETH pool it was pushing around, spending 20.663 ETH from the wallet. Five blocks later it replayed an October 2021 owner-signed swap on wallet 0x5a79 nine times, spending 9,405.36 USDC from that wallet.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 59901.847269723,
+      "valuationTimestamp": 1792402955,
+      "method": "other",
+      "sourceIds": [
+        "source-1",
+        "source-2",
+        "source-13",
+        "source-14"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": null,
+          "symbol": "ETH"
+        },
+        "amount": "20.663074993547831803",
+        "usdValue": 50496.4899157233,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1792402955,
+          "unitPriceUsd": 2443.8032544280622,
+          "sourceIds": [
+            "source-13"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-14"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "symbol": "USDC"
+        },
+        "amount": "9405.357354",
+        "usdValue": 9405.357354,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1792403015,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-13"
+          ]
+        },
+        "sourceIds": [
+          "source-2",
+          "source-14"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross depletion of the two victim wallets, from the prestate/poststate diff and call traces of the two attack transactions. Wallet 0xe545b9a69bff1bf0ed2e922551dda4afc8ee8f66 went from 21.132293235240732435 to 0.469218241692900632 ETH: 20.176269274104718674 ETH paid into 19 replayed ETH-to-MARK swaps and 0.486805719443113129 ETH paid as relay refunds to 0xd33814c56fdacdc7f084a5443d600ee5464452e7. Wallet 0x5a79e5772493cf4329682d202aa2d28f85a85440 lost 9405.357354 USDC: 9 x 1000 USDC in replayed swaps plus 405.357354 USDC in relay refunds to the same address. The refunds are counted because the replays forced them on the victims. The wallets received 0.133092375828550095 and 0.318735713949916827 MARK in return. That is not subtracted because the MARK/WETH pool held only about 0.001 WETH of depth. The attacker realised 48778.499253 + 1877.419234 = 50655.918487 USDC. The difference from depletion is MEV-style slippage left in the pools plus the operator refunds. ETH is valued at the DefiLlama coingecko:ethereum price of 2443.8032544280622 USD at 1792402977, and USDC at par (DefiLlama 0.99986). SlowMist reported about 59.8k USD.",
+    "realizedAt": 1792403015
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xf490557d67d934440677a4f16793d5ef319b8ef5",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0x9996396280fbf9271ba2dd66bea8326207df50a0",
+        "codeHash": "0x8aa06a07e34e4154f2d7955c3f81f1b5bb4cc966d6ef8f5515f6bcd41a618af0"
+      },
+      "deployment": {
+        "timestamp": 1590593181,
+        "blockNumber": 10148627,
+        "transactionHash": "0xc702d1aee127f63301d7a4344f52a81e7017355a89120da571b74b4b1db2bb38",
+        "transactionIndex": 35,
+        "creatorAddress": "0xd33814c56fdacdc7f084a5443d600ee5464452e7"
+      },
+      "ageReset": {
+        "kind": "implementation-change",
+        "timestamp": 1615759229,
+        "blockNumber": 12039286,
+        "transactionHash": "0x702394adba9d15364f5ba58dc23d7d2c2b0771c9b116d1d9c48a01ec03f0d409",
+        "transactionIndex": 69,
+        "logIndex": 75,
+        "mechanism": {
+          "type": "event",
+          "address": "0xf490557d67d934440677a4f16793d5ef319b8ef5",
+          "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "codeAddressLocation": "topic1-address"
+        },
+        "description": "ProxyAdmin 0x6d62b26314db5a64359ba5b4e25d75d6f3b3f85a upgraded the recovery-module proxy from 0xd56d4f9e19897b94d68938fe8ad1a5ff975f112f to 0x9996396280fbf9271ba2dd66bea8326207df50a0. This was the proxy's only Upgraded event and only upgradeTo frame before the exploit. The EIP-1967 implementation slot still held 0x9996 at block 26225797. Both victim wallets had authorised this proxy as a module at creation, and they made no later module changes."
+      },
+      "codeAgeSeconds": 176643726,
+      "failureModeId": "failure:argent-style-recovery-module-guardian-relay-replay-open-config-setter",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-14",
+          "source-4",
+          "source-6",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-6",
+          "source-14"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The implementation is unverified. The defect is established behaviourally from the recorded anchor execution: no storage write for a nonce or signed hash, a byte-identical guardian payload accepted again after six years, and an unauthenticated configuration write. It is not established from source.",
+          "How the overwritten slot 0x37/0x38 values feed the recovery deadline was not decoded. The recorded RecoveryExecuted-style log carries executeAfter 84619, a 1970 timestamp, so finalizeRecovery succeeded in the same transaction."
+        ],
+        "reviewSourceIds": [
+          "source-14"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x4e50adfc953551286bbd7fee2b2b846d1d227394",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0x7cd62b0258cc51ca988cafc6ff0597516c844b03",
+        "codeHash": "0xd03dec3dd642267ec3fe52980f9db3887ee36bb982247bdba485ce39519717c3"
+      },
+      "deployment": {
+        "timestamp": 1590591636,
+        "blockNumber": 10148526,
+        "transactionHash": "0x0a09dc1b01fdeaa7aaff8f08158f6523c498b3748a769a290d42efa03c5de6c1",
+        "transactionIndex": 83,
+        "creatorAddress": "0xd33814c56fdacdc7f084a5443d600ee5464452e7"
+      },
+      "ageReset": {
+        "kind": "implementation-change",
+        "timestamp": 1599417793,
+        "blockNumber": 10809692,
+        "transactionHash": "0x024e27d85025515770e7daa2f0a74265689799e3671ba50b38e07c11040237b1",
+        "transactionIndex": 34,
+        "logIndex": 61,
+        "mechanism": {
+          "type": "event",
+          "address": "0x4e50adfc953551286bbd7fee2b2b846d1d227394",
+          "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "codeAddressLocation": "topic1-address"
+        },
+        "description": "This was the ninth and last pre-exploit Upgraded event of the execution-module proxy, through ProxyAdmin 0x6d62b26314db5a64359ba5b4e25d75d6f3b3f85a. It selected 0x7cd62b0258cc51ca988cafc6ff0597516c844b03, replacing 0xef381b4019eb2c409e39af9dbd132746bd99d5b1. The EIP-1967 slot still held 0x7cd6 at block 26225797."
+      },
+      "codeAgeSeconds": 192985162,
+      "failureModeId": "failure:argent-style-execution-module-relayed-signature-replay",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-14",
+          "source-3",
+          "source-5",
+          "source-7"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-5",
+          "source-14"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "This is not the knot. Its implementation became active at block 10809692, earlier than the recovery-module implementation activated at 12039286, which the anchor also needed: without the replayed recovery, the replayed owner signature would not have matched the then-current owner.",
+          "The implementation is unverified. Missing replay protection is established behaviourally: 19 byte-identical executes succeeded in one transaction with no storage change on the module."
+        ],
+        "reviewSourceIds": [
+          "source-14"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xbfed8d33561ed5f9cbd0f4e62a5bbd20187a64f3e22180148dcb58ed6ebaa795"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xa0ee8f914205a948c79eca039b7d8265537eb220472c9be1455d3321f1bd571b"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x0a09dc1b01fdeaa7aaff8f08158f6523c498b3748a769a290d42efa03c5de6c1"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xc702d1aee127f63301d7a4344f52a81e7017355a89120da571b74b4b1db2bb38"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x024e27d85025515770e7daa2f0a74265689799e3671ba50b38e07c11040237b1"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x702394adba9d15364f5ba58dc23d7d2c2b0771c9b116d1d9c48a01ec03f0d409"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x7738218d2ef2fed8430ea3570eb4d3554ebfdc603248fec0405bd8306e510b0c"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x35b8b606a7f475d7f488236674c5bdef61b27519c438940532f2fb26cb1e8903"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xac549a6057816c740734a03b7c0bf1996da14102618146c21d5a1be9b5acb28d"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xb6e27d6a6589b6a5e5b38d52e56b4dc9d753a519304a51a892dd42806f79b5f9"
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x04ffd517ce6db03b44eecb5d8b401c8200d19a7617bd5668d88c7d53fc0c2c36"
+    },
+    {
+      "id": "source-12",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-10/Argent_exp.sol"
+    },
+    {
+      "id": "source-13",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1792402955/coingecko:ethereum,ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48?searchWidth=1h",
+      "observedAt": 1796072787
+    },
+    {
+      "id": "source-14",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:14:48Z",
+      "note": "Ethereum archive RPC with debug and trace methods, plus the Etherscan v2 API. Anchor: 0xbfed8d33561ed5f9cbd0f4e62a5bbd20187a64f3e22180148dcb58ed6ebaa795, block 26225798, tx index 1, timestamp 1792402955, status 1. Sender EOA 0xc10609ce5c032db92e562e463b1234aab0872b02 calls contract 0x3c5884377cca79ff221936aea4a5df43293fb310.\n\nMechanism, from debug_traceTransaction callTracer with logs. (1) The attacker contract calls recovery-module proxy 0xf490557d67d934440677a4f16793d5ef319b8ef5 with selector 0x254a2e49 and calldata words (0x0000c22e450672894ab6cd8efb11d33f5617839a5bc7dea00c22e450672843a3, 0). The proxy delegates because CALLER is not admin 0x6d62b26314db5a64359ba5b4e25d75d6f3b3f85a. An opcode trace of this one call at block 26225797 (debug_traceCall) shows the implementation (0x9996...) path does SSTORE slot 0x37 = word0 and SSTORE slot 0x38 = word1, with no CALLER or ORIGIN comparison. The prestateTracer diff of the anchor confirms 0x37: 1 -> word0 and 0x38: 1 -> 0. The only earlier 0x254a2e49 call in the proxy's history is the deployer's configuration call 0xa7dffc1d3cebcdcf99ec3829b3631d772ae0b1119317d84fbb73d3b03fd6be5e at block 10148633.\n(2) execute(0xaacaaf88) on the recovery module relays executeRecovery(0xb0ba4da0)(wallet 0xe545b9a69bff1bf0ed2e922551dda4afc8ee8f66, 0x56f17dd1c69ee819901006e462b76e7a2ea75ef8) with nonce 2019. ecrecover returns guardian 0x7ee593e111499638396a66b89487679bceb375a5. The full call input is byte-identical (sha256 prefix 1478b2aa20da37db) to source-9, 0xac549a6057816c740734a03b7c0bf1996da14102618146c21d5a1be9b5acb28d at block 11266059, sent by that guardian. The recovery log (topic 0x5f59bfd9...) records executeAfter 0x14a8b = 84619, and finalizeRecovery (0x315a7af3) in the same transaction calls wallet setOwner. The wallet's slot 2 owner moves from 0x799ab080bb27833f103073db69207f3498a583c5 back to 0x56f17dd1....\n(3) Inside a 0.5 WETH Balancer flash loan, the contract calls execution-module proxy 0x4e50adfc953551286bbd7fee2b2b846d1d227394.execute 19 times. Every call has the identical input (sha256 prefix cdf8754c737b7257), equal to source-10, 0xb6e27d6a6589b6a5e5b38d52e56b4dc9d753a519304a51a892dd42806f79b5f9 at block 11948627. ecrecover returns 0x56f17dd1..., which equals wallet.owner() at that point. Each call self-invokes 0xe92bdbf8, a wallet swap of 1.061908909163406246 ETH to MARK 0x67c597624b17b16fb77959217360b7cd18284253, between the attacker's buy and sell on MARK/WETH pair 0x6f23d2fedb4ff4f1e9f8c521f66e5f2a1451b6f3. The prestateTracer diff shows no storage change at all on the execution-module proxy across the 19 successful executes, so no nonce or signed-hash is consumed. The recovery module consumed nothing for the replayed recovery either.\nLeg 2 is 0xa0ee8f914205a948c79eca039b7d8265537eb220472c9be1455d3321f1bd571b, block 26225803, tx index 1, timestamp 1792403015. It replays the input with sha256 prefix 68b92afca67a5fd8, from source-11 (0x04ffd517ce6db03b44eecb5d8b401c8200d19a7617bd5668d88c7d53fc0c2c36, block 13485695), 9 times on wallet 0x5a79e5772493cf4329682d202aa2d28f85a85440, with no module or wallet storage change.\n\nEarliest-exercise scan. trace_filter toAddress over blocks 10148526-26225803 for the execution module (52861 frames) and 10148627-26225803 for the recovery module (24606 frames), in 10000-block windows with 0 errors. Execute senders before the anchor: execution module 0x80717af9fba997e467e631341bde91946cea46c6 (20442), 0xd33814c56fdacdc7f084a5443d600ee5464452e7 (2155), 0x03f6263f9eaeee7b51348cbdf9b5bcdfa697c058 (232) and the factory (1). Recovery module guardian 0x7ee593... (5815), factory 0xfdcab1b4e6292ddd540a3c535f36d32d879aa78a (1653), and a single reverted call from 0x8a7b54864080b3aeb3321836c1b891c7485e35ec at block 11947137. 0xd338 deployed both modules and the impls, and Etherscan txlist shows it funded 0x8071 (block 10460059) and 0x03f6 (block 10271472). On the execution module, 71 inputs were executed successfully more than once before the anchor, at blocks 10290599-14873333. Every copy came from 0xd338 or 0x8071, as operator relayer double-submissions. On the recovery module, the only input ever executed twice with success, other than factory-sent 0xc90db447 calls, is the e545 recovery that the anchor replayed. No non-operator address succeeded through either module before the anchor, so the anchor is the first adversarial exercise.\n\nTargets. Both modules are AdminUpgradeabilityProxy contracts (verified, solc 0.5.3) with runtime hash 0x17404120e429d743f170be02a42dd5018a3d340863ef7c7bf41db1baab1a1cd7, created by 0xd338. The execution module was created in source-3 at block 10148526 index 83, the recovery module in source-4 at block 10148627 index 35. Implementations are unverified. Recovery impl 0x9996396280fbf9271ba2dd66bea8326207df50a0 (runtime hash 0x8aa06a07e34e4154f2d7955c3f81f1b5bb4cc966d6ef8f5515f6bcd41a618af0 at 12039286 and 26225797) was created in source-8 at block 12039285. It was activated by the proxy's only Upgraded event (topic 0xbc7cd75a..., topic1 = impl), source-6 at block 12039286 tx index 69 log 75. The EIP-1967 slot 0x3608...bbc read 0xd56d4f9e19897b94d68938fe8ad1a5ff975f112f at 10148627 and 12039285, then 0x9996 at 12039286 and 26225797. Execution impl 0x7cd62b0258cc51ca988cafc6ff0597516c844b03 (hash 0xd03dec3dd642267ec3fe52980f9db3887ee36bb982247bdba485ce39519717c3) was created in source-7 at block 10809691 and activated by the last of nine Upgraded events, source-5 at block 10809692 tx index 34 log 61. Its slot was 0xef381b4019eb2c409e39af9dbd132746bd99d5b1 at 10809691 and 0x7cd6 at 26225797. The scans saw exactly 9 and 1 upgradeTo frames respectively. Wallet AuthorisedModule logs (topic 0x8de0fe8d...) exist only in the wallets' creation blocks (e545: 10297281, 7 modules including both proxies; 5a79: 10273580), so no later module activation. Knot: the recovery impl activation (12039286) is later than the execution impl activation (10809692), and the anchor needed the recovery leg to reinstate the signer of the replayed swap. Code age = 1792402955 - 1615759229 = 176643726 s.\n\nLoss, from prestateTracer and callTracer flows. e545 ETH went 21.132293235240732435 -> 0.469218241692900632, a loss of 20.663074993547831803: 20.176269274104718674 into the swaps and 0.486805719443113129 in relay refunds to 0xd338. 5a79 lost 9405.357354 USDC: 9000 into the swaps and 405.357354 in refunds. The wallets received 0.133092375828550095 and 0.318735713949916827 MARK from a pool with about 0.001 WETH of depth, not subtracted. The attacker received 48778.499253 + 1877.419234 USDC from Uniswap V2 USDC/WETH 0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc. DefiLlama coingecko:ethereum is 2443.8032544280622 at 1792402977 (USDC 0.99986, valued at par). Total 50496.4899157233 + 9405.357354 = 59901.8472697233 USD, against SlowMist's reported ~59.8k. DeFiHackLabs Argent_exp.sol (source-12) agrees on the replayed signatures and amounts. It labels 0x56f17dd1... attacker-controlled, but the onchain evidence shows it is the wallet's 2020 owner and the signer of the replayed 2021 swap."
+    }
+  ],
+  "discovery": [
+    "web:2026-10-19:argent-style-smart-wallet"
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [
+      "Before the attack, the operator's own relayers often submitted the same execute payload twice, and both copies executed: 71 execution-module inputs between 2020 and 2022. All came from operator-controlled relayers (0xd33814c56fdacdc7f084a5443d600ee5464452e7, which deployed the modules, and 0x80717af9fba997e467e631341bde91946cea46c6 and 0x03f6263f9eaeee7b51348cbdf9b5bcdfa697c058, both funded by it). They were treated as operator double-submissions of owner-authorised actions, not exploitation, and do not move the anchor. No non-operator address ever successfully executed through either module before the anchor.",
+      "The wallet stack's operator and brand are not identified because the factory, wallet and module implementations are unverified. The record follows the ledger name 'Argent-style smart wallet'."
+    ],
+    "reviewSourceIds": [
+      "source-14"
+    ]
+  }
+}

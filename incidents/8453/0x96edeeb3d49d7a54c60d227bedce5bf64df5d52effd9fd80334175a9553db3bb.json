@@ -5,7 +5,7 @@
     "name": "Kipseli",
     "slug": "kipseli"
   },
-  "name": "Kipseli PropAMMWrapper quote-unit mismatch",
+  "name": "Kipseli PropAMM pays USDC-denominated quotes as arbitrary tokenOut",
   "incident": {
     "chainId": 8453,
     "exploit": {
@@ -15,56 +15,133 @@
       "timestamp": 1776806657
     },
     "attackerAddresses": [
-      "0x2352a1fca90182509dca9c12b2cad582a38e8b82"
+      "0x2352a1fca90182509dca9c12b2cad582a38e8b82",
+      "0x74513519689b1fb427747624a4dd87b3849d39cd",
+      "0xeb179b0179836c6b634056db60855234d6af3338",
+      "0x9d05357c1323fdde27e8a593d51997a297e825cc",
+      "0x1c7f24625dbe1091d73ae6e236cfdda59f0e85db"
     ]
   },
-  "summary": "PropAMMWrapper paid out the integer returned by a USDC-denominated (6-decimal) quoter as raw units of tokenOut without asserting tokenOut was the quote token, so a WETH -> cbBTC route worth about 92 USDC transferred ~0.926 cbBTC (8 decimals) instead.",
+  "summary": "Kipseli's PropAMM core 0xc2be7b94 prices every swap through a quoter whose implementation returns a USDC (6-decimal) amount whenever tokenIn is a listed base asset, ignoring tokenOut, and the core then transfers that integer of the caller-chosen tokenOut from its inventory wallet without asserting that tokenOut is the USDC quote token. The check was latent while callers needed a Kipseli-signed quote; on 2026-04-14 Kipseli's Safe whitelisted the public, unauthenticated PropAMMWrapper 0xd35c6717 as a signature-exempt caller and assigned it a quoter. Through the wrapper, 0.04 WETH routed to cbBTC was quoted at 92.61 USDC and paid out as 0.92610395 cbBTC; the attacker and two copycats repeated it in 20 more swaps across 15 transactions until the wrapper was de-whitelisted.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 72350,
+      "amount": 83759.34350523425,
       "valuationTimestamp": 1776806657,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-5",
+        "source-8",
+        "source-9",
+        "source-10"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+          "symbol": "cbBTC"
+        },
+        "amount": "0.92610395",
+        "usdValue": 70040.58349689025,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1776806657,
+          "unitPriceUsd": 75629.28923571727,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-10"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+          "symbol": "cbBTC"
+        },
+        "amount": "0.18150122",
+        "usdValue": 13718.760008344001,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1776807197,
+          "unitPriceUsd": 75584.94652732363,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-5",
+          "source-10"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Exact gross depletion of Kipseli's inventory wallet 0xbee3211ab312a8d065c4fef0247448e17a8da000: the cbBTC Transfer logs from the wallet to the PropAMMWrapper in every non-USDC wrapper swap from the anchor to the 2026-04-22 de-whitelisting. The anchor paid 0.92610395 cbBTC; 15 later transactions (20 swaps, source 5) by the anchor attacker 0x2352a1fc (via 0x74513519) and copycats 0xeb179b01 and 0x9d05357c (via 0x1c7f2462) paid 0.18150122 cbBTC, the last at block 45023918. The wallet received 0.047701350566249097 WETH (about $110) of attacker inputs in exchange; under the gross basis these are not netted. The anchor component uses DefiLlama's cbBTC price at the anchor; the follow-up component uses the price at the first follow-up (1776807197), a conservative choice because cbBTC rose to $78,102 by the last follow-up. The seed's $72,350 covered the anchor only.",
+    "realizedAt": 1776837183
   },
   "targets": [
     {
       "id": "target-1",
-      "executionAddress": "0xd35c6717cca1e04696b694dcb1643ac3620d2152",
-      "relationship": "unknown",
+      "executionAddress": "0xc2be7b94d5498b1aceb914f3a1dec4ce502d235f",
+      "relationship": "direct",
       "deployment": {
-        "timestamp": 1776158735,
+        "timestamp": 1771948613,
+        "blockNumber": 42579633,
+        "transactionHash": "0x7aa8bf21c93d858eb3ed800865e6e71231cb834a9c7a5f5a53c2a6f945157cb9",
+        "transactionIndex": 270,
         "creatorAddress": "0xaee25670e53e86e1e6247c77fdaaf422a3c55b8d"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1776159911,
+        "blockNumber": 44685282,
+        "transactionHash": "0x90313e3a8d543f30bf30b6c3911222ef052770ce9c4a10c493399ee0e27f5910",
+        "transactionIndex": 59,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0xca369e97cc161c3c3a7368f9bc55a47f36a0a91e",
+          "callData": "0xdec94839000000000000000000000000d35c6717cca1e04696b694dcb1643ac3620d2152",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "Kipseli's Safe 0x351bb653a688a26e263a0afaf74cbf8854e32cea executed a MultiSend that set whitelistedSigner(PropAMMWrapper) from 0 to 1 on the signature registry 0xca369e97 and assigned quoter 0xce6e5008839dc2037fb9c8930c0b3e26a04eb4c5 to the wrapper as caller in the PropAMM core (selector 0x526b94e9). This made the public, unauthenticated wrapper a signature-exempt route into the core's unchecked tokenOut payout. An eth_call replay of the wrapper's WETH->cbBTC swap reverts one block earlier and pays 0.21887609 cbBTC for 0.04 WETH one block later. The setters emit no event; the Safe's ExecutionSuccess is log 324. The registry entry stayed 1 until the post-exploit revoke at block 45026800. The 2026-04-20 switch of the wrapper's quoter to the new router 0x579f7d1c, which forwards to the same quote implementation, changed only the payout size: the replay at block 44952717, before the switch, already paid 0.46104780 cbBTC."
       },
-      "codeAgeSeconds": 647922,
-      "failureModeId": "provisional:eip155:8453:0x96edeeb3d49d7a54c60d227bedce5bf64df5d52effd9fd80334175a9553db3bb:failure-1",
+      "codeAgeSeconds": 646746,
+      "failureModeId": "failure:kipseli-propamm-unchecked-tokenout-quote-unit",
       "evidence": {
         "identitySourceIds": [
-          "source-3",
-          "source-4"
+          "source-1",
+          "source-4",
+          "source-6",
+          "source-10"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-6",
+          "source-7",
+          "source-10"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The PropAMM core, quoter and signature modules are unverified; root cause rests on archival traces, eth_call replays and quoter probes rather than published source.",
+          "The quote implementation 0x3f1aa1c608544e4de647f0afe90e471edb239a74 (fixed runtime since 2026-02-03), which ignores tokenOut for base-asset inputs, is treated as a pricing dependency whose output for base-asset inputs is always in quote-token (USDC) units; the missing tokenOut assertion and the payout are in the core, so it is not a separate target. The verified PropAMMWrapper only forwards to the router and is not defect-bearing."
+        ],
+        "reviewSourceIds": [
+          "source-10"
         ]
+      },
+      "codeArtifact": {
+        "address": "0xc2be7b94d5498b1aceb914f3a1dec4ce502d235f",
+        "codeHash": "0xc4a945f2f87e2c27e958695bb76ccefde1f11a942296935855e40be7f06d45b4"
       }
     }
   ],
@@ -89,18 +166,87 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x7aa8bf21c93d858eb3ed800865e6e71231cb834a9c7a5f5a53c2a6f945157cb9"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction-set",
+      "chainId": 8453,
+      "transactionHashes": [
+        "0x05a9411cc0f561638fe87368235604560dc51d61c88faf2c2ef0717f704aed17",
+        "0xa704185b0d7bfa0a7013155c18e258b76edb71b3430082d22b18d8805ed821a8",
+        "0xc0b8019de663d86ebad281c78c93d729d6358c0c3130c9de5f3196fa21708875",
+        "0xa72dcbd7907f78f4c4191b8e11e3067aa9a9a0abd6a7a58100108d5b253252e6",
+        "0x7be19a16f2a648a0a2c60560e0a0f0884597a17f111bc2830e80323944b53195",
+        "0x0c9c47a3b40b75a67d18f3d6be40d3cadbf89d02e7db43c62f4c0a82b966e229",
+        "0x256f9d137e17a0d23301dc15cd951b89b145268fc9f4448ec0c0084949c090f5",
+        "0xbca4fe0db30c5d928bd0975b72dab21154a9d5094e8f483ed4f7a6025218315a",
+        "0xa3921c4a6f1dc0689411203de57cb619d76d837fcce9845bc2e48e8834f59fb0",
+        "0xcb5953b06c6039399089571192ab9cdb1987a39e22348617886df284c3faaa7f",
+        "0x3c72adace24e70799f7df0565a60040179d4d6835a58be61412b9bb0ed78dad4",
+        "0x4d6a15953465305281ea127da8e36541a2f3140a5793a71bdbd825facfe413d1",
+        "0x58a4fc75c6c917879dce3efb39b57676f7f643d8fea472a858bed9e2eea8bff6",
+        "0x465daeaccf986b950801f04eccda928ab98bb65667d3b436f12b0ddee6a872ef",
+        "0x1b88bd76988f8c03dc80e44ebef8efbcb341e7e6395064fae196dfd491b085a3"
+      ]
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x90313e3a8d543f30bf30b6c3911222ef052770ce9c4a10c493399ee0e27f5910"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x8035f9206dacde8a4a33f6a01009cc6afc5aceef6c7c5e1443648faa089a157d"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1776806657/base:0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+      "observedAt": 1796073683
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1776807197/base:0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+      "observedAt": 1796073683
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:21:23Z",
+      "note": "Claude Opus 5.5 review, superseding the seed note (source 12). RPC: BASE_RPC_URL (archival; debug_traceTransaction and debug_traceCall with callTracer). Anchor trace: attacker EOA 0x2352a1fc calls helper 0x74513519 with 0.04 ETH, which wraps WETH and calls verified PropAMMWrapper 0xd35c6717.swap(WETH, 0.04e18, cbBTC, 1, helper). The wrapper (verified source, immutable propAMM = router 0x71c2ed90, passes empty verificationData) calls router.swap(...) 0xecd47daa; router forwards to its swapImpl 0xa05de8fe (selector 0xcce096f3, caller identity = wrapper), which calls the PropAMM core 0xc2be7b94. The core: (1) staticcalls the quoter assigned to this caller, 0x579f7d1c.0x051c09ea(WETH, 0.04e18, cbBTC, ts), which staticcalls implementation 0x3f1aa1c6 -> 92,652,616 and returns 92,606,289; (2) risk module 0xe00b0150.0x6f3ac038 -> 92,610,395; (3) signature module 0x6ecc1635.0x6e81b9b7(wrapper, WETH, amountIn, cbBTC, 92,610,395, ts, empty sig), which reads registry 0xca369e97.whitelistedSigner(wrapper) = 1 and accepts without a signature; (4) transfers 0.04 WETH to inventory wallet 0xbee3211ab312a8d065c4fef0247448e17a8da000 and transferFrom(wallet -> wrapper, 92,610,395 cbBTC units) (cbBTC log 766), emits Swap log 767 and records -92,610,395 in the quoter's inventory call 0xe6c20bf8. No step compares tokenOut with USDC. Quoter probes at block 45008654 (eth_call from authorised callers): the implementation returns 0x585c448 (USDC units) for WETH->USDC, WETH->cbBTC and WETH->VIRTUAL alike, and 0x2d1741d5 for cbBTC->USDC and cbBTC->WETH alike; only USDC-in quotes depend on tokenOut. getListedTokens() = [WETH, cbBTC, VIRTUAL]. Root cause: the core pays the quote-token-denominated integer in the caller-chosen tokenOut. Age history: runtime hashes of wrapper (0x9337a6be...), router (0x66533a88...), swapImpl (0x9c3224b0...), core (0xc4a945f2f87e2c27e958695bb76ccefde1f11a942296935855e40be7f06d45b4), quote implementation (0x00b4526d...), risk (0x2aa92a86...), signature module (0x4a740750...) and registry (0x3ec9237e...) are identical at blocks 44685281 and 45008654; none is a proxy. The core was created directly by 0xaee25670e53e86e1e6247c77fdaaf422a3c55b8d in source 4 (block 42579633 index 270). Owner of all modules is Safe 0x351bb653a688a26e263a0afaf74cbf8854e32cea; Etherscan txlist of the Safe (105 txs, blocks 41.6M-45.2M) was decoded including MultiSend payloads, together with the deployer's 1203 txs. Wrapper-relevant changes: block 44685282 index 59 (source 6): registry 0xb092145e(wrapper, 1) and core 0x526b94e9(quoter 0xce6e5008, caller wrapper); block 44952718 (source 7): quoter role moved to new router 0x579f7d1c and core 0x526b94e9(0x579f7d1c, wrapper); block 45026800 (source 11, post-exploit): registry 0xb092145e(wrapper, 0). whitelistedSigner(wrapper) reads 0 at 44685281 and 1 at 44685282. eth_call replay of wrapper.swap(WETH, 0.04e18, cbBTC, 1, R) from a fresh account with WETH balance/allowance state overrides: block 44685281 reverts AccessControlUnauthorizedAccount(0x34e48362..., quoter role) because the wrapper had no assigned quoter; 44685283 returns 21,887,609 cbBTC units (debug_traceCall: quoter 0xce6e5008 -> implementation 0x3f1aa1c6, whitelist bypass, wallet transferFrom); 44952717 returns 46,104,780; 44952719 returns 92,148,092; 45008654 returns 92,610,395; 45026801 reverts 'sanity'. Hence the vulnerable route came into existence at 44685282 (age 1776806657 - 1776159911 = 646746 s); the 44952718 quoter swap only enlarged payouts and forwards to the same implementation, so it is exposure, not a reset. Wrapper creation (block 44684694) precedes the reset. Earliest exercise and campaign: Etherscan getLogs of every core Swap (topic 0xa441699e...) over blocks 42579633-45300000 returns 348,625 logs; decoding tokenIn/tokenOut shows only USDC-paired swaps except 21 WETH->cbBTC swaps, all with caller = wrapper, the first being the anchor (log 767) and the last at block 45023918; no other caller ever executed a non-USDC pair. Receipts confirm one wallet cbBTC Transfer per swap (six in 0xa72dcbd7...). Follow-up senders: 0x2352a1fc (7 txs sent to helper 0x74513519), 0xeb179b01 (2 contract-creation txs) and 0x9d05357c (6 txs via 0x1c7f2462). Wallet cbBTC out: anchor 92,610,395 units, follow-ups 18,150,122, total 110,760,517 (1.10760517 cbBTC); WETH in 47,701,350,566,249,097 wei. DefiLlama base:cbBTC 75629.28923571727 at the anchor (obs 1776806644) and 75584.94652732363 at the first follow-up (obs 1776807184); later follow-ups saw up to 78102.18, so the follow-up valuation is a lower bound. BlockSec (source 2) names the missing tokenOut == QUOTE_TOKEN check; its 'router' label 0x579f7d1c is the per-caller quoter router in this trace."
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x29d8d6f1ab4ceb29caf64851d629554b42511013639f37b1a6b2beb99c6bf43a"
+    },
+    {
+      "id": "source-12",
       "type": "review-note",
       "note": "onchain review: victim is the verified PropAMMWrapper created 2026-04-14 by 0xaee25670e53e86e1e6247c77fdaaf422a3c55b8d (not the attacker), no Upgraded events - the exploited code was 7.5 days old. DefiLlama records $72,350 (Input Validation / Missing Input Validation, Base)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
     ]
   },
   "discovery": [
+    "dfhl:src/test/2026-04/KipseliPropAMM_exp.sol",
+    "seed:kipseli:2026-04-21:kipseli-propammwrapper-quote-unit-mismatch",
     "web:2026-04-22:kipseli-router"
   ]
 }

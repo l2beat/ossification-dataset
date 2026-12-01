@@ -5,7 +5,7 @@
     "name": "Transit Swap",
     "slug": "transit-swap"
   },
-  "name": "Transit router exactInputV3Swap arbitrary pool call",
+  "name": "Transit router exactInputV3Swap trusts a caller-supplied first-hop pool's amountOut and sells router-held fees",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,441 @@
       "timestamp": 1703037712
     },
     "attackerAddresses": [
-      "0xf7552ba0ee5bed0f306658f4a1201f421d703898"
+      "0xf7552ba0ee5bed0f306658f4a1201f421d703898",
+      "0x7d7583724245eeebb745ebcb1cee0091ff43082b",
+      "0xddaaedcf226729def824cc5c14382c5980844d1f",
+      "0x7cb74265e3e2d2b707122bf45aea66137c6c8891",
+      "0xdfa0e64da6924bfc3889a556ce33b42816dc681d",
+      "0xa747af2a527e72ce303353b458a1c51ebcd53188"
     ]
   },
-  "summary": "The Transit router's exactInputV3Swap path treats the caller-supplied pools array as trusted call targets, so the attacker pointed the first hop at its own contract and drained the router's held balances.",
+  "summary": "TransitSwapRouterV5 0x00000047 keeps swap fees in its own balance. Its exactInputV3Swap accepts a caller-supplied pools array and checks each hop only by the token0/token1/fee the address reports. It trusts the amountOut returned by pool.swap as the next hop's input, and pays real PancakeV3 pools in the swap callback from its own balance. The attacker passed its own contract as the first hop, which returned the router's whole USDT balance (43,841.87) as output without delivering anything. The router then sold that USDT into PancakeV3 pool 0x36696169 for 173.91 WBNB to the attacker's pair. Over the next 5,370 blocks four other actors repeated the pattern against the router's BUSD, USDC, ETH, BTCB, CAKE, USDT and thin-token fee balances. Transit then swept the rest and disabled both V3 factory indexes at block 34511786.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 43845,
+      "amount": 53977.08214704769,
       "valuationTimestamp": 1703037712,
-      "method": "unspecified",
+      "method": "other",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-5",
+        "source-6"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "44162.057426982666288469",
+        "usdValue": 44162.05742698267,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1703037712,
+          "unitPriceUsd": 1.0,
+          "sourceIds": [
+            "source-1",
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "2000.026236592463480888",
+        "usdValue": 2000.0262365924634,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1703047244,
+          "unitPriceUsd": 1.0,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+          "symbol": "USDC"
+        },
+        "amount": "628.105052053647319297",
+        "usdValue": 628.1050520536473,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1703047703,
+          "unitPriceUsd": 1.0,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
+          "symbol": "ETH"
+        },
+        "amount": "0.437717078976474505",
+        "usdValue": 961.0647501131167,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1703046029,
+          "unitPriceUsd": 2195.63,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+          "symbol": "BTCB"
+        },
+        "amount": "0.014242621932434062",
+        "usdValue": 607.1344877357992,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1703046138,
+          "unitPriceUsd": 42628.0,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82",
+          "symbol": "CAKE"
+        },
+        "amount": "149.985984180427047228",
+        "usdValue": 325.4695856715267,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1703046019,
+          "unitPriceUsd": 2.17,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x88da9901b3a02fe24e498e1ed683d2310383e295",
+          "symbol": "BabyGrok"
+        },
+        "amount": "178955768298875.197203486",
+        "usdValue": 1010.9453487258266,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703045976,
+          "unitPriceUsd": 5.649135304973463e-12,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x4507cef57c46789ef8d1a19ea45f4216bae2b528",
+          "symbol": "TOKEN"
+        },
+        "amount": "107877.130681891",
+        "usdValue": 2127.0325200602974,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703046483,
+          "unitPriceUsd": 0.019717177372213474,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x0d8ce2a99bb6e3b7db580ed848240e4a0f9ae153",
+          "symbol": "FIL"
+        },
+        "amount": "87.012077729274857971",
+        "usdValue": 451.10359808117596,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703048279,
+          "unitPriceUsd": 5.184379109814131,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xb8c3e8ff71513afc8cfb2dddc5a994a501db1916",
+          "symbol": "YON"
+        },
+        "amount": "746729.851126231560427426",
+        "usdValue": 0.5092282992585455,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703048642,
+          "unitPriceUsd": 6.819444789712345e-07,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xfe8bf5b8f5e4eb5f9bc2be16303f7dab8cf56aa8",
+          "symbol": "BIBI"
+        },
+        "amount": "148110208772.450876221288831526",
+        "usdValue": 239.18500535288436,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703049578,
+          "unitPriceUsd": 1.61491235030501e-09,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x4d7fa587ec8e50bd0e9cd837cb4da796f47218a1",
+          "symbol": "SAFE"
+        },
+        "amount": "280.289805920991303717",
+        "usdValue": 418.83794104458616,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703049578,
+          "unitPriceUsd": 1.494303154081348,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbf5140a22578168fd562dccf235e5d43a02ce9b1",
+          "symbol": "UNI"
+        },
+        "amount": "64.160632046400764985",
+        "usdValue": 379.59699150283166,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703049578,
+          "unitPriceUsd": 5.916353679750355,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x6d57f5c286e04850c2c085350f2e60aaa7b7c15b",
+          "symbol": "GrokGirl"
+        },
+        "amount": "48980081078524.054549811",
+        "usdValue": 217.42832771365397,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703049578,
+          "unitPriceUsd": 4.4391173498687455e-12,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x570a5d26f7765ecb712c0924e4de545b89fd43df",
+          "symbol": "SOL"
+        },
+        "amount": "2.489876423731321347",
+        "usdValue": 185.43721598904384,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703051537,
+          "unitPriceUsd": 74.47647370030846,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x57185189118c7e786cafd5c71f35b16012fa95ad",
+          "symbol": "BEFE"
+        },
+        "amount": "492939.889273421725165833",
+        "usdValue": 175.11131791961094,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703051537,
+          "unitPriceUsd": 0.00035523868473642833,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x8ff795a6f4d97e7887c79bea79aba5cc76444adf",
+          "symbol": "BCH"
+        },
+        "amount": "0.386602068229371887",
+        "usdValue": 88.0371132092967,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1703051537,
+          "unitPriceUsd": 227.72023339788262,
+          "sourceIds": [
+            "source-5",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross depletion of the router's fee-held token balances across the anchor and 13 same-path transactions by four later actors, 34506417-34511011. The amounts are the router -> real-pool Transfer logs. The router received nothing in return; the only input was the callers' 0.01 BNB and 1 wei swaps. USDT, BUSD and USDC are valued at par. ETH, BTCB and CAKE use DefiLlama quotes. The eleven thin tokens use the WBNB or USDT the real-pool leg paid for them, valued at DefiLlama WBNB. The aggregate mixes bases, so its method is other. The Safe rescue sweep (0x72d3cd79) and earlier executor sweeps are the project's own withdrawals and are not loss. Router-held WBNB is excluded, because its swap inflows emit no Transfer log and its balance never exceeded 1.11 WBNB. User token approvals were not reachable through this path.",
+    "realizedAt": 1703051537
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x00000047bb99ea4d791bb749d970de71ee0b1a34",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x00000047bb99ea4d791bb749d970de71ee0b1a34",
+        "codeHash": "0xdfe1700faca15b9b53b879174904c8b0827ca49e609fcac34ef2035ae4f23c3b"
+      },
       "deployment": {
+        "transactionHash": "0x754ee24b5f2e1c30e3417b208d12ba29fe8ecd8b3873d6f06434b64e5b54c4a9",
+        "blockNumber": 31326299,
+        "transactionIndex": 30,
         "timestamp": 1693464230,
         "creatorAddress": "0xca2a489cb8ab1c5c56933a319ec386f44377d778"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1693464587,
+        "blockNumber": 31326418,
+        "transactionHash": "0xaf8fd5eae5ebe455fbe82d5242f7964149557c833ef1a9eaf472beae35810dd7",
+        "transactionIndex": 133,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x00000047bb99ea4d791bb749d970de71ee0b1a34",
+          "callData": "0x1975b0960000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c0000000000000000000000000000000000000000000000000000000000000001",
+          "valueBefore": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000000000000000000000041ff9aa7e16b8b1a8a8dc4f0efacd93d02d071c9000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000206ce8eb472fa82df5469c6ab6d485f17c3ad13c8cd7af59b3d4a8026c5ce0f7e2",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000006000000000000000000000000041ff9aa7e16b8b1a8a8dc4f0efacd93d02d071c9000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000206ce8eb472fa82df5469c6ab6d485f17c3ad13c8cd7af59b3d4a8026c5ce0f7e2"
+        },
+        "description": "Executor 0xca2a489c's changeAllowed toggled WBNB (and 0x0efb5fd2) into _wrapped_allowed, so transitAllowedQuery(0, WBNB, 1).isWrappedAllowed went false -> true. _executeV3Swap requires an allowed wrappedToken on every call, and the anchor's real hop needs factory index 1, which was set 41 blocks earlier (0x88d9c4a0, block 31326377). This is the last wiring step that opened the V3 entry. Fee rates, executor transfer and cross-caller toggles do not gate the path. Both settings were unchanged at block 34506416."
       },
-      "codeAgeSeconds": 9573482,
-      "failureModeId": "provisional:eip155:56:0x93ae5f0a121d5e1aadae052c36bc5ecf2d406d35222f4c6a5d63fef1d6de1081:failure-1",
+      "codeAgeSeconds": 9573125,
+      "failureModeId": "failure:transit-v3-router-unverified-hop-amountout-pays-router-balance",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-4",
+          "source-9"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-7",
+          "source-8",
+          "source-9"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternative: router deployment (block 31326299, 9,573,482 s), 357 s earlier than the wrapped-token enablement used here.",
+          "The pre-anchor scan for earlier exercises sampled router balances of USDT, WBNB, BUSD, USDC, ETH and BTCB. It would miss a small earlier drain of another token, or one that fee inflows inside a 500-block interval fully masked."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
       }
     }
@@ -89,15 +475,73 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x754ee24b5f2e1c30e3417b208d12ba29fe8ecd8b3873d6f06434b64e5b54c4a9"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0xe8c4bd1a060f8674169d4e4628c0402c695908e24514a1663a33ef6b072ad936",
+        "0x1aee4ef27743b3e55f4f351501a7b5f6a5ff4f85a006da3fcc074dd59b023113",
+        "0x123d8fd5b797d23dc7ccc1242e97da0096fd2418bba1a4c02ac7296b6c44df85",
+        "0xd68b4b11ed2b03d33c6ac4322467b4e4e21dc04c8178ad2c27b5cc1d9678f965",
+        "0xbe244e669c2e4ce235da54aede64dbef867c61ba8354947596f784c859856dc5",
+        "0xef796154686c486b6c080c1be8fac877bc876a469d94d0c3fae37dbfe6873dcd",
+        "0x58d69b2f575c658af5fafae200789832c23318e7d59fdbdb38ba2301edd29a54",
+        "0x08500ea5974d9d57be8e213790fb21df17d460115d429583c4ef715321208f6e",
+        "0x657e85022e397ee90e5a1db63b2e6756222f49829a4084b9d068e790d83ff211",
+        "0xb3b4fddb4189d27c70796af237d98abeb3e801eebf491a14e55276b66f0e4f66",
+        "0x64ed64c2d62cce7b17ac07f68f1cb8899b3b0f4d7059a909bfc936960127e086",
+        "0x1a669165a7ae0e543633be8fc4b2703e32e78e5fa414060b5a14b32501c084ec",
+        "0xaf7582605cf5b96163e0b852470ba868ec085eaf16ab456fcd358421dd5a2e7d"
+      ]
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1703046153/coingecko:binancecoin,coingecko:ethereum,coingecko:bitcoin,bsc:0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c,bsc:0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82,bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c,bsc:0x2170ed0880ac9a755fd29b2688956bd959f933f8?searchWidth=600",
+      "observedAt": 1796087848
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xaf8fd5eae5ebe455fbe82d5242f7964149557c833ef1a9eaf472beae35810dd7"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x88d9c4a0a466eb44696c183fa41fcab3b1a891db6ea6272de081a1cec3a7d740",
+        "0x2f0053b5c376a6adbb28673ad48a803ca000c27bcc3ce14bc64ceb5aa166f497",
+        "0x0a8e08a5b4e44101637354809ddbc24ce7925bd776db30ec18b434f0a90e8e3b",
+        "0xb9603ee3e74f336a83fe06073b443539fa58d3deb5f2197a321fe7078a7103a1",
+        "0x72d3cd793ea7e17b1868ff2f0cc8292b48356a0512ba25a8cb4b1b03074b4ac5",
+        "0x99c18ce675a9d9286b819871c4b12f3062773c8dadfb8670ef480b5855622ec8"
+      ]
+    },
+    {
+      "id": "source-9",
       "type": "review-note",
-      "note": "onchain review: victim 0x00000047bB99ea4D791bb749D970DE71EE0b1A34 created 2023-08-31T06:43:50Z by 0xca2a489cb8ab1c5c56933a319ec386f44377d778, which is not the attack-tx sender 0xf7552ba0ee5bed0f306658f4a1201f421d703898; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain). Loss taken from the PoC run log (173.907 BNB withdrawn); at ~USD 250/BNB in December 2023 that is roughly USD 43K. 173.9 BNB x $252.12/BNB at the incident timestamp 1703037712 (DefiLlama coingecko:binancecoin) = $43,845."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:25:22Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_call, eth_getLogs) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation). This RPC's eth_getLogs sometimes returns a wrong transactionHash, so every log-derived transaction was re-resolved with eth_getTransactionByBlockNumberAndIndex. The seed's '173.907 BNB withdrawn' is the WBNB the anchor's real-pool hop paid to the attacker's pair. The victim depletion is the router's own 43,841.87 USDT, and later actors drained the remaining fee balances.\n\nROOT CAUSE. TransitSwapRouterV5 0x00000047 is verified (solc 0.8.18, not a proxy). It keeps the trade fee inside the router: calculateTradeFee returns amount - fee, and the executor sweeps balances with withdrawTokens. In UniswapV3Router._executeV3Swap, for a multi-hop path each caller-supplied pools[i] passes only _verifyPool. That check reads token0/token1/fee from the address itself and never confirms that the address is a factory-deployed pool. _swap then calls pool.swap and takes amountOut from the pool's own return value. That amount becomes the next hop's amountIn without any balance check. The next hop is a real PancakeV3 pool, which passes _verifyCallback (CREATE2 address from the allowed factory index), and the router pays it in pancakeV3SwapCallback with TransferHelper.safeTransfer from the router's own balance. A fake first hop that reports amountOut = router.balanceOf(token) therefore makes the router sell its fee balance into a real pool, with dstReceiver chosen by the caller. User allowances are not reachable on this path, because srcToken is pulled only from msg.sender.\n\nANCHOR. Source-1 (block 34506417, index 16): EOA 0xf7552ba0 calls its contract 0x7d758372, which calls exactInputV3Swap 0xb9b5149b with srcToken ETH (value 0.01 BNB), fee = amount - 1 wei (so actualAmountIn = 1 wei and no fee signature is needed), wrappedToken WBNB, dstReceiver 0xece3f264 (an attacker WBNB pair) and pools [0x01..7d758372, 0x01..36696169]. Pool digit 1 selects factory index 1. The router calls 0x7d758372.swap (factory() reverts, so it is not a pool). The contract reads USDT.balanceOf(router) = 43,841.867959016089190183 and returns it as the output. The router then calls PancakeV3 pool 0x36696169 (factory 0x0bfbcf9f) to swap that amount. Log 20 shows the router paying 43,841.867959016089190183 USDT to the pool, and log 19 shows the pool paying 173.907186477338745776 WBNB to 0xece3f264, which the attacker removed via removeLiquidityETH and sent 100 BNB to Tornado (0x7531af19). Its earlier attempts at 34505692, 34506003 and 34506145 reverted.\n\nEARLIEST EXERCISE AND CAMPAIGN. Every exercise sells router-held tokens that the router did not receive in the same transaction, so router balances fall. balanceOf(router) for USDT, WBNB, BUSD, USDC, ETH and BTCB was sampled every 2,000 blocks from 31326299 to 35500000, and every 500 blocks for the first five from 31326299 to 34506417. Before the anchor the only falls are the executor sweeps 0x2f0053b5 (32045239, withdrawTokens 0x0e8cc705 by executor EOA 0xca2a489c), 0x0a8e08a5 (33159544) and 0xb9603ee3 (34054449), the last two Safe 0x088f6892 execTransaction calls; all pay treasury 0xea83694b. For 34506417-34511786, eth_getLogs Transfer with from = router and to = router was netted per (block, txIndex, token). Excluding WBNB, whose Deposit inflows emit no Transfer, it leaves 14 transactions with router net outflow besides the Safe rescue 0x72d3cd79 (34510582, idx 148, withdrawTokens of the remaining balances and 54.16 BNB to the Safe) and one normal wrap (0x40d2aab7). In each of the 14, the callTracer shows the router calling swap on a non-pool address whose factory() reverts, followed by a PancakeV3 pool (factory 0x0bfbcf9f). They are the anchor plus source-5: 0xddaaedcf via contracts 0xac82f746, 0x17ea9261, 0xf005b253, 0x850b636f and 0x9a1e514a (ETH 0.437717078976474505, BabyGrok, TOKEN, BUSD 2,000.026236592463480888, USDC 628.105052053647319297, BTCB 0.014242621932434062, FIL, YON); 0x7cb74265 (USDT 308.558199573492051278); 0xdfa0e64d (CAKE 149.985984180427047228, BIBI, SAFE, UNI, GrokGirl, SOL, BEFE, BCH); and 0xa747af2a (USDT 11.631268393085047008, 34511004). At 34511786 the Safe's changeUniswapV3FactoryAllowed (0x99c18ce6) re-pointed factory indexes 0 and 1 to the router itself, so no callback can verify and the path is closed. transitAllowedQuery(0, WBNB, 1) returns factory 0x41ff9aa7 at 34506416 and 0x00000047 at 34511786.\n\nLOSS. Gross router depletion is 53,977.08 USD. USDT, BUSD and USDC are valued at par. ETH, BTCB and CAKE use DefiLlama quotes near 1703046153 (ETH 2195.63, BTCB 42628, CAKE 2.17). The eleven thin tokens are valued at the proceeds of the real-pool leg that sold them: the WBNB (or USDT for SAFE) the pool paid out, with WBNB at DefiLlama 253.16 (1703046031). 0xddaaedcf bought its tokens back with that WBNB, but the pool quote is still what the router's balance fetched. Raw amounts are taken from receipt Transfer logs at the router -> pool log index. Decimals are 9 for BabyGrok, TOKEN and GrokGirl and 18 for the rest.\n\nTARGET IDENTITY AND AGE. Router creation: 0x754ee24b (block 31326299, index 30, to = null, creator 0xca2a489c). keccak(eth_getCode) is empty at 31326298 and 0xdfe1700f... (23,182 bytes) at 31326299, 34506416 and 34511786. There is no DELEGATECALL upgrade path. Config events (all eth_getLogs for ExecutorshipTransferred, ChangeFeeRate, ChangeAggregateBridge, ChangeSigner, ChangeV3FactoryAllowed, ChangeCrossCallerAllowed, ChangeWrappedAllowed, Paused and Unpaused from 31326299 to 35600000; 11 logs): changeUniswapV3FactoryAllowed 0x88d9c4a0 (31326377, idx 160) set index 0 to the Uniswap V3 factory 0xdb1d1001 and index 1 to the PancakeV3 deployer 0x41ff9aa7. changeAllowed 0xaf8fd5ea (31326418, idx 133, log 380, selector 0xb93c0beb, from 0xca2a489c) toggled WBNB and 0x0efb5fd2 into _wrapped_allowed. After that come only the executor transfer to Safe 0x088f6892 (32045305) and a cross-caller toggle (32905841), which do not touch the V3 path, plus the post-exploit disable. No Paused or Unpaused event exists. The V3 entry requires _wrapped_allowed[params.wrappedToken] and a configured factory index for the real hop, so the last necessary enablement is 0xaf8fd5ea. View-call transitAllowedQuery(0x0, WBNB, 1) (0x1975b096...) returns isWrappedAllowed false at 31326417 and true at 31326418 and 34506416. Age: 1703037712 - 1693464587 = 9,573,125 s; from deployment it would be 9,573,482 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-12/TransitFinance_exp.sol",
+    "seed:transit-swap:2023-12-20:transit-router-exactinputv3swap-arbitrary-pool-call"
+  ]
 }

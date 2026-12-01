@@ -5,7 +5,7 @@
     "name": "TGC",
     "slug": "tgc-token"
   },
-  "name": "TGC helper unprotected buy/sell entry points",
+  "name": "TGC reward helper prices USDT-denominated claims from the pair's live balances",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,53 +15,118 @@
       "timestamp": 1715432607
     },
     "attackerAddresses": [
-      "0x36fb87c3e65ec608d37e38bd556fb6ebdb3d8a39"
+      "0x36fb87c3e65ec608d37e38bd556fb6ebdb3d8a39",
+      "0x3e1c5ddd39801c1e72e5ab7e19c614fd398747f8",
+      "0x2e0705664e03b8bb50bc7f4a58bfca8698754096",
+      "0x867211c240e601994dbbf58ac47cb385a4ba84d8",
+      "0xc468d9a3a5557bff457586438c130e3afbec2ff9",
+      "0xddb163d36f1c2707dcc4727e94cc61da6422416b"
     ]
   },
-  "summary": "The unverified TGC helper exposes unauthenticated entry points (selectors 0x836aefb0 and 0xfd5a466f) that move the helper's TGC and USDT through the pair, which the attacker drove from inside a PancakeSwap swap callback.",
+  "summary": "The unverified TGC reward helper 0x32f9188d holds TGC for depositors and pays each claim as a fixed USDT entitlement converted to TGC. Its claim entry point (selector 0xfd5a466f, open to any depositor once its 4-hour interval has passed) does the conversion with the live USDT.balanceOf and TGC.balanceOf of the TGC/USDT PancakeSwap pair 0xbb33668b: payout = entitlement x pairTGC / pairUSDT. A depositor can claim from inside a flash swap that has removed almost all of the pair's USDT. In the anchor, the attacker deposited 98.99 TGC 4.8 hours earlier (block 38623692). It then flash-swapped 38,076.99 of the pair's 38,080.80 USDT and claimed a 100.6-USDT entitlement while the pair held 3.81 USDT and 38,063.62 TGC. The helper paid 1,005,546.14 TGC. The attacker repaid the flash swap and sold that TGC into the pair for 36,574.03 USDT. A copycat repeated the pattern at block 38681524.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 32000,
+      "amount": 37989.25527611965,
       "valuationTimestamp": 1715432607,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "realised-proceeds",
+      "sourceIds": [
+        "source-1",
+        "source-5",
+        "source-7"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x523aa213fe806778ffa597b6409382fffcc12de2",
+          "symbol": "TGC"
+        },
+        "amount": "1005546.137044666873719593",
+        "usdValue": 36574.03160836226,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1715432607,
+          "unitPriceUsd": 0.0363723058,
+          "sourceIds": [
+            "source-1",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x523aa213fe806778ffa597b6409382fffcc12de2",
+          "symbol": "TGC"
+        },
+        "amount": "6789918.16467242195629984",
+        "usdValue": 1415.2236677573892,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1715589362,
+          "unitPriceUsd": 0.00020843015,
+          "sourceIds": [
+            "source-5",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-5",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1715589362,
+    "notes": "The victim is the helper's TGC, valued at what the claimers realised by selling it into the TGC/USDT pair in the same transaction, which is the pair's net USDT outflow. Anchor (source-1): the helper paid 1,005,546.137044666873719593 TGC to attack contract 0x3e1c5ddd (log 97). The pair's USDT moved -38,076.994113041656 (log 96, flash swap out), +38,076.994113041656 (log 100, repaid), and -36,574.031608362256830655 (log 109, the attacker's sale of 1,003,553.15 TGC). The attacker then forwarded 36,574.03 USDT to EOA 0x36fb87c3 (log 112). The 2,000 TGC returned with the flash repayment came from the same payout. The attacker's own inputs were the 98.99 TGC deposit, bought for about 100 USDT before block 38623692. They went to the pair and the helper's fee wallet, not to the victim, and are not deducted. Copycat (source-5, block 38681524, index 23): EOA 0xc468d9a3 via contract 0xddb163d3 had made ten deposits at 38676684 (0x752ff0e1). It now flash-swapped the pair, made eight claims (eight 0x213164b3 events, 848,739.77 TGC each), and sold. The helper lost 6,789,918.16467242195629984 TGC and the pair's net USDT outflow was 1,415.223667757389184317. Not counted: from 38629446 to 38681327, 249 payouts went to ordinary depositors, who claimed 58,654-685,719 TGC each. They claimed at the crashed but unmanipulated post-anchor price, and the pair's whole USDT reserve was then 1,506.77, so they could not realise material value. Over blocks 38629402-38800000, the pair's USDT transfers net to -1,316.74 including the copycat's +1,415.22 outflow. The seed's ~32,000 USD figure understates the anchor's realised 36,574.03 USDT."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x32f9188d6d86bf88dbac3ceee5958adf1aa609df",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x32f9188d6d86bf88dbac3ceee5958adf1aa609df",
+        "codeHash": "0x5d5b70fc3b8aa31eff3f6dc7ae550d43be6f20134c026f75a7562c38651d024d"
+      },
       "deployment": {
         "timestamp": 1715281986,
+        "blockNumber": 38579309,
+        "transactionHash": "0xdae8cafa9832b416e90ba2eed00557efa6d965cd0b3fca9374ea7a2bd8df4abe",
+        "transactionIndex": 13,
         "creatorAddress": "0x35a4f4e2b372fd76c0d5e969bd977f4a4683e11e"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "The helper is a non-proxy runtime whose USDT, TGC, pair, fee-wallet and claim-interval settings (slots 0-14) are identical at its deployment block and immediately before the anchor. Its creator sent no transaction after the deployment except two further contract creations, and ownership never moved. Deployment therefore supplies the age."
       },
       "codeAgeSeconds": 150621,
-      "failureModeId": "provisional:eip155:56:0x12e8c24dec36a29fdd9b9d7a8b587b3abd2519089b6438c194e6e5eb357b68d8:failure-1",
+      "failureModeId": "failure:tgc-helper-claim-priced-from-pair-spot-balances",
       "evidence": {
         "identitySourceIds": [
-          "source-3",
-          "source-4"
+          "source-1",
+          "source-4",
+          "source-7"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-7"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The helper's source is unverified. The claim arithmetic is established from the anchor's call trace and event data, not from source code: the 0xfd5a466f call reads the pair's USDT and TGC balances, and its payout equals the entitlement times pairTGC/pairUSDT to within 1e-15."
+        ],
+        "reviewSourceIds": [
+          "source-7"
         ]
       }
     }
@@ -87,15 +152,39 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xdae8cafa9832b416e90ba2eed00557efa6d965cd0b3fca9374ea7a2bd8df4abe"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x08a16592ea19d58744e6cf00951d6785c840884d655f0c5cbf63ce53529d4c8b"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x57002225ca6d1e96bde79fb643d2eb5da3d32af136380356c75a03aa07ed7aa4"
+    },
+    {
+      "id": "source-7",
       "type": "review-note",
-      "note": "onchain review: victim 0x32F9188d6D86Bf88dbAc3ceEe5958aDf1aa609df created 2024-05-09T19:13:06Z by 0x35a4f4e2b372fd76c0d5e969bd977f4a4683e11e, which is not the attack-tx sender 0x36fb87c3e65ec608d37e38bd556fb6ebdb3d8a39; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain)."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:01:34Z",
+      "note": "Data came from a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getStorageAt, eth_getCode, eth_call, eth_getLogs, eth_getTransactionCount) and Etherscan v2 getsourcecode. The helper 0x32f9188d is unverified, and TGC 0x523aa213 is verified (ERC20TGC, solc 0.8.6). Etherscan v2 account endpoints are not available for chain 56, so transaction lists come from nonce bisection with eth_getTransactionCount.\n\nROOT CAUSE. The helper bytecode dispatches 0x836aefb0 (deposit), 0xfd5a466f (claim) and some views. Slots 0-5 hold owner 0x35a4f4e2, USDT, TGC, pair 0xbb33668b, 0xdead and fee wallet 0xc31cc210, and slot 6 holds 0x3840 (14,400 s claim interval). In the anchor trace, the claim 0xfd5a466f from 0x3e1c5ddd emits 0x213164b3(claimer, 100.6e18, payout). It STATICCALLs USDT.balanceOf(pair) = 3.808080219326098540 and TGC.balanceOf(pair) = 38,063.621810134850 and transfers 1,005,546.137044666873719593 TGC. 100.6 x 38,063.62 / 3.808080 = 1,005,546.137, so the payout is the entitlement converted at the pair's live balance ratio. The pair's USDT had just been lent out in an open flash swap. failure:tgc-helper-claim-priced-from-pair-spot-balances. The seed's 'unprotected buy/sell entry points' description is not supported: deposit and claim are ordinary user functions; the defect is the spot-balance pricing.\n\nANCHOR. Block 38629401, index 35, timestamp 1715432607, status 1, 17 logs. EOA 0x36fb87c3 calls 0x3e1c5ddd.0xc5d4d8c9, which delegatecalls 0x2e070566 and CREATEs callback contract 0x867211c2. The pair swap 0x022c0d9f sends 38,076.99 USDT to 0x867211c2 (log 96). The callback re-enters 0x3e1c5ddd, which calls helper.0xfd5a466f (logs 97-98) and returns 2,000 TGC and 38,076.99 USDT to the pair (logs 99-103). Sync (log 104) shows TGC 40,003.62 and USDT 38,080.80. The attack contract then sells 1,003,553.15 TGC through router 0x10ed43c7 (logs 106-111). After the 1% burn and 2% fee to 0x7367e499, the pair receives 973,446.55 TGC and pays 36,574.031608362256830655 USDT (log 109). Sync log 110 shows 1,013,450.17 TGC and 1,506.77 USDT. Log 112 forwards the USDT to the EOA. Setup: the attacker EOA's nonces 0-11 lie between 38623505 and 38629401. A first deposit 0x58fd7111 (38623623) reverted. Deposit 0x57002225 (source-6, block 38623692, index 59) moved 98.99 TGC: 39.60 to the helper, 9.90 to 0xc31cc210 and the rest to 0xdead (event 0xae5a6755). 0x851726f5 (38629210) emitted no logs.\n\nEARLIEST EXERCISE. eth_getLogs for TGC Transfer with topic1 = helper, blocks 38579309-38800000, returns 366 transfers. The 108 before the anchor (from 38585954) are claims of at most 1,021.61 TGC (99,586.06 TGC in total) at unmanipulated prices. The anchor is the first payout above 5,000 TGC. Afterwards there are 257 payouts above 5,000 TGC. Copycat tx 0x08a16592 (source-5, 38681524, index 23; EOA 0xc468d9a3, contract 0xddb163d3) repeats the flash-swap claim with eight claims and is merged. The other large payouts are ordinary depositors' claims at the post-crash price (see loss.notes).\n\nAGE. eth_getCode bisection puts the first code at block 38579309. In that block, tx 0xdae8cafa (index 13, from 0x35a4f4e2 at nonce 1) has receipt contractAddress 0x32f9188d. The runtime keccak 0x5d5b70fc...024d is identical at 38579309 and 38629400. eth_getStorageAt of slots 0-39 differs nowhere between 38579309 and 38629400 (slots 0-14 set, the rest zero). The creator's nonces between 38579000 and 38629400 are 1-3: the helper creation and two other creations (0xff9826db, 0x439a0a23), with no calls to the helper. Slot 0 (owner) stays 0x35a4f4e2. No configuration change follows the deployment. Code age 1715432607 - 1715281986 = 150,621 s.\n\nLOSS. See loss.notes. Amounts are exact receipt Transfer sums. Reserves come from eth_call getReserves at 38629400/38629401/38629445/38700000. Post-anchor pair USDT transfers come from eth_getLogs with topic1/topic2 = pair over 38629402-38800000: 14 out (502,191.28) and 8 in (500,874.54)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-05/TGC_exp.sol",
+    "seed:tgc-token:2024-05-11:tgc-helper-unprotected-buy-sell-entry-points"
+  ]
 }

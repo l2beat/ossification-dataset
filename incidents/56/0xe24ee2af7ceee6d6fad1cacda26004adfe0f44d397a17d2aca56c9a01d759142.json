@@ -5,7 +5,7 @@
     "name": "MFT",
     "slug": "mft"
   },
-  "name": "MFT",
+  "name": "MFT sell burns the sold amount from the pair's reserve and syncs before the sale lands",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,104 @@
       "timestamp": 1731874636
     },
     "attackerAddresses": [
-      "0x2bee9915ddefdc987a42275fbcc39ed178a70aaa"
+      "0x2bee9915ddefdc987a42275fbcc39ed178a70aaa",
+      "0x6e088c3dd1055f5dd1660c1c64de2af8110b85a8"
     ]
   },
-  "summary": "MFT transfer burn-on-sell logic manipulated via repeated pair transfers to drain the pool",
+  "summary": "MFT 0x29ee4526 is a tax token paired with USDT in Pancake pair 0x67c88f71. While block.timestamp < _startTime1, every non-whitelisted transfer into the pair counts as a sell and calls burnLiquidityPairTokens(amount). That function moves up to `amount` MFT from the pair's own balance to 0xdead and calls pair.sync() before the seller's tokens are credited. A seller can therefore shrink the pair's MFT reserve by as much as it sells, down to dust, and then swap against the collapsed reserve. The attacker flash-borrowed 27.85M USDT from three PancakeV3 pools. It bought 1,189,617.54 MFT to the fee-whitelisted Pledge contract 0xca9da4c9, which bypassed the _startTime2 buy gate and left 1,802.24 MFT in the pair. It then transferred 1,802.24 MFT from its EOA to the pair. The burn zeroed the reserve, and the 1,775.21 MFT that arrived bought back all of the pair's USDT. The pair lost 42,082.05 USDT; after 8,385.55 USDT of flash fees the attacker kept 33,694.36.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 33700,
+      "amount": 42082.04907674225,
       "valuationTimestamp": 1731874636,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-7"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "42082.04907674225392241",
+        "usdValue": 42082.04907674225,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1731874636,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The pair's net USDT depletion in the anchor. USDT.balanceOf(pair 0x67c88f71) was 42,082.049435520568057906 at block 44097963 and 0.000358778314135496 at 44097964. The attacker's 27,845,540.964753 USDT buy (log 192) and its 27,887,620.883452 USDT sale proceeds (log 214) net to +42,079.918699. About 2.13 USDT of the depletion went to MFT's fee recipients 0xc69502ee and 0x86abd8be, through the token's own swapTokenForFund sells during the attacker's transfers. That is still pair depletion and is not deducted. The 8,385.55 USDT of PancakeV3 flash fees (logs 217, 218 and 221 against 100-102) are financing costs, which is why the attacker netted 33,694.364602 USDT (log 223; the seed's 33.7k). The burned and bought MFT is not valued: the drained pair was MFT's main market, so its value is endogenous to the USDT counted here. The pair's only liquidity addition was the deployer's 5,000 USDT Mint at block 43880588. The rest of its USDT came from buys. No later transaction drained it: the pair held 0.000359 USDT afterwards.",
+    "realizedAt": 1731874636
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x29ee4526e3a4078ce37762dc864424a089ebba11",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x29ee4526e3a4078ce37762dc864424a089ebba11",
+        "codeHash": "0xad9535ca6d141a361dfe8e05dc9f086777d60458cf7f130b542b07a5ac7f0e89"
+      },
       "deployment": {
-        "timestamp": 1731217559
+        "transactionHash": "0x547ec3d24d0a0523c60775d5296f8276e70de0012200aeac293cbb8ff2c42d26",
+        "blockNumber": 43878949,
+        "transactionIndex": 22,
+        "timestamp": 1731217559,
+        "creatorAddress": "0x05a1612597766e9deb1737c0387d76ceae242658"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1731222372,
+        "blockNumber": 43880553,
+        "transactionHash": "0x8961b975af45c5e49cf97ae2b0b2ed5f410c1e5e129e3383e47a680c9882333f",
+        "transactionIndex": 27,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x29ee4526e3a4078ce37762dc864424a089ebba11",
+          "callData": "0x67b3c1cb",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000676c2c00"
+        },
+        "description": "The owner's setStartTime1(1735142400) (selector 0x57f40fd4) moved _startTime1 from 0 to 2024-12-25. _tokenTransfer only calls burnLiquidityPairTokens on a sell while block.timestamp < _startTime1, so with the constructor value 0 the pair-reserve burn never ran. This write armed it. The owner renounced to 0xdead at block 43883570, and the value is unchanged at 44097963. The later setStartTime2 (block 43880557) only gates buys, which the attacker routed around through the whitelisted Pledge contract. The first liquidity (block 43880588) sets exposure."
       },
-      "codeAgeSeconds": 657077,
-      "failureModeId": "provisional:eip155:56:0xe24ee2af7ceee6d6fad1cacda26004adfe0f44d397a17d2aca56c9a01d759142:failure-1",
+      "codeAgeSeconds": 652264,
+      "failureModeId": "failure:mft-sell-burns-pair-reserve-and-syncs",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-7"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-7"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternative: the token deployment (block 43878949, 1731217559), giving 657,077 s, 4,813 s longer than the _startTime1 enablement used here."
+        ],
+        "reviewSourceIds": [
+          "source-7"
         ]
       }
     }
@@ -75,13 +130,51 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2024-11/MFT_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x547ec3d24d0a0523c60775d5296f8276e70de0012200aeac293cbb8ff2c42d26"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x8961b975af45c5e49cf97ae2b0b2ed5f410c1e5e129e3383e47a680c9882333f"
+    },
+    {
+      "id": "source-5",
+      "type": "post-mortem",
+      "url": "https://x.com/TenArmorAlert/status/1858351609371406617"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0xd2ccc53112644f4cd670296dd4e095a1d073d3d3eef3bd5be054d14891f02001",
+        "0xd35fca2991c7891bc4720b7623aef3e44604186ccc2b585074936d621a9f96c5",
+        "0xdf51fbaece628a2792c7d5eb2c37bfa976e4339cc2c759cb8e5576acb3e75c49"
+      ]
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:35:30Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, eth_getCode, eth_call, eth_getLogs, eth_getBlockReceipts, eth_getBlockByNumber) and Etherscan v2 getsourcecode (chainid 56). Etherscan account endpoints (txlist) return 'Free API access is not supported for this chain', so owner actions were found by bisecting view values with eth_call and reading the transactions to MFT in each change block.\n\nROOT CAUSE. MFT 0x29ee4526 is verified (contract MFT extends BaseFatToken, solc 0.8.26, not a proxy). In _transfer, a transfer to the pair from a non-whitelisted sender sets takeFee and isSell. In _tokenTransfer, the sender is debited and then, if isSell and block.timestamp < _startTime1, burnLiquidityPairTokens(tAmount) runs. That function sets amountToBurn = min(tAmount, balanceOf(_mainPair)), debits it from the pair's balance, credits it to 0xdead and calls pair.sync(). Only afterwards are the 1.5% sell fee taken and tAmount - fee credited to the pair. The sync commits the burned reserve, so the seller's tokens arrive as an unpriced surplus against a collapsed MFT reserve. antiSYNC only blocks a sync at exactly zero balance, so the attacker left 1 wei. Buys to a non-whitelisted recipient need block.timestamp > _startTime2.\n\nANCHOR. Source-1 (block 44097964, index 42): EOA 0x2bee9915 (holding 1,893.13 MFT at 44097963 and having approved the contract) calls contract 0x6e088c3d. The contract flash-borrows 2,975,788.574741, 10,869,752.390012 and 14,000,000 USDT from PancakeV3 pools 0x172fcd41, 0x92b7807b and 0x36696169 (logs 100-102). It makes five small EOA-to-pair MFT transfers (15, 0.45, 0.00675, ...), each emitting AutoNukeLP (topic 0x9cb560eb; logs 119, 136, 153, 170 and 187), and skims to Pledge 0xca9da4c9. Through the router it buys 1,189,617.544672 MFT for 27,845,540.964753 USDT, delivered to Pledge (logs 192-196). Pledge has been on _feeWhiteList since 0xd2ccc531 (block 43879362), so the _startTime2 buy gate does not apply. That leaves the pair with 1,802.244447 MFT. The EOA then transfers 1,802.244447 MFT to the pair: the burn sends 1,802.244447 from the pair to 0xdead (log 209), sync sets reserve0 to dust (log 210, AutoNukeLP log 211), 27.033667 MFT goes to the token as fee and 1,775.210781 MFT reaches the pair (logs 212-213). pair.swap pays out 27,887,620.883452 USDT (logs 214-216). The contract repays 10,870,840.365251 + 14,007,000 + 2,976,086.153598 USDT (logs 217, 218 and 221) and sends 33,694.364602 USDT into pair 0xb10149c4 for 1 UPiT (logs 223-227).\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs over pair 0x67c88f71 from MFT creation block 43878949 to 45300000 (past _startTime1 = 1735142400) returns 373 Sync, 360 Swap and 1 Mint logs. The single Mint is the deployer's 5,000 USDT liquidity at block 43880588. Per transaction, the pair's net USDT outflow exceeds 20% of the prior reserve only in the anchor (42,082.05 out of 42,082.05). The only later swap (block 44103426) traded against a drained pair. There is no earlier exercise and no later leg.\n\nLOSS. USDT.balanceOf(pair) was 42,082.049435520568057906 at 44097963 and 0.000358778314135496 at 44097964, a change of -42,082.049076742253922410 USDT, valued at par.\n\nTARGET IDENTITY AND AGE. Bisecting eth_getCode gives empty code at 43878948 and code at 43878949. eth_getBlockReceipts gives creation tx 0x547ec3d2 (index 22, from 0x05a16125, contractAddress 0x29ee4526). keccak(runtime) is 0xad9535ca... (7,759 bytes) at 43878949 and 44097963. View values sampled at 49 points across 43878949-44097963 and bisected: _startTime1() (0x67b3c1cb) is 0 up to 43880552 and 1735142400 from 43880553, set by owner 0x05a16125 in 0x8961b975 (index 27, setStartTime1 0x57f40fd4(0x676c2c00)). _startTime2() changes 0 -> 1735142400 at 43880557 (0xd35fca29, setStartTime2 0x48178a41). _feeWhiteList(Pledge) changes 0 -> 1 at 43879362 (0xd2ccc531, setWhite 0x47240874). owner() becomes 0xdead at 43883570 (0xdf51fbae, renounceOwnership 0x715018a6), so no later setter call was possible. _buyFundFee and _sellFundFee are 15, transferFee is 0 and antiSYNC is true at both the creation block and 44097963. The reset is the _startTime1 write, the last change without which the sell burn does not run. Age: 1731874636 - 1731222372 = 652,264 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-11/MFT_exp.sol",
+    "seed:mft:2024-11-17:mft"
+  ]
 }

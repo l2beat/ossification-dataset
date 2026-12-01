@@ -5,7 +5,7 @@
     "name": "GAIN",
     "slug": "gain"
   },
-  "name": "GAIN transfer-fee burn from pair",
+  "name": "GAIN side-scaled pair balance drained through skim",
   "incident": {
     "chainId": 1,
     "exploit": {
@@ -15,55 +15,105 @@
       "timestamp": 1708537763
     },
     "attackerAddresses": [
-      "0x0000000f95c09138dfea7d9bcf3478fc2e13dcab"
+      "0x0000000f95c09138dfea7d9bcf3478fc2e13dcab",
+      "0x4e17d66d3008ae8f8e883953a843109c2fc12200",
+      "0x9a4b9fd32054bfe2099f2a0db24932a4d5f38d0f"
     ]
   },
-  "summary": "GAIN's transfer took its fee out of the recipient pair's balance, so a loop of dust transfers followed by pair.skim()/sync() drained the GAIN reserve and let the attacker buy back the pool's WETH cheaply.",
+  "summary": "GAIN.balanceOf reports a holder assigned to a side as _gonBalances / (TOTAL_GONS / _sideA or _sideB), but _transferFrom debits and credits amount * _gonsPerFragment gons. The Uniswap V2 GAIN/WETH pair is a SideA holder. Owner-triggered snaps in July 2022 capped _totalSupply while _sideA kept growing, so pair balances were reported about 8.6e11 times their transfer value. Sending 100 GAIN to the pair raised its reported balance by 72,302,203,826,587 units. skim() paid that phantom surplus to the attacker, debiting 8.6e11 times as many real units from the pair. Two skim and sync rounds collapsed the pair's real GAIN, and the attacker then sold 130e12 GAIN for 6.53 WETH. Transfers into the pair had been impossible from mid-2022. The owner re-opened them in October 2023 by raising the wallet limit and disabling auto-liquidity.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 52236,
+      "amount": 18728.109799742777,
       "valuationTimestamp": 1708537763,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-9"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "6.432946951080891097",
+        "usdValue": 18728.109799742777,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1708537502,
+          "unitPriceUsd": 2911.28,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-10"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Net WETH depletion of the GAIN/WETH Uniswap V2 pair 0x31d80ea33271891986d873b397d849a92ef49255, whose liquidity belonged to its LP holders. WETH.balanceOf(pair) is 6.498936314221857031 at block 19277619 and 0.065989363140965934 at 19277620. The attacker's own 0.1 WETH buy (log 0x5c) is netted. The outflows are 6.532946950955627430 WETH to the attack contract (log 0x74) and 125,263,667 wei sold for GAIN's own fee swaps (logs 0x65, 0x6e). The stolen and burned GAIN is not valued. WETH is priced at DefiLlama 2911.28 USD (point 1708537502, the latest quote before the exploit; the next point, 1708537800, is 2901.77). The seed figure of about 18 ETH (USD 52,236) overstated the pool, which held only 6.5 WETH from July 2022 onward. Single-transaction incident; see the review note."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xde59b88abefa5e6c8aa6d742eee0f887dab136ac",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xde59b88abefa5e6c8aa6d742eee0f887dab136ac",
+        "codeHash": "0xe07ea9fb0c222a77508565b6bf983d0fb33bed102da24adb8dc97a86524526c4"
+      },
       "deployment": {
         "timestamp": 1658406808,
+        "blockNumber": 15185923,
+        "transactionHash": "0x31d248930e591dc779e9c5ddc95c96b148a4bfed83d6a6d9cafd46d816c2aa6f",
+        "transactionIndex": 62,
         "creatorAddress": "0x62e346c7b61a751355d2246e84bbb6b161d3c1c3"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1698211523,
+        "blockNumber": 18425162,
+        "transactionHash": "0xdb46f505de9450661df9e362b91acd690645fab889b27c667044fe30f27fb344",
+        "transactionIndex": 120,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xde59b88abefa5e6c8aa6d742eee0f887dab136ac",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000018",
+          "valueBefore": "0x00000000000000000001000031d80ea33271891986d873b397d849a92ef49255",
+          "valueAfter": "0x00000000000000000000000031d80ea33271891986d873b397d849a92ef49255"
+        },
+        "description": "Owner setAutoAddLiquidity(false) cleared _autoAddLiquidity (packed in slot 0x18 with pairContract). From July 2022 every GAIN transfer not sent by the pair entered addLiquidity. Against the side-inflated pair balance, that reverted in the router with UniswapV2: INSUFFICIENT_LIQUIDITY_MINTED, so nobody could send GAIN to the pair. This write re-opened transfers into the pair. It followed the wallet-limit raise at block 18425073 that lifted the second gate. Later fee-exemption and limit changes only change exploit amounts."
       },
-      "codeAgeSeconds": 50130955,
-      "failureModeId": "provisional:eip155:1:0x7acc896b8d82874c67127ff3359d7437a15fdb4229ed83da00da1f4d8370764e:failure-1",
+      "codeAgeSeconds": 10326240,
+      "failureModeId": "failure:gain-side-scaled-balanceof-pair-skim-inflation",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-5",
+          "source-10"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-7",
+          "source-8",
+          "source-10"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The same inflated pair balance was briefly exploitable in late July 2022. That was after the snap at block 15233840 first pushed _sideA above the capped _totalSupply and before auto-liquidity began reverting about two days after _lastAddLiquidityTime 1659065631. No one exercised it, and the pair's WETH reserve stayed near 6.505 WETH. Measured from deployment the age would be 50130955 s, and from the wallet-limit raise at 18425073 it would be 10327320 s. The exact exploit transaction, replayed by debug_traceCall, first succeeds after setWhitelist(pair) at 18425273. Before that it fails only on its hard-coded swap output, with UniswapV2: K, because skims then pay 14% fees. That write is treated as exposure, and measured from it the age would be 10324908 s."
+        ],
+        "reviewSourceIds": [
+          "source-10"
         ]
       }
     }
@@ -91,13 +141,55 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: GAIN 0xdE59b88abEFA5e6C8aA6D742EeE0f887Dab136ac created 2022-07-21T12:33:28Z by 0x62e346c7b61a751355d2246e84bbb6b161d3c1c3, unrelated to the attack sender; no EIP-1967 events, age from deployment (580.2 days). ~18 ETH x $2,902.00 at incidentTimestamp 1708537763 (DefiLlama) = $52,236."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x31d248930e591dc779e9c5ddc95c96b148a4bfed83d6a6d9cafd46d816c2aa6f"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xdb46f505de9450661df9e362b91acd690645fab889b27c667044fe30f27fb344"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0x5283f729c031f8b4ad659d4cbe1d63b13a8eee5b70cc136aee4488fe075d6032"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 1,
+      "transactionHash": "0xdc3d2549498cf1c95a236593538fc9c91041e0554a861306434536090a9fc4ed"
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1708537500/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2?searchWidth=600",
+      "observedAt": 1796080280
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:10:21Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Ethereum archive RPC, using eth_getCode, eth_getStorageAt, eth_call, debug_traceTransaction callTracer and prestateTracer diffMode, debug_traceCall and trace_filter, plus Etherscan v2 getsourcecode and getcontractcreation. ROOT CAUSE. The verified source is GAIN, solc 0.8.7, not a proxy, with no delegatecall or selfdestruct. balanceOf(who) returns _gonBalances[who] / (TOTAL_GONS / _sideA) for SideA holders, / _sideB for SideB holders, and / _gonsPerFragment otherwise. _transferFrom moves amount * _gonsPerFragment gons and assigns a side to every non-exempt recipient. snap() caps _totalSupply at MAX_SUPPLY, 3.25e14, but never caps the chosen side. The pair 0x31d80ea3 reads SideA at every checked block. Owner setRewardYield(19800000000000, 1e10) at 15233647 and owner Gainos_Snaps at 15233658-15235192 drove the sides. _totalSupply was capped at 15233799. The snap at 15233840 lifted _sideA to 4.65e16, and at 15235192 it reached 279740669567152074509864968, so pair balances are reported 860740521745 times their transfer value. Source-1 callTracer: attack contract 0x9a4b9fd3, created by 0x4e17d66d, flash-borrows 0.1 WETH from DODO pool 0xc7bbec68 and buys 100,000 raw GAIN. It sends 100 GAIN to the pair, so after the 16% sell fee the pair's reported balance rises by 72302203826587 = 84 x 860740521745. skim() pays those 72302203826587 to the attacker, and the pair's reported balance falls by 62233436645015853103344352 = 72302203826587 x 860740521745. sync() follows. After a second round (188 sent, 135928143193984 skimmed, sync), the attacker sends 130e12 GAIN, swaps out 6.532946950955627430 WETH, repays 0.10001 WETH and selfdestructs to 0x0000000f. IDENTITY. getcontractcreation and source-5 receipt: CREATE at block 15185923 index 62 by 0x62e346c7, which is not an attacker. eth_getCode is empty at 15185922 and hashes to 0xe07ea9fb... at 15185923, 18425161 and 19277619. AGE HISTORY. trace_filter toAddress=[GAIN] over 15185923..19400000 in 422 windows of 10,000 blocks returns 4,146 frames with 0 errors. Successful owner calls, with inputs, are setTrading 1/0/1 (15186264-15186489), endStartTime(true), setRewardYield (15189004, 15233647), transferOwnership to 0xcdc2ee32 (15208080), Gainos_Snaps (nine), setNextSnap and setSnapFrequency(30), and several setTrading, setMaxTxnAmount, setMaxWalletSize and setWhitelist calls through 15235192. Oct 2022 calls: setTrading(true) at 15862516, maxTx and maxWallet 3.25e19 raw at 15862542/15862549, setWhitelist(GAIN), and setPairAddress and setPairContract (WETH) at 15862578/15862585. Oct 2023 calls: maxWallet at 18425073 (source-7; slot 0xf 0x1c30731cec0320000 -> 0xe309672abe4ad2724f667e1120) and 18425140, and setAutoAddLiquidity(false) at 18425162 (source-6; slot 0x18 diff as in ageReset, _autoAddLiquidity() true at 18425161 and false at 18425162). Then setWhitelist(pair) at 18425273 (source-8), maxTx and maxWallet at 18425292/18425293, setPairAddress and setPairContract to pair and back to WETH at 18425371-18425413, and setWhitelist of the router and factory. Nothing changes after 18425468. eth_call of transfer(pair, 100) from holder 0x8b90e713 succeeds at 15240000 and reverts with UniswapV2: INSUFFICIENT_LIQUIDITY_MINTED at 15500000 and 15862548. It reverts with TOKEN: Balance exceeds wallet size! at 15862600, 17100000 and 18425072, because pairAddress is WETH and the pair's reported 1.7988e26 exceeds 3.25e19. It reverts with INSUFFICIENT_LIQUIDITY_MINTED again at 18425073 and 18425161, and succeeds at 18425162, 18425272 and 18425273. debug_traceCall of the source-1 creation code was run with the DODO pool's WETH balance slot 0x2a306d75... overridden to its exploit-time value, because the lender was empty earlier. That replay drains 6.539 WETH at 18425273, 18425291-18425293, 18425304, 18425370, 18425375 and 18425410-18425412, and 6.533 WETH at 18425467, 18425468, 18894450 and 19277619. At 18425162 and 18425272 it fails only at the final pair.swap with UniswapV2: K, since skims then carry 14% fees. At 18425073 and 18425140 it fails in GAIN addLiquidity, and at 17100000 on the wallet-size check. Earlier blocks predate PUSH0. EARLIEST USE. All 627 transactions in which the pair transfers GAIN were classified: swaps through routers, aggregators and bots before 15233650, while _sideA still equalled _totalSupply; then owner zero-amount skims at 15235247; at 15785497 a zero-amount skim by 0x8b90e713; reverted LP removals at 15792987-15793130 and 18738180; a zero-amount skim at 18738326; and source-1. getReserves WETH is 6.506 at 15233900, 6.505 at 15235100 and 18425161, and 6.499 at 19277619, so no earlier drain occurred and source-1 is the only exercise. LOSS. As in the loss notes. Age 1708537763 - 1698211523 = 10326240 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-02/GAIN_exp.sol",
+    "seed:gain:2024-02-21:gain-transfer-fee-burn-from-pair"
+  ]
 }

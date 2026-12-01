@@ -1,0 +1,239 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0xbc70426280367d0fbb91036224e077675c099e66250195f5b36a1b2b7489c6fa",
+  "protocol": {
+    "name": "JoeAgent",
+    "slug": "joeagent"
+  },
+  "name": "JoeAgent removeLiquidityViaContract BNB payout re-entered before the LP-unit debit",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0xbc70426280367d0fbb91036224e077675c099e66250195f5b36a1b2b7489c6fa",
+      "blockNumber": 100811793,
+      "transactionIndex": 16,
+      "timestamp": 1779921331
+    },
+    "attackerAddresses": [
+      "0xaa761779945dcc5f26064fc6dcb36ffab6ac7610",
+      "0x31f81fcd91025728f24bd6f0e4efb156e345a4cf",
+      "0x848a175acdd83b1f1782f418a6aaefc294746d70",
+      "0x4d1be15fb5c5b61cb789cf6245b00288e10e035e",
+      "0x333088ff253542a68d0d902726ef090b43cb7de0"
+    ]
+  },
+  "summary": "JoeAgentToken 0xef0f12d0 (UUPS proxy, implementation 0xb12ce0a2) custodies the JOE/WBNB PancakeSwap LP of every user who adds liquidity through it and books the user's share in lpInfo[user].lpAmount. _removeLiquidityViaContract checks lpInfo[user].lpAmount >= liquidity, removes that many LP from the shared custody, pays the JOE and then sends the BNB to the user with a low-level call. Only after that call does it write lpInfo[user].lpAmount = lpAmountBefore - liquidity. Its lockTheSwap modifier only sets a flag and does not block reentry. A contract that receives the BNB can therefore call removeLiquidityViaContract again with the same, still undebited, position, and every nested frame burns LP that belongs to other users. In the anchor the attacker contract 0x31f81fcd, holding 697.52 LP units from a 9 BNB zap 73 blocks earlier, re-entered 16 times and removed 11,160.33 LP (72 BNB plus 1.69M JOE). It repeated the pattern in four more transactions, sold the JOE into the pair and withdrew 316.25 BNB against 24 BNB of zap deposits. Three later actors re-used the defect on the remaining custody.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 190215.2016912793,
+      "valuationTimestamp": 1779921301,
+      "method": "realised-proceeds",
+      "sourceIds": [
+        "source-1",
+        "source-3",
+        "source-4",
+        "source-8"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": null,
+          "symbol": "BNB"
+        },
+        "amount": "293.391423810753098297",
+        "usdValue": 190215.2016912793,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1779921301,
+          "unitPriceUsd": 648.3325218598558,
+          "sourceIds": [
+            "source-3",
+            "source-4",
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3",
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Realised BNB taken out of the JOE/WBNB pair and LP custody, net of the attackers' own zap deposits, which are identifiable campaign inputs. Main campaign (EOA 0xaa761779, contract 0x31f81fcd): the contract withdrew 132.423205250549304189 BNB (0x4122003a) and 183.824020044390453903 BNB (0x3ffe0daf) to the EOA, against 24 BNB the EOA had sent into zaps (9 + 1 + 5 + 3 + 3 + 3). Those withdrawals combine 176.99 BNB paid out directly by the six re-entrant removals and 139.26 BNB from selling the extracted JOE into the pair (0x3326f0e4, 0x984446c6). Net: 292.247225294939758092 BNB. Copycat 0x848a175a: contracts 0xa658b0be and 0x351c99a2 returned 0.586205623145262790 and 1.757992892668077415 BNB against 0.3 and 0.9 BNB deposits, a net 1.144198515813340205 BNB. Copycats 0x4d1be15f (contract 0xfb97aa7c, five re-entrant drains at 100816779-100817285) and 0x333088ff (contract 0x997aaf74, five drains at 101053976-101058485) took the last 172.32 and about 1.02 LP units. After the main drain they recovered less BNB than they deposited (1.044 BNB back against 2 BNB; 0.0059 against 0.006), so they add no positive realised amount and are not counted. The undercount is small: their pair-side WBNB removals total under 0.57 BNB. The BNB quantity comes from the disposal, because the JOE sales moved the price. BNB is valued at the DefiLlama coingecko:binancecoin quote at 1779921301, 30 s before the anchor. Gas does not reduce the loss. Over the main window, pair WBNB fell from 571.51 (block 100811719) to 276.37 (100812875), and the token contract's LP custody fell from 27,541.30 to 53.58 LP units.",
+    "realizedAt": 1780032501
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xef0f12d08d66e76e1866e60f30a0daa578e00c04",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xb12ce0a21f67a9fc3c8ad1c7dbc4b017b7e67319",
+        "codeHash": "0xa34273105031cade46de50dd0bd918aa9eda2b367cdc4096c8ff13f5a8ed23e5"
+      },
+      "deployment": {
+        "transactionHash": "0x22bbe8e14726f37c6fef773029a6b1c38f8e95f17bb0ed20fa48976b8d6a7ea5",
+        "blockNumber": 94121440,
+        "transactionIndex": 48,
+        "timestamp": 1776906416,
+        "creatorAddress": "0x0f5564aaba434ab17d87eb03d94fcc98c0dbba48"
+      },
+      "ageReset": {
+        "kind": "implementation-change",
+        "timestamp": 1779222094,
+        "blockNumber": 99260386,
+        "transactionHash": "0x807dcea269c660b08a42e08045854baf470a98a1875e0b4f7719fb11369c4465",
+        "transactionIndex": 34,
+        "logIndex": 156,
+        "mechanism": {
+          "type": "event",
+          "address": "0xef0f12d08d66e76e1866e60f30a0daa578e00c04",
+          "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "codeAddressLocation": "topic1-address"
+        },
+        "description": "The seventh and last Upgraded(address) event before the incident: the owner's upgradeToAndCall moved the EIP-1967 implementation slot from 0xecbf8802 to 0xb12ce0a2 (version 7.6.0-burn-half-tax). The slot still holds 0xb12ce0a2 at block 100811792, and no Upgraded event follows. Trading (startTradeBlock 96896570), the main pair and the zap entry were all live before this upgrade. Later owner fee edits (setBuyFee, setSellFee and setTransferFee at 100780989-100781981) and renounceOwnership (100793275) do not touch the removal path."
+      },
+      "codeAgeSeconds": 699237,
+      "failureModeId": "failure:joeagent-lp-custody-removal-bnb-payout-reentrancy",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-7",
+          "source-9"
+        ],
+        "ageSourceIds": [
+          "source-5",
+          "source-6",
+          "source-7",
+          "source-9"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The previous implementation 0xecbf8802 is unverified, so whether it carried the same removal ordering was not established. This does not change the basis: the anchor executed 0xb12ce0a2, its activation is the latest code change, and pair Burn logs since pair creation show no re-entrant removal before the anchor."
+        ],
+        "reviewSourceIds": [
+          "source-9"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xbc70426280367d0fbb91036224e077675c099e66250195f5b36a1b2b7489c6fa"
+    },
+    {
+      "id": "source-2",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
+      "path": "src/test/2026-05/JoeAgent_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x0fc506bd019f9f3aeb9ba61518061cddba569856da6f8f32675663a687320ad5",
+        "0x438217f8fb58bedcfcd9532194f1e30f2c5800439c77109dba4af9849d33b303",
+        "0xbc70426280367d0fbb91036224e077675c099e66250195f5b36a1b2b7489c6fa",
+        "0x3326f0e40078d62d1d6521bdcadc64123d4e7a177142a50c54373e9e4124c472",
+        "0x4122003abbe0c5b0d36de97628407c8615373fd71d25a030103c4a1e146709c3",
+        "0x89206b42757dfc5da686a4a27c4fca766dd51557274f5119d9229942d5fd991b",
+        "0x9c16ab9f6b9bb17a6c612787d31488a8c68f0662a41abfe1dfa2ef2115be00d6",
+        "0xb1e91bc0064805856d4979f742087cf5cb79b9e72f1cfa1e3150bb7459122aca",
+        "0xd16a1c3dcd84427b2c7dcccbe1854c1c5bf65900460e1a44a95c1aaaf140c3a5",
+        "0x30c14a17657c297dda893a4099b7de52956eab4037dda4d28fde6a4b5f37fa9f",
+        "0x33602f2943e8ea9ae2a4dfd78a347848ed84c9fc901409bdab13ec057f0e883f",
+        "0xa36b4615304bf4111dc79f586be846e03465367ae23ff71c33d902cf686ce9b7",
+        "0xe7d6a3919a3f2e8445fb232f8ece2daee571bf3bb0948e58b165d637b83167b8",
+        "0x55271925c1dd75b43e46e2dc6f7a15e9b754a4fa78f8ed49a0d33ce0b014df66",
+        "0xc5a4cede0df63a955139c1b4e28239054f4b2b9bd9a86ce0513148f2017e817e",
+        "0x984446c6f76650cda97fdd65e8005e72d4e461a453f183038cb3b4978d594bba",
+        "0x3ffe0daf053f4e6379eac2feaa840de62bd0758a87696cfc7c824375aa38e480"
+      ]
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x11ff9d04606e21ba5420dfa412a4b782b5a965c7e05a87588333654da9ef79e7",
+        "0xfc2f08bd0f4e8aa5dd3a2750e33d701dcac4d38c7efa6a93cb8df59119f75292",
+        "0x66cb2685565137dffaa8dc2d8ca9edaab2dd79e215b8e14f3237fdb059150932",
+        "0x86a46942d8e62e83a74efc607202ff70665e41420abf41f6f1c153efc5b00803",
+        "0x6bc56e4bc18f4c3b16c51dfc1d86c37801389dba47bed05964f147675ec6bbe7",
+        "0xb1385d483d96b33cbe82fa4bd8fb3b31d8d1ab2eec04fa8c386448c5d73f3062",
+        "0xc45e2533dc73b463cec6ce0699cc22b0ae79a4b81fa018738ef6e91116ab119f",
+        "0x3a34ca164b45beafa56a94876bfa32dbebccac06525fa663bf8e630e7b9e9601",
+        "0xcc3f0ed0f18de0d7ceda1f24bbd4a4c380ad7100c60e9950fa0badeda9f750f0",
+        "0x3613c397cfb51ba449f78edc675aaef1a93e64467c37ec64d530aaa88bd78991",
+        "0x45c72fdae66e237456b42a0c349f1a38d8788ef7fbaa0b59b7c539e8083182f8",
+        "0x7f68f02f5cad20d99bc87cb93eeb2be33a18ebccca236367947aebaad42f611c",
+        "0x1b593323fc95d68db8770a6cda739a2f48f7873134391bf27713e9aa14e0baaf",
+        "0x4f3c36f643c99c54b22d72a21dc279c18e2eee830bbc8e670d768eb6e7bd4635",
+        "0x750e0c4f428f71f333bc73750aceeeae9a920e591e22b7d2840245f60d7a2a20",
+        "0x7f6bfa6e8482a253dcb5341af9047b8fa4bdac87764245d8521261165cc5fdec",
+        "0x7a9b5a8c7b06920a2514f879d002dea907505f068d157a6186cd4f67b911e687",
+        "0x97cc76b697e1ea72367d5350bf9e072359b15f2b2c20adff5bd28bd2f52a1968",
+        "0x74df8a4474fda48d71aefae8cf8db25d35f5c1a8c8c6badd2d2e9ce5c26f8195",
+        "0xf70f66f9878ec27951dfa5c0516f2a92dbb0e095178cfa58b24fbf0695ea7532",
+        "0x84d026599dd72a902a49f111051a0b25652c85561e4deb4c0f7e1cff17166c41"
+      ]
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x22bbe8e14726f37c6fef773029a6b1c38f8e95f17bb0ed20fa48976b8d6a7ea5"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x807dcea269c660b08a42e08045854baf470a98a1875e0b4f7719fb11369c4465"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x39dadff746f5af55ff0d4f60dbb355d4ecf961df5255bc08f9d856fc1545dd8b"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1779921331/coingecko:binancecoin,bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c?searchWidth=600",
+      "observedAt": 1796087073
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:05:26Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, txlistinternal, getLogs). RE-ANCHOR: the seed tx 0xd16a1c3d (block 100812531) is the third of five re-entrant removals by the same attacker; the earliest is 0xbc704262 (block 100811793, index 16), so the record moves to it.\n\nROOT CAUSE. Implementation 0xb12ce0a2 is verified (JoeAgentToken, solc 0.8.28, version() '7.6.0-burn-half-tax'). Proxy 0xef0f12d0 is a verified ERC1967Proxy (UUPS). addLiquidityViaContract and the zap functions (zapNativeForLP 0x7cc112a6) mint LP to address(this) and add the minted amount to lpInfo[user].lpAmount. The token therefore custodies every participant's LP in one balance. In _removeLiquidityViaContract (reached via removeLiquidityViaContract 0xacff149d), the order is: require lpInfo[user].lpAmount >= liquidity; require lastAddLpTime != block.timestamp; router.removeLiquidityETHSupportingFeeOnTransferTokens(liquidity) to address(this); _transfer JOE payout to user; user.call{value: ethReceived}; and only then lpInfo[user].lpAmount = lpAmountBefore - liquidity. lockTheSwap sets inSwap = true / false and is not a reentrancy guard. Each nested frame re-reads the undebited position, burns another `liquidity` of the shared custody, and on unwind writes the same stale lpAmountBefore - liquidity, so nothing reverts.\n\nANCHOR. Attacker EOA 0xaa761779 created contract 0x31f81fcd in 0x0fc506bd (block 100811605). In 0x438217f8 (block 100811720) it zapped 9 BNB, crediting 697.520606809402655492 LP units. In source-1, getLpInfo (0x11067f6a) returned 697.52 and the contract called removeLiquidityViaContract(697.52...). The callTracer shows the BNB payout CALL into 0x31f81fcd re-entering removeLiquidityViaContract. The receipt's 256 logs include 16 pair Burn events. Each nested frame burned 697.52 LP for 4.5 BNB plus JOE: 11,160.329708950442487872 LP in total, 72 BNB and 1,689,470.758938488517312864 JOE to the attacker, and 34,478.99 JOE remove-fee retained by the token. Further frames reverted on gas and were caught by the attacker. The attacker's legitimate entitlement was one 697.52 slice. The other 15 came from other users' custodied LP.\n\nCAMPAIGN AND EARLIEST EXERCISE. Etherscan getLogs for pair 0x7e5396a6 Burn (topic 0xdccd412f) from pair creation at block 96895241 to the latest block returns 439 logs. Grouping them by transaction leaves 17 transactions with more than one Burn, and the first of these is the anchor. None precede it, and every one of them calls removeLiquidityViaContract from a contract that receives the BNB payout. The main attacker ran 0xbc704262 (16 burns), 0x9c16ab9f (100812383, 16), 0xd16a1c3d (100812531, 16; 6,997.90 LP, 40 BNB), 0x33602f29 (100812598, 16) and 0xe7d6a391 (100812623, 21), plus 0xc5a4cede (100812660, a single removal of its own last 259.80 LP). It zapped before each, in 0x89206b42, 0xb1e91bc0, 0x30c14a17, 0xa36b4615 and 0x55271925 (1 + 5 + 3 + 3 + 3 BNB). It sold JOE in 0x3326f0e4 (60.42 BNB) and 0x984446c6 (78.83 BNB) and withdrew to the EOA in 0x4122003a and 0x3ffe0daf (txlistinternal: 132.423205250549304189 and 183.824020044390453903 BNB). It then sent 302 BNB to Tornado router 0x0d5550d5. Copycats: 0x848a175a (contracts 0xa658b0be and 0x351c99a2, drains at 100816524 and 100816821; an earlier single removal by its contract 0xe2b89de9 at 100814712 did not re-enter and lost 0.2 BNB, so it is not part of the incident); 0x4d1be15f (contract 0xfb97aa7c, drain() at 100816779, 100816824, 100817174, 100817241 and 100817285); 0x333088ff (contract 0x997aaf74, at 101053976, 101054896, 101055287, 101058062 and 101058485). Token-contract LP custody, read with pair.balanceOf(0xef0f12d0): 27,541.303026768736206241 at 100811719, 53.575197174397626461 at 100812875, 2.328990991352429176 at 100816829, 0 at 101058485.\n\nLOSS. Computed per actor as BNB returned to the actor minus BNB it deposited into zaps, from callTracer value flows in successful frames and from Etherscan txlistinternal. Main: 316.247225294939758092 - 24 = 292.247225294939758092 BNB. 0x848a175a: (0.586205623145262790 - 0.3) + (1.757992892668077415 - 0.9) = 1.144198515813340205 BNB. 0x4d1be15f and 0x333088ff realised net negative and are not counted. Total: 293.391423810753098297 BNB x 648.3325218598558 (DefiLlama coingecko:binancecoin at 1779921301) = 190,215.20 USD. The seed's ~45k covered only the seed transaction.\n\nTARGET IDENTITY AND AGE. Proxy creation: 0x22bbe8e1 (block 94121440, index 48, creator 0x0f5564aa, to = null). Seven Upgraded events (topic1 implementation): 94121440 0xeb1c3f34; 96887727 0xac47fca2; 96894690 0x8ed70091; 96917665 0x40d9a529; 96955627 0x67ca23f3; 96966287 0xecbf8802; and 99260386 (tx 0x807dcea2, index 34, log 156, upgradeToAndCall 0x4f1ef286 from owner 0x0f5564aa) 0xb12ce0a2. The EIP-1967 slot 0x360894a1... holds 0xecbf8802 at 99260385 and 0xb12ce0a2 at 99260386, 100811792 and 100812530. Implementation 0xb12ce0a2 was created in 0x39dadff7 (block 99260382) by 0x0f5564aa. keccak(eth_getCode) is empty at 99260381 and 0xa3427310... at 99260382, 99260386, 100811792 and 100812530. The proxy runtime hash is 0xc08b0f88... at all those blocks. startTradeBlock() = 96896570 and mainPair() = 0x7e5396a6 at 99260385, 99260386 and 100811792, so zaps (which require startTradeBlock > 0) were already open before the upgrade. Owner txs on the proxy between 99260386 and the anchor: processFeeSwap, setBuyFee/setSellFee (100780989, 100780995, 100781969, 100781976), setTransferFee (100781981) and renounceOwnership (100793275). These are fee sizes and ownership, not part of the removal path. Age: 1779921331 - 1779222094 = 699,237 s."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
+    ]
+  },
+  "discovery": [
+    "dfhl:src/test/2026-05/JoeAgent_exp.sol",
+    "seed:joeagent:2026-05-27:joeagent"
+  ]
+}

@@ -5,7 +5,7 @@
     "name": "AES Token",
     "slug": "aes-token"
   },
-  "name": "AES deflationary transfer pair-balance flaw",
+  "name": "AES public distributeFee pays an inflatable fee total out of the pair's balance",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,115 @@
       "timestamp": 1670403426
     },
     "attackerAddresses": [
-      "0x286e09932b8d096cba3423d12965042736b8f850"
+      "0x286e09932b8d096cba3423d12965042736b8f850",
+      "0x3cdfbee6ec194e5258d2f9557e2e41015fc8b6e8",
+      "0x3dca7ae9449f8e096b4a774fd6cef6ef50cd5dda",
+      "0xa38bb5100978481ff7d4238a45b4746c33a1fc69"
     ]
   },
-  "summary": "AES's deflationary transfer burns from the liquidity pair's own balance without a sync(), so the attacker shrank the AES reserve and swapped the resulting imbalance out for the pair's USDT.",
+  "summary": "AEST adds 1% of every transfer into or out of its USDT pair to swapFeeTotal (and burns 3% from the sender, which for a buy is the pair), and its public distributeFee() transfers 6 x swapFeeTotal of AES straight out of the pair's own balance to five team wallets, with no access control and no sync. Pair.skim counts as a buy, so the attacker, with a 100,000 USDT DODO flash loan, bought AES, then repeated AES transfers into the pair and pair.skim(pair) 38 times to inflate swapFeeTotal to 287,941.71 AES, called distributeFee to pull 1,727,650 AES out of the pair, called sync to latch the depleted AES reserve, and sold AES back for 161,608.04 USDT. The same EOA-contract pair 0x3dca7ae9/0xa38bb510 repeated it three times within 4,704 blocks.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 61608,
+      "amount": 66338.38472372206,
       "valuationTimestamp": 1670403426,
-      "method": "unspecified",
+      "method": "stablecoin-par",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-7",
+        "source-8",
+        "source-9",
+        "source-11"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "66338.384723722064325544",
+        "usdValue": 66338.38472372206,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1670403426,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-7",
+            "source-8",
+            "source-9",
+            "source-11"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7",
+          "source-8",
+          "source-9",
+          "source-11"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1670418151,
+    "notes": "Net USDT depletion of the AES/USDT pair 0x40ed17221b3b2d8455f4f1a05cac6b77c5f707e3 in each distributeFee round trip, from receipt Transfer logs, so the attackers' flash-loaned buys are netted out: source-1 61,608.037844960494164175 (100,000 in at log 5, 161,608.037844960494164175 out at log 136), and copycat EOA 0x3dca7ae9 via 0xa38bb510 in source-7 (block 23696727) 4,272.541513005368859983, source-8 (23697064) 355.015745906886015434 and source-9 (23700609) 102.789619849315285952. The pair's LP supply (500,000) was minted to the zero address by addInitLiquidity, so the reserve was locked liquidity. AES moved to the team wallets and burned is not valued. USDT at par."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xddc0cff76bcc0ee14c3e73af630c029fe020f907",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xddc0cff76bcc0ee14c3e73af630c029fe020f907",
+        "codeHash": "0x597ba8e9a74dc3c4785a161525244baa2818d13bb9172c5e51f32eb2ad5bfdfa"
+      },
       "deployment": {
         "timestamp": 1670337524,
+        "blockNumber": 23674507,
+        "transactionHash": "0xdade034af769dbe86b0614af1ccd5606ed1eed01f1f6084decf48913a7ecf2a7",
+        "transactionIndex": 44,
         "creatorAddress": "0x7c64e03e0a4ed9c19f1ab8b85b8e10ea59bbd150"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1670383272,
+        "blockNumber": 23689339,
+        "transactionHash": "0x396925235799feec09c66af5ce931c582c1b813c0cc0a7941b7ff812e293fbb2",
+        "transactionIndex": 72,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xddc0cff76bcc0ee14c3e73af630c029fe020f907",
+          "storageSlot": "0x000000000000000000000000000000000000000000000000000000000000000f",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000639006a8"
+        },
+        "description": "The deployer's one-shot addInitLiquidity(50,000 USDT) wrote startTime (slot 0xf) and seeded the empty AES/USDT pair with 5,000,000 AES and 50,000 USDT, LP minted to the zero address. The pair had no reserves and no LP supply before it, so this is the latest persistent change without which distributeFee had no USDT-backed AES to remove; the pair and its automatedMarketMakerPairs flag were set in the constructor."
       },
-      "codeAgeSeconds": 65902,
-      "failureModeId": "provisional:eip155:56:0xca4d0d24aa448329b7d4eb81be653224a59e7b081fc7a1c9aad59c5a38d0ae19:failure-1",
+      "codeAgeSeconds": 20154,
+      "failureModeId": "failure:aes-public-distributefee-drains-pair-inflatable-fee-total",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-5",
+          "source-11"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-11"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The causal write is the pool's initial liquidity, made by the owner's one-shot addInitLiquidity rather than a parameter setter; measured from deployment the age would be 65902 s."
+        ],
+        "reviewSourceIds": [
+          "source-11"
         ]
       }
     }
@@ -91,13 +151,54 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: AES 0xdDc0CFF76bcC0ee14c3e73aF630C029fe020F907 created 2022-12-06T14:38:44Z by 0x7c64e03e0a4ed9c19f1ab8b85b8e10ea59bbd150, unrelated to attack sender 0x286e09932b8d096cba3423d12965042736b8f850; no EIP-1967 Upgraded events, age measured from deployment. Loss verified onchain: 61,608.04 USDT left the AES/USDT pair 0x40eD17221b3B2D8455F4F1a05CAc6b77c5f707e3 to the attacker."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xdade034af769dbe86b0614af1ccd5606ed1eed01f1f6084decf48913a7ecf2a7"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x396925235799feec09c66af5ce931c582c1b813c0cc0a7941b7ff812e293fbb2"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x01a3902d2dfe4e1ff25486e75661ffec0a8702ad9ad0ca4028b432216227523f"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x22a3c0ee7baf653fbee6a9a8691e8eb58b119d377a146ae1f0604ef7096fbb3a"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x9cd8b59e170182fbc242d8c68bbcade70e9cb63f8f22ec492bc04a32d5c6865d"
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T22:27:47Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history on BSC archive RPC (eth_getTransactionReceipt, eth_getCode, eth_getStorageAt, eth_call, debug_traceTransaction callTracer) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, getLogs). ROOT CAUSE. Verified AEST 0xddc0cff7 (solc 0.8.4, not a proxy): _transfer routes transfers from an automatedMarketMakerPairs address to buyTokenAndFees (burns 3% from the pair, delivers 90%, swapFeeTotal += 1%) and transfers to it to sellTokenAndFees (burns 3% from the seller, swapFeeTotal += 1%); distributeFee() is public and does super._transfer(uniswapV2Pair, wallet, ...) for 2x + 4 x swapFeeTotal, then zeroes it, without pair.sync. Source-1 callTracer (block 23695905 index 0): attack contract 0x3cdfbee6 creates helper 0xc6ad71bb, flash-borrows USDT from DODO 0x9ad32e30, buys AES through PancakeRouter, then 38 rounds of AES.transfer(pair) + pair.skim (0xbc25cf77, recipient the pair itself, USDT skims of 0), each followed by swapFeeTotal() reads; then distributeFee (0x26c4e60d), pair.sync (0xfff6cae9) and a sale of AES for USDT. Receipt: pair AES -2,599,771.26 (575,883.42 to monkeyWallet 0xeb555260, 287,941.71 to each of 0x05de4ea6, 0x3777aeec, 0x3e1ba860, 0x7c31f5c7, 872,120.99 burned); pair USDT logs 5 (+100,000) and 136 (-161,608.037844960494164175). AGE. getcontractcreation and source-5 receipt: AEST and its pair created at block 23674507 index 44 by 0x7c64e03e; keccak256(eth_getCode) empty at 23674506 and 0x597ba8e9... at 23674507 and 23695904. Deployer txlist 23600000-23800000: creation, addInitLiquidity source-6 (23689339 index 72), an AES transfer (23690514) and an unrelated BNB transfer after the exploit; owner() is still the deployer at 23695904, so no setAutomatedMarketMakerPair or other owner change preceded the exploit. eth_getStorageAt slot 0xf (startTime) 0 at 23689338 and 0x639006a8 at 23689339 and 23695904; pair totalSupply 0 and reserves 0/0 at 23689338, 500,000 LP and 50,000 USDT / 5,000,000 AES at 23689339; source-6 receipt moves 49,999.99999999999 USDT and 5,000,000 AES into the pair. Age 1670403426 - 1670383272 = 20,154 s. EARLIEST USE AND CAMPAIGN. distributeFee always emits Transfer(pair -> monkeyWallet). Etherscan getLogs of AES Transfer with topic1 = pair and topic2 = monkeyWallet from block 23674507 to latest returns exactly four logs: source-1 (first ever), source-7, source-8 and source-9; swapFeeTotal (slot 14) at 23695904 is 0x25ff2b777b3e9cd388d (11,198.4 AES accrued since launch, never paid). callTracer of source-7/8/9: EOA 0x3dca7ae9 via 0xa38bb510, each a DODO flash loan, 5, 11 and 2 skims, distributeFee, sync and a sale. LOSS. Per-transaction net pair USDT from receipt Transfer logs, as in the loss notes."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-11"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-12/AES_exp.sol",
+    "seed:aes-token:2022-12-07:aes-deflationary-transfer-pair-balance-flaw"
+  ]
 }

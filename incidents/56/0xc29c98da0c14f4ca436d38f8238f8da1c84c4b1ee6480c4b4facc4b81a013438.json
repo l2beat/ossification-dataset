@@ -2,10 +2,10 @@
   "$schema": "../../schema/incident.schema.json",
   "id": "eip155:56:0xc29c98da0c14f4ca436d38f8238f8da1c84c4b1ee6480c4b4facc4b81a013438",
   "protocol": {
-    "name": "Ak1111",
+    "name": "Akashalife (AK1111)",
     "slug": "ak1111"
   },
-  "name": "Ak1111",
+  "name": "AK1111 OFT's public nonblockingLzReceive1 mints arbitrary tokens to the caller",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,93 @@
       "timestamp": 1732423253
     },
     "attackerAddresses": [
-      "0xce21c6e4fa557a9041fa98dff59a4401ef0a18ac"
+      "0xce21c6e4fa557a9041fa98dff59a4401ef0a18ac",
+      "0xbfd7280b11466bc717eb0053a78675aed2c2e388"
     ]
   },
-  "summary": "unprotected nonblockingLzReceive1 minted AK1111 tokens for free",
+  "summary": "AkashaOFT (AK1111) 0xc3b1b45e is a LayerZero v1 OFT on BSC, bridged from an adapter on Base and paired with USDT in Pancake pair 0x794ed5e8. Its NonblockingLzApp base declares a public nonblockingLzReceive1(uint16, address, uint256, bytes) with an empty body. The intended caller was the hash-gated retryMessag3. OFT overrides it as a public function that calls _creditTo(_srcChainId, _srcAddress, _nonce), which mints _nonce tokens to _srcAddress. The override checks neither the caller nor the LayerZero endpoint. The attacker's contract called nonblockingLzReceive1(0, itself, 6,280,255.36e18, \"\") and minted 6.28M AK1111, about 99 times the pair's 63,425 AK reserve. It sold them into the pair for 31,538.62 of the pair's 31,854.80 USDT. Within the next hour three other actors repeated the mint and sell and took another 337.24 USDT.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 31500,
+      "amount": 31875.866248403672,
       "valuationTimestamp": 1732423253,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-4",
+        "source-6"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "31875.866248403670845613",
+        "usdValue": 31875.866248403672,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1732423253,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-4",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-4",
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Summed USDT outflows from pair 0x794ed5e8 in each transaction that minted AK1111 through nonblockingLzReceive1 and sold it into the pair: (1) the anchor, 31,538.624555626362308555 (log 346; the pair's balance went from 31,854.801242900812056010 at block 44280828 to 316.176687274449747455 at 44280829); (2) 0xc5aca94c (block 44280830, index 1; 0xba8cb9df through 0x7f3b68df minted 634,305,791.37 AK), 313.038457127805084949 (log 4); (3) 0xb1b6484c (44281355, index 89; 0x2af9cb19 through 0xd7ddcc6d), 20.312227943691800621 (log 273); (4) 0x1f1f885b (44281524, index 90; 0x2af9cb19 through 0x34612486), 2.939750998046595483 (log 246); (5) 0x7a1e1def (44281899, index 56; 0xe096feb0 sold tokens that 0x0fe0aeb5 minted in index 55), 0.951256707765056005 (log 198). Legs 3-5 took USDT that later buyers had put into the already-drained pair. The pair's USDT came from the 30,000 USDT that LP 0xb79c0bbe added (block 44278503) plus net buys. Other mints that were bridged to Base with sendFrom (dstChainId 184) failed on the Base adapter 0x930cae87, which emitted 0xe183f33d with 'transfer amount exceeds balance', so there was no Base loss. The minted AK1111 is not valued: the drained pair was its only market. The anchor attacker's 31,538.62 USDT went out through PancakeSwap and Tornado Cash 10 BNB deposits (block 44351047 on). realizedAt is block 44281899, the last mint-and-sell leg.",
+    "realizedAt": 1732426463
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xc3b1b45e5784a8efececfc0be2e28247d3f49963",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xc3b1b45e5784a8efececfc0be2e28247d3f49963",
+        "codeHash": "0xe25928ea128d39153d3820d1d76f7eb45b13be0cbc966e38f3a98555bf1365aa"
+      },
       "deployment": {
-        "timestamp": 1732408337
+        "transactionHash": "0x8834d24009641b37c802045ce06a57fec73980d6813cb2ea87faf321db2109f3",
+        "blockNumber": 44275857,
+        "transactionIndex": 69,
+        "timestamp": 1732408337,
+        "creatorAddress": "0x5a8c58b86b27f0cc9d1b53838aa52d1c2edebca0"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Non-upgradeable direct deployment. The public nonblockingLzReceive1 mint path was callable from creation. It reads no stored value (no pause, trading switch or role), so the owner's later setTrustedRemote and config calls, the bridged supply and the first liquidity (block 44278503) set exposure only."
       },
       "codeAgeSeconds": 14916,
-      "failureModeId": "provisional:eip155:56:0xc29c98da0c14f4ca436d38f8238f8da1c84c4b1ee6480c4b4facc4b81a013438:failure-1",
+      "failureModeId": "failure:akasha-oft-public-nonblockinglzreceive1-mint",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-6"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-6"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-6"
         ]
       }
     }
@@ -75,13 +119,48 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2024-11/Ak1111_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x8834d24009641b37c802045ce06a57fec73980d6813cb2ea87faf321db2109f3"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0xc5aca94ce99c016fa9a9ffd8755eb8b93602e2f5ed1f41b1a600ccebddc0167a",
+        "0xb1b6484c8cb940e249c975879108f1fc15d5eddfafb1ec807a1cd7427cc6e701",
+        "0x1f1f885b73b8407d1ce72f99fcd82cf7e0138f393a5a2e983545844f807ffe4d",
+        "0xd257d043add70672ce04473a64b203c3b75c5e3deaa435cb25589c12b4569afa",
+        "0x7a1e1def338e408742c988ac04352227a9a2d58d11f4f54283e23e15c9850009"
+      ]
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x64f0ec4a183664aeb34e507eebd5500ca3d718fdef5fab9594387f20214ecae0"
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:11:23Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_call, eth_getLogs, eth_getBlockReceipts, eth_getTransactionByBlockNumberAndIndex), a Base RPC (eth_getLogs, eth_getCode) and Etherscan v2 (chainid 56) getsourcecode, txlist and txlistinternal.\n\nROOT CAUSE. 0xc3b1b45e is verified as AkashaOFT (solc 0.8.12, not a proxy). In contracts/lzApp/NonblockingLzApp.sol, nonblockingLzReceive guards with require(_msgSender() == address(this)). The added nonblockingLzReceive1(uint16, address, uint256, bytes) is public with an empty body. contracts/token/oft/v1/OFT.sol overrides it as public and calls _creditTo(_srcChainId, _srcAddress, _nonce), which calls _mint(_toAddress, _amount). retryMessag3 calls it after a keccak(msg.sender) == 0xaaafacfc... check, but nothing stops a direct call (selector 0xa7c861da). The AkashaOFT constructor's mint is commented out, so the legitimate supply arrives over LayerZero, and those receipts emit ReceiveFromChain (0xbf551ec9).\n\nANCHOR. Source-1 (block 44280829, index 91): EOA 0xce21c6e4 calls its contract 0xbfd7280b, which it created at 44280781 (tx 0x2775abd1), with 0x09b8790a. The callTracer shows 0xbfd7280b reading AK.balanceOf(pair) and calling AK.nonblockingLzReceive1(0, 0xbfd7280b, 0x531e553441b2d50bac038 = 6,280,255.360077e18, \"\"). It then approves the router and sells through swapExactTokensForTokensSupportingFeeOnTransferTokens. Logs: Transfer(0 -> 0xbfd7280b, 6,280,255.360077) at 343 with no ReceiveFromChain; Transfer(0xbfd7280b -> pair) at 345; USDT Transfer(pair -> 0xbfd7280b, 31,538.624555626362308555) at 346; Sync(316.176687 USDT, 6,343,057.91 AK) at 347. The attacker EOA was funded with 0.9971 BNB at block 43850246 by 0xd47438c8, and from 44351078 it deposited into Tornado Cash 0x0d5550d5. It is not the deployer 0x5a8c58b8 or LP 0xb79c0bbe, and keccak(attacker) is not the retryMessag2/3 gate hash.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs for AK1111 over 44275857-136700000 (238 logs). Mints (Transfer from 0) before the anchor: 3 AK to the deployer (44276842), 1,000 AK (44277891) and 1,000,000,000 AK (44277996) to 0xb79c0bbe. All three were sent by LayerZero executor 0xe93685f3 to 0xa27a2ca2 (validateTransactionProof 0x252f7b01) and each emits ReceiveFromChain; the BSC ULN 0x4d73adb7 Packet log carries trusted-remote path 0x930cae87.... No nonblockingLzReceive1 mint precedes the anchor. Mints afterwards, with senders resolved by (block, index): 44280830/1 (0xba8cb9df via 0x7f3b68df, 0xa7c861da in the trace), 44281355/89 and 44281524/90 (0x2af9cb19), 44281899/55 (0xe096feb0 via 0x0fe0aeb5), 44281899/62 and 44282074/184 (direct 0xa7c861da calls by 0x846f64a3 and 0x2af9cb19, later bridged out with sendFrom to chain 184). Pair Sync logs over 44275857-136700000: one Mint of 30,000 USDT + 66,667 AK by 0xb79c0bbe (block 44278503), a 1-USDT Mint (44279414) and the LP Burn (44285440). The USDT reserve was 31,854.80 before the anchor, never above 25.86 after it, and at most 1.72 after block 44400000. Each transaction after the anchor that lowered the USDT reserve by more than 0.01 was checked. Those that sold freshly minted AK are the five components in the loss notes. The others are round-trip trades by EOA 0xd9b5e498, which bought from the pair at 44280840.\n\nTARGET IDENTITY AND AGE. Bisecting eth_getCode gives first code at 44275857. eth_getBlockReceipts gives creation tx 0x8834d240 (index 69, from 0x5a8c58b8, contractAddress 0xc3b1b45e). keccak(runtime) is 0xe25928ea... at 44275857 and at 44280828, and the contract has no upgrade mechanism. The defect path reads no configurable state. The age is therefore measured from deployment: 1732423253 - 1732408337 = 14,916 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-11/Ak1111_exp.sol",
+    "seed:ak1111:2024-11-24:ak1111"
+  ]
 }

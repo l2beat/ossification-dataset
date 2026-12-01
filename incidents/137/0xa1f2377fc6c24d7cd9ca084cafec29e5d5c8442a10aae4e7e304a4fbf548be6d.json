@@ -5,7 +5,7 @@
     "name": "NST (Milktech)",
     "slug": "nst-milktech"
   },
-  "name": "NST swap contract unrestricted minter",
+  "name": "NST SimpleSwap sell both approves and transfers the USDT payout, leaving the seller a live allowance over the contract's USDT",
   "incident": {
     "chainId": 137,
     "exploit": {
@@ -15,55 +15,101 @@
       "timestamp": 1685674967
     },
     "attackerAddresses": [
-      "0xcb3585f3e09f0238a3f61838502590a23f15bb5b"
+      "0xcb3585f3e09f0238a3f61838502590a23f15bb5b",
+      "0x3bb7a0f2fe88aba35408c64f588345481490fe93",
+      "0xb867099768d5d58c090be8db803b83f1aaeb9eeb"
     ]
   },
-  "summary": "The unverified NST/USDT swap contract held the NST Minter role and let an arbitrary caller drive the sellNST path against freshly minted NST, converting worthless tokens into the contract's USDT at the fixed peg rate.",
+  "summary": "The unverified NST/USDT SimpleSwap contract 0x9d101e71 on Polygon sells NST for USDT and buys it back at a fixed rate. Its buy (selector 0x6e41592c) and sell (0x7cd0599b) functions pay out by calling approve(msg.sender, amountOut) on the output token and then transfer(msg.sender, amountOut). The approval is never consumed, so every seller keeps a USDT allowance equal to its last sale's proceeds and can later pull that much more of the contract's USDT with transferFrom. Selling is gated by an owner toggle (storage slot 5, 'SimpleSwap: Sell it's not enabled'), which the owner reopened about 9.9 hours before the exploit. The attacker flash-borrowed 40,000 USDT from Balancer. It bought 388,000 NST (paying 38,800 USDT to the contract and a 1,200 USDT fee) and sold the NST back for 37,636 USDT, which left it a 37,636 USDT allowance. It then used transferFrom to take the contract's remaining 31,559.083207 USDT. That drained all 30,395.083207 USDT the contract held before the transaction. The seed's 'unrestricted minter' description is not what happened: no NST was minted.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 40000,
+      "amount": 30395.083207,
       "valuationTimestamp": 1685674967,
-      "method": "unspecified",
+      "method": "stablecoin-par",
       "sourceIds": [
-        "source-3"
+        "source-1"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 137,
+          "tokenAddress": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
+          "symbol": "USDT"
+        },
+        "amount": "30395.083207",
+        "usdValue": 30395.083207,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1685674967,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross USDT depletion of SimpleSwap 0x9d101e71. balanceOf is 30,395.083207 USDT at block 43430814 and 0 at 43430815. In the anchor the contract received 38,800 USDT (log 4) and paid out 37,636 USDT by transfer (log 16) and 31,559.083207 USDT by the attacker's transferFrom (log 17; Approval log 18 leaves 6,076.916793 of the 37,636 allowance). In 38,800 minus out 69,195.083207 nets to the same 30,395.083207, so the attacker's own flash-funded purchase is not counted. The attacker's 29,195.083207 USDT profit, sent to 0xb8670997 (log 21), is this depletion less the 1,200 USDT buy fee the attacker paid to fee recipient 0xbb5a92c6 (log 6). The contract's NST stock fell by 11,640 NST, which is the sell fee routed to the same fee recipient; it is not counted. USDT is valued at par. The seed's 40k figure is the flash-loan size, not the loss."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x9d101e71064971165cd801e39c6b07234b65aa88",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x9d101e71064971165cd801e39c6b07234b65aa88",
+        "codeHash": "0xe98732c07ca36d3ce9ee6fea36925f5bb803654ee9beeb796813d67ae395cccb"
+      },
       "deployment": {
         "timestamp": 1678215038,
+        "blockNumber": 40079937,
+        "transactionHash": "0xcabb6306f66ede0fd4002e3821273a19025acc62675f53c1106bdd9a36fb2cd6",
+        "transactionIndex": 70,
         "creatorAddress": "0x7b1bc47bc095d2f030a8678dcaeb68c793b9d8e9"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1685639346,
+        "blockNumber": 43414941,
+        "transactionHash": "0xd5c59fc6bc24a8ee396cdafa2298451572a2ffbbb5d6312f3200b660bd77d30d",
+        "transactionIndex": 54,
+        "logIndex": 197,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x9d101e71064971165cd801e39c6b07234b65aa88",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000005",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "Owner 0x91633902 called the sell-enable function (selector 0x20614912), writing storage slot 5 from 0 to 1 and emitting 0xa8d789f5(owner, true) at log 197. While slot 5 is 0 the sell function reverts with 'SimpleSwap: Sell it's not enabled', so an outside caller cannot obtain the dangling USDT allowance the exploit consumes. The owner had opened and closed selling in eleven earlier windows, the last closed by 0x80bc10b1 at 42565428. This reopening is the last change needed for the exploited path, and slot 5 stays 1 through block 43430814. It was closed again at 43434991, after the exploit."
       },
-      "codeAgeSeconds": 7459929,
-      "failureModeId": "provisional:eip155:137:0xa1f2377fc6c24d7cd9ca084cafec29e5d5c8442a10aae4e7e304a4fbf548be6d:failure-1",
+      "codeAgeSeconds": 35621,
+      "failureModeId": "failure:nst-simpleswap-payout-approve-and-transfer-leaves-allowance",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-3"
+          "source-3",
+          "source-5"
         ],
         "ageSourceIds": [
-          "source-3"
+          "source-3",
+          "source-4",
+          "source-5"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-5"
         ]
       }
     }
@@ -84,15 +130,33 @@
     },
     {
       "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0xcabb6306f66ede0fd4002e3821273a19025acc62675f53c1106bdd9a36fb2cd6"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0xd5c59fc6bc24a8ee396cdafa2298451572a2ffbbb5d6312f3200b660bd77d30d"
+    },
+    {
+      "id": "source-5",
       "type": "review-note",
-      "note": "onchain review: swap contract 0x9D101E71064971165Cd801E39c6B07234B65aa88 created 2023-03-07T18:50:38Z by 0x7b1bc47bc095d2f030a8678dcaeb68c793b9d8e9, not the attack-tx sender 0xcb3585f3e09f0238a3f61838502590a23f15bb5b; unverified, no EIP-1967 events, 86.3 days old. Loss $40k per the DeFiHackLabs 2023 index entry for this PoC."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:24:17Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history with Polygon PoS RPC (eth_getTransactionByHash, eth_getBlockByNumber, eth_getTransactionReceipt, debug_traceTransaction with callTracer and with prestateTracer diffMode, eth_call, eth_getCode, eth_getStorageAt) and Etherscan v2 chainid 137 (getcontractcreation, getsourcecode, txlist, getLogs). Every hash used was matched to (blockNumber, transactionIndex) via eth_getBlockByNumber. Correction to the seed: there is no minting. The defect is the payout pattern below, and the loss is 30,395 USDT rather than the 40k flash-loan size. ANCHOR: block 43430815 index 0 (timestamp 1685674967, status 1), EOA 0xcb3585f3 calling attack contract 0x3bb7a0f2 (selector 0xd512988b), 23 logs. The callTracer shows a Balancer flash loan of 40,000 USDT (log 2), then SimpleSwap.0x6e41592c(40,000e6). Inside it, the contract calls USDT.transferFrom(attacker, swap, 38,800e6) and transferFrom(attacker, 0xbb5a92c6, 1,200e6), then NST.approve(attacker, 3,880,000,000) and NST.transfer(attacker, 3,880,000,000), i.e. 388,000 NST at 4 decimals (logs 4, 6, 8, 9). Next, SimpleSwap.0x7cd0599b(3,880,000,000): NST.transferFrom(attacker, swap, 376,360 NST) and transferFrom(attacker, 0xbb5a92c6, 11,640 NST), then USDT.approve(attacker, 37,636e6) (Approval log 15) and USDT.transfer(attacker, 37,636e6) (log 16). The attack contract then calls USDT.transferFrom(swap, attacker, 31,559.083207e6) directly (log 17; Approval log 18 leaves 6,076.916793e6), repays Balancer (log 19), and sends 29,195.083207 USDT to 0xb8670997 (log 21). ROOT CAUSE: 0x9d101e71 is unverified. Its runtime (12,569 hex chars) contains the strings 'SimpleSwap: Sell it's not enabled', 'Sell already enabled' and 'Sell already disabled'. Getters respond for addressUSDT() 0xb7b10a8a (USDT), 0x72965e33 (NST 0x83ee54cc) and owner() (0x91633902). The trace shows both swap functions paying out with approve(msg.sender, out) followed by transfer(msg.sender, out), so each caller keeps an unconsumed allowance on the output token. ARTIFACT: created by 0x7b1bc47b in source-3 (block 40079937 index 70, timestamp 1678215038, receipt contractAddress 0x9d101e71). Runtime keccak 0xe98732c07ca36d3ce9ee6fea36925f5bb803654ee9beeb796813d67ae395cccb at 40079938 and 43430814. It is non-proxy with no EIP-1967 events, and the trace shows no delegatecall from it. Slots 0-2 hold owner, NST and USDT and are unchanged at 43430814. AGE HISTORY: Etherscan txlist for 0x9d101e71 holds 168 transactions: creation, 86 buys (0x6e41592c), 53 sells (0x7cd0599b), and owner 0x91633902's 12 calls to 0x20614912 and 13 to 0x80bc10b1 (one failed). It also holds a failed plain transfer and two post-exploit 0x14e0b31b USDT/NST withdrawals (43435000, 43572203). prestateTracer diffMode on 0x709248c4 (40348784) and 0xd5c59fc6 (43414941) shows slot 5 going 0 -> 1. On 0xe289b17c (40348811) and 0x435eddbd (43434991) it goes 1 -> 0. Each change emits 0xa8d789f5 with the owner and the new bool. eth_getStorageAt slot 5 is 0 at 40079937 and 43414940 and 1 at 43414941 and 43430814. The first sell (40348796) falls inside the first window. The last pre-exploit change is the reopening in source-4 (block 43414941 index 54, log 197, timestamp 1685639346). It is necessary because the exploited sell call reverts while slot 5 is 0. codeAgeSeconds = 1685674967 - 1685639346 = 35,621. Caveat in the record's favour: sellers from earlier windows also held dangling allowances that needed no reopening, but none was ever used (below). The exploited path, a fresh allowance obtained by an outside caller, required this reopening. EARLIEST EXERCISE AND CAMPAIGN: getLogs for all USDT Transfer (57) and Approval (56) events with the swap contract as sender or owner, from deployment to the latest block, grouped by transaction. Every pre-exploit outflow is a sell payout whose Approval value equals the Transfer value to the same address. No transferFrom consumption of an allowance appears before or after the anchor. The only other outflows are the owner's two post-exploit withdrawals. The same check on NST (89 transfers, 88 approvals) finds only buy payouts, the creation-time self-approval, and the owner's withdrawals. The anchor is therefore the first and only exercise. Loss: balanceOf(swap) for USDT is 30,395.083207e6 at 43430814 and 0 at 43430815; see loss notes."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-06/NST_exp.sol",
+    "seed:nst-milktech:2023-06-02:nst-swap-contract-unrestricted-minter"
+  ]
 }

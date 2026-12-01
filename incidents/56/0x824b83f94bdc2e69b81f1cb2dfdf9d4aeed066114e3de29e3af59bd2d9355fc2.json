@@ -1,0 +1,292 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x824b83f94bdc2e69b81f1cb2dfdf9d4aeed066114e3de29e3af59bd2d9355fc2",
+  "protocol": {
+    "name": "AlpsCon AI Trade Hub",
+    "slug": "alpscon-ai-trade-hub"
+  },
+  "name": "AlpsCon AI Trade Hub V9 credits a fresh legacy-hub stake with the whole V9 reward history",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x824b83f94bdc2e69b81f1cb2dfdf9d4aeed066114e3de29e3af59bd2d9355fc2",
+      "blockNumber": 128315188,
+      "transactionIndex": 27,
+      "timestamp": 1792305295
+    },
+    "attackerAddresses": [
+      "0x3d9df7d20d8296286383ffe475aa7b9e548946b2",
+      "0xbe5d79b429308f6be75898dd31c5f3c0bd4ed13d",
+      "0xfc3facd67138966ab0c841e905b0c4bca1abe92f",
+      "0xedac2d8905bf2bf0033872d420c4ec6ef1ddd0c8"
+    ]
+  },
+  "summary": "The AlpsCon AI Trade Hub versions (V6 to V9) pay USDC profit to ALPS stakers through a profitPerShare accumulator. Each newer hub counts a wallet's stake that still sits in an older hub, read live through a chain of getStats() calls (V9 to V8 to V7 to V6), until the wallet migrates. Earnings are lockedAmount × (profitPerShare − entryProfitPerShare), and entryProfitPerShare is only written at a checkpoint. A wallet that has never touched V9 therefore starts at zero. The old V6 hub still accepted deposits, so a stake placed there seconds earlier was credited with every V9 distribution since V9 launched, and the same happened in V8 and V7. The attacker sent a type-4 transaction carrying an EIP-7702 authorisation for 0xf39f…2266, the Hardhat/Anvil default account #0, whose private key is public. Hub operator 0xec29a482 had added that account to the user whitelists, along with about 10,000 other user wallets. Running as that account, the attacker flash-borrowed 1,027,990 USDC from Aave and bought 9,970,024 ALPS through the AlpsCon router. It deposited them in V6 and called V6.migrate(), then V9.claimServiceResults(), which paid 312,915.56 USDC net on a stake priced at 9,172,422 ALPS. It moved 20,553.69 USDC of V8 earnings and 1,966.07 USDC of V7 earnings out with transfer(), withdrew the V6 stake, sold the ALPS back and repaid the loan. In the first transaction the AlpsCon contracts lost 152,809.36 USDC net. The 151,557.34 USDC of phantom V9 earnings left behind were realised 30 minutes later by a second sender, through recompound() and withdrawFunds() on the same account.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 161233.43,
+      "valuationTimestamp": 1792305295,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-6",
+        "source-9"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+          "symbol": "USDC"
+        },
+        "amount": "152809.357485928986021436",
+        "usdValue": 152809.36,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1792305295,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6",
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-9"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+          "symbol": "USDC"
+        },
+        "amount": "8424.069405495198152624",
+        "usdValue": 8424.07,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1792307271,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6",
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-5",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The victim is the AlpsCon contract set: the V9, V8, V7 and V6 hubs, the AlpsCon vault/AMM 0x7e84f721, the routers and fund modules, and fee wallet 0x3e3899ad. Its loss is measured as net depletion to the attacker. The attacker's flash-loaned 1,027,990 USDC passing through the AlpsCon vault is an attacker input. Leg 1 (source-1): the hubs paid out 331,311.005040 (V9), 21,635.460653 (V8) and 2,069.544690 (V7) USDC, and the vault kept 202,103.175662 USDC of the attacker's swap slippage and fees. Net, the contract set lost 152,809.357485928986021436 USDC, and its ALPS nets to zero. That equals the 152,295.362486 USDC the attacker EOA 0x3d9df7d2 received (receipt logs 132, 135, 149) plus the 513.995 USDC Aave flash-loan premium. Leg 2 (source-5, block 128319580, sender 0xfc3facd6, same 0xf39f account, same defect, so merged): the contract set lost 31,784.684121 USDT and gained 23,320.080905 USDC, which is 8,464.60 USD at par. The component records the 8,424.069405 USDC the attacker's recipient 0xedac2d89 received (log 36). The 40.53 USD difference is the attacker's PancakeSwap V3 USDT-to-USDC swap cost, so the component is a slight lower bound for that leg. USDC is valued at par; DefiLlama gives 0.99974 at the exploit time (source-6). Reports cite about 152.8k USD, which is the first leg.",
+    "realizedAt": 1792307271
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x9b210da482217afc24074e57f6f8337fe07f0124",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x9b210da482217afc24074e57f6f8337fe07f0124",
+        "codeHash": "0x591e65806dd237777b8aea81f563bf151ae44ccce614b6fa704ce76141e41aad"
+      },
+      "deployment": {
+        "timestamp": 1773393955,
+        "blockNumber": 86328227,
+        "transactionHash": "0xdb502fbcf69198fd209c5f66d0f15d7176a39b59e7c95fe6c957f4ad5bd96a70",
+        "transactionIndex": 79,
+        "creatorAddress": "0xec29a48209a7e0b0a310e1bcc7b7a3884c36365e"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "AiTradeHubContract V9 is a direct, non-proxy contract. Its constructor fixes the V8 predecessor pointer that _getUserLockedAmount/_getUserEarningsAmountWithoutShare read for unmigrated wallets. The 24,243-byte runtime is absent at block 86328226 and hashes identically at deployment and at block 128315187. The full transaction history of owner 0xec29a482 up to the exploit shows no setSwapContract, setWhiteListAddress or other configuration call on V9 after deployment, only automation (performAutomation/performAutomationByUser) and migrateWalletWithSig. The whitelist entries for 0xf39f…2266 date from 2025-08-24 (V6 registry) and 2026-01-16 (V9 registry), both before this deployment, and they only change exposure."
+      },
+      "codeAgeSeconds": 18911340,
+      "failureModeId": "failure:alpscon-hub-legacy-stake-uncheckpointed-profit-credit",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-8",
+          "source-10"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0xa58fbe390210460b7b07e52a29d4eb84308472e1",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xa58fbe390210460b7b07e52a29d4eb84308472e1",
+        "codeHash": "0xdbf700086f89787e77b29155793b4c4927ffd08c992e1fcc78526002177be7b0"
+      },
+      "deployment": {
+        "timestamp": 1769744883,
+        "blockNumber": 78221124,
+        "transactionHash": "0x15293cdd5f2b49a8109f8dcf6669042b34c0444f673f7ba8e569d2cba495652a",
+        "transactionIndex": 44,
+        "creatorAddress": "0xec29a48209a7e0b0a310e1bcc7b7a3884c36365e"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "AiTradeHubContract V8 is a direct, non-proxy contract. Its constructor fixes the V7 predecessor pointer, and it applies the same uncheckpointed profitPerShare credit to V7-chain stakes. The 15,872-byte runtime is absent at block 78221123 and hashes identically at deployment and at block 128315187. Its owner calls are resetMigrate for other wallets, setAddressFeeExempt (including V9 at block 86328340) and automation, none of which create the defect."
+      },
+      "codeAgeSeconds": 22560412,
+      "failureModeId": "failure:alpscon-hub-legacy-stake-uncheckpointed-profit-credit",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-8",
+          "source-10"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: V8 repeats the defect for the V7 chain and paid 21,635.46 USDC in the anchor, but V9's later deployment (target-1) is the incident's latest age reset."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    },
+    {
+      "id": "target-3",
+      "executionAddress": "0x047284b1e752e39ae7a721d361ec0b0a554ef014",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x047284b1e752e39ae7a721d361ec0b0a554ef014",
+        "codeHash": "0xf03a66cdc135ca715af6a062699a2b1182bfa63b98c44a6b4c3b8dd849b415aa"
+      },
+      "deployment": {
+        "timestamp": 1762261500,
+        "blockNumber": 67014071,
+        "transactionHash": "0x53a30a2f97738e3af3ebcb873593039ecc3f55b8b16853de8d1b294c9aea0ffb",
+        "transactionIndex": 104,
+        "creatorAddress": "0xec29a48209a7e0b0a310e1bcc7b7a3884c36365e"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "AiTradeHubContract V7 is a direct, non-proxy contract. Its constructor fixes the V6 predecessor pointer, and it applies the same uncheckpointed profitPerShare credit to V6 stakes. The 15,676-byte runtime is absent at block 67014070 and hashes identically at deployment and at block 128315187. setSwapContract(0x7227d229) at block 75617404 only moved its whitelist lookup to the new registry, which changes exposure. Its other owner calls are setFundAccount, resetMigrate for other wallets, setAddressFeeExempt(V8) and automation."
+      },
+      "codeAgeSeconds": 30043795,
+      "failureModeId": "failure:alpscon-hub-legacy-stake-uncheckpointed-profit-credit",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-8",
+          "source-10"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: V7 repeats the defect for V6 stakes and paid 2,069.54 USDC in the anchor, but V9's later deployment (target-1) is the incident's latest age reset."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x824b83f94bdc2e69b81f1cb2dfdf9d4aeed066114e3de29e3af59bd2d9355fc2"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xdb502fbcf69198fd209c5f66d0f15d7176a39b59e7c95fe6c957f4ad5bd96a70"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x15293cdd5f2b49a8109f8dcf6669042b34c0444f673f7ba8e569d2cba495652a"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x53a30a2f97738e3af3ebcb873593039ecc3f55b8b16853de8d1b294c9aea0ffb"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x351ea172363c28caac4e5f9c3e5477ffcb1278afabc86a11f8cbbf6c36336474"
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1792305295/bsc:0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+      "observedAt": 1796075262
+    },
+    {
+      "id": "source-7",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-10/AlpsCon_exp.sol"
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "note": "Verified sources from Etherscan V2 contract.getsourcecode, chainid=56. All are standard-JSON input, not proxies, with the optimizer on. V9 AiTradeHubContract 0x9b210da4: v0.8.20+commit.a1b79de6, 185 runs, SourceCode SHA-256 8124dc473f92eb28b675753f77d46e21fb0ef41fcc644bc1f1d8170db7fc464f. V8 0xa58fbe39: v0.8.20, 200 runs, SHA-256 7d5aca6845b246011b7d7d5a6838ec9e4fcb24009c1109e9e415b2374637d50d. V7 0x047284b1: v0.8.20, 200 runs, SHA-256 86e9fd15d4aeece15011fbe07747fffcaa172c918415f22e1fe9377f05fcda1b. Relevant V9 code (contracts/AITradeHub/AITradeHubContract.sol). _getUserLockedAmount(user) returns contributor.lockedAmount plus, if !contributor.migrated, the user_locked_amount from config.aiTradeHubContractV8.getStats(user). V8.getStats adds V7's in the same way, and V7 adds V6's, so a V6 stake counts in V9. _calculateUserEarningByShares = locked × stats.profitPerShare − locked × contributor.entryProfitPerShare. entryProfitPerShare is set only in _updateUserProfitCheckpoint, and only after it first credits the current difference to earningAmount, so a wallet never checkpointed in V9 starts at 0. claimServiceResults() (onlyVerified) runs _updateUserProfitCheckpoint, then pays min(_getUserEarningsAmount, earningAmount) less the withdrawal fee in USDC. recompound() converts earnings to ALPS credits, and withdrawFunds() pays ALPS out. _getTotalLockedAmount adds V8's total, so legacy stakes share V9 distributions. Nothing checkpoints a stake when it enters a predecessor hub after V9 launched. onlyVerified calls config.swapContract.isInWhiteList(msg.sender). The registry SwapContract 0x7227d229 keeps the flag in vault 0x7e84f721 module storage, written by its owner-only addAddressToWhiteList. V8 and V7 have the same _getUserLockedAmount and _calculateUserEarningByShares pattern over getV7Stats and getV6Stats. Their transfer(paymentToken,to,amount) runs _updateUserProfitCheckpoint and pays out from earnings. V6 0x74f091a7 still accepts purchaseServiceCredits from wallets whitelisted in the old registry 0x9be357bd."
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:48:01Z",
+      "note": "Reviewed loss. I took ERC-20 Transfer logs from the receipts of source-1 (block 128315188, index 27, status 1, 0x1b logs) and source-5 (block 128319580, index 2, status 1). I netted flows between the AlpsCon contract set and everything outside it. The set is hubs V9 0x9b210da4, V8 0xa58fbe39, V7 0x047284b1 and V6 0x74f091a7, vault 0x7e84f721, routers 0x7227d229 and 0x9be357bd, fund modules 0x442c5d0e and 0x455d9063, and fee wallet 0x3e3899ad (SwapContract config fund account). Source-1 per address: V9 −331311.005040 USDC; V8 −21635.460653; V7 −2069.544690; vault +202103.175662 USDC and −1256223.027361 ALPS; 0x3e3899ad +1256223.027361 ALPS and +103.477235 USDC; Aave pool 0x00901a07 +513.995 USDC (premium); attacker EOA 0x3d9df7d2 +152295.362486 USDC (logs 132: 20553.687620 from V8, 135: 1966.067455 from V7, 149: 129775.607409 sweep). The set's net is −152809.357485928986021436 USDC and 0 ALPS. Source-5: sender 0xfc3facd6 calls 0xf39f…2266 (type 4). It flash-borrows 125624.2993 USDC from 0x238a3588 and sends it to V9. V9.recompound() (0x3df954af) converts 151557.336199 USDC of residual f39f earnings into 1515573.36 ALPS, and withdrawFunds (0x155dd5ee) pays 1382202.906 ALPS. That ALPS is sold through router 0x7227d229 for 102304.218 USDC and 31784.684 USDT, the loan is repaid, and 8424.069405495198152624 USDC goes to 0xedac2d89 (log 36). The set's net in source-5 is −31784.684121327325098962 USDT and +23320.080905304044359129 USDC. eth_call V9.getStats(0xf39f…2266) gives user_earnings 0 at block 128315187, 151557336198916736412243 at 128315188 and 128319579, and 0 at 128319580. Source-5 therefore realised earnings left over from source-1's credit: same defect, same artifact, merged. Later legs: V9 ClaimServiceResults logs over 128315188..136687731 (1466) contain no claim other than source-1 above 4345.31 USDC. V9 Contribute logs in that range (26271) contain no recompound larger than source-5's. Etherscan getLogs on all four hubs with topic1 = 0xf39f…2266 after block 128315188 returns only source-5. DefiLlama USDC at 1792305295 is 0.99974 (source-6); stablecoin par is used."
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:48:01Z",
+      "note": "Reviewed anchor, root cause, admission, first exercise, artifact identity and age. Trace (debug_traceTransaction callTracer on source-1): EOA 0x3d9df7d2 sends a type-4 transaction to 0xf39f…2266 with three authorisations (nonces 0x5fc1-0x5fc3) delegating to 0xbe5d79b4. Before this, 0xf39f carried the delegation 0xef0100 8a67b502… from another user of the public key. Running as 0xf39f, it calls Aave V3 0x6807dc92 flashLoanSimple(USDC, 1027990e18). Router 0x7227d229.swap(USDC→ALPS) follows. Then V6 purchaseServiceCredits (0xe20ed8bf), V6 migrate (0x8fd3ab80) and V9 claimServiceResults (0x4aab810c). The V9 claim's getStats chain V9→V8 0xa58fbe39→V7 0x047284b1→V6 returns the V6 stake. V9 logs 118 (MonthlyFeeCharged, lockedAmt 9172422.1045 ALPS, fee 1926.2086 USDC) and 124 (ClaimServiceResults, lastClaimable 175262.3415, amount 312915.5566, fee 16469.2398). Next come V8.transfer(USDC, 0x3d9d…, 20553.69 net) and V7.transfer(USDC, 0x3d9d…, 1966.07 net) (0xbeabacc8), then V6 withdrawFunds (0x155dd5ee), router swap ALPS→USDC (845364.0458) and the loan repayment. eth_call V9.getStats(0xf39f) at 128315187 returns locked, pending, paid and earnings all 0, so the account held nothing before the transaction. All payout came from the uncheckpointed credit (source-8). Admission: this is not a KEY_COMPROMISE or privileged drain. The public key gave only ordinary user standing: isInWhiteList(0xf39f) is false at 58681817 and true at 58681818 on 0x9be357bd (owner tx 0x29d790bf…), and false at 75596483 and true at 75596484 on 0x7227d229 (owner tx 0x22d5ae27…). Owner 0xec29a482's full txlist (558,607 txs to block 128315188, paged by block) has 8,575 addAddressToWhiteList calls on 0x9be357bd and 10,118 on 0x7227d229. 0xf39f was whitelisted in every registry generation (also 0xb689cc5a at block 46595200 and 0x5e4ff9fa at 53981230) and appears in V7/V8 automation, i.e. it was an ordinary onboarded user wallet. Any whitelisted wallet never checkpointed in V9 could run the same sequence with its own key. The loss is other stakers' reward USDC, paid by an accounting defect, not the account's own funds or any admin authority. Unlike the excluded QANX and Wintermute cases, no privileged credential was used. The whitelist writes therefore change exposure only and are not age resets. First exercise: eth_getLogs over V9's whole life (86328227..128315187, 2M-block chunks) returns 10015 ClaimServiceResults logs. The largest before source-1 is 7248.40 USDC on a 5.60M-ALPS stake (0xab3917dd…). Of the 43 claims of at least 50 USDC with a claim/locked ratio above 0.01, none has a V6/V7/V8 log in the same transaction. Only four of those claimants have a V6/V7/V8 Contribute after V9 launched (all at about block 86.88M, months before their claims). That is ordinary staking, not the deposit-then-claim pattern, so source-1 is the first exploitative exercise. Etherscan getLogs on V9, V8, V7 and V6 with topic1 = 0xf39f before source-1 shows only V8 ServiceResultLosses from owner automation (Feb-Mar 2026). Identity and age: V9, V8 and V7 are direct deployments by 0xec29a482. Their receipts' contractAddress matches. eth_getCode is empty in the preceding block, and runtime keccak at deployment equals the value at 128315187 (target codeHash values). No DELEGATECALL is issued from any hub in the trace. In the owner's history, V9 gets no configuration call after deployment (only performAutomation/performAutomationByUser and migrateWalletWithSig). V8 and V7 configuration calls are listed in their target descriptions. V6 gets no owner call after 86328227. Latest reset: V9 deployment, block 86328227 index 79, 2026-03-13T09:25:55Z. Age: 1792305295 − 1773393955 = 18911340 s. The DeFiHackLabs PoC (source-7) reconstructs the V9 leg (129775.6074 USDC) and describes the same mechanism; every figure here was reproduced onchain."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9",
+      "source-10"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-18:alpscon-ai-trade-hub"
+  ]
+}

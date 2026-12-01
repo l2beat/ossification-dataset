@@ -5,7 +5,7 @@
     "name": "OmniEstate",
     "slug": "omniestate"
   },
-  "name": "OmniEstate invest parameter validation",
+  "name": "OmniEstate StakingPool invest() accepts unlisted durations, booking a stale reward with no lock",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,62 +15,119 @@
       "timestamp": 1673916860
     },
     "attackerAddresses": [
-      "0x9bbd94506398a1459f0cd3b2638512627390255e"
+      "0x9bbd94506398a1459f0cd3b2638512627390255e",
+      "0x339527d56fcfb3e9a145d705bab5f6e0c8cf5926",
+      "0x638b4779d1923cedf726ed4d717ee4169df53d4e",
+      "0x8251e1b16ad84704c733e2f32def3bcc13a5b854",
+      "0xff9ab8e7895ecf05ee6a18f0c0c067eb73a58e65",
+      "0xdd87d807774c8aa9d70fc6af5912c97fadbf531b",
+      "0x0effeca3dbcbcda4d5e4515829b0d42181700606",
+      "0xbbc1e6f2d72faab4ea72c24d013aa2db086a0abe",
+      "0xfe2a9c8970dd8b7791fa69170aa77018808d7b8c",
+      "0x41df693b29c5553054fef8dac4401c7204cde4b5",
+      "0xbfeb66ae16f6595146f70e775561fbadcd3838ed",
+      "0x578f5b69a2aecdc4fff774b63a9c9f6be2ca9f64",
+      "0xb3c9186a32ae9c9bb4fe39c03d6f798e483fe328",
+      "0x214fca103b0a14b2ecaba5d78e9392df6fd438d3",
+      "0x14af8abd8d07fe37d1e3e11764058c07549100eb",
+      "0x558af3ea4d08726221a7612c0ab32f5c94bfcc2b",
+      "0x4a49e176d257ee169e18152e1dff665abb9ae597",
+      "0x9e1894a869b4c0b4dd33f73dae17b903d6c191f7",
+      "0x521186842c241eaf7516e781e1c95dc6ed644d8e"
     ]
   },
-  "summary": "The OmniEstate contract's invest() accepts a caller-supplied amount without checking it against the tokens actually transferred in, so the attacker booked a large investment for nothing and withdrew the ORT proceeds.",
+  "summary": "OmniEstate's StakingPool.invest(end_date, qty) sets the lock end and duration only for end_date 3, 6, 12 or 24. Any other value leaves the lock end at zero and makes _Check_reward return the stale total_percent stored by an earlier investor, so a 1-wei stake books that reward with no lock; withdrawAndClaim() then has ORT mint it at once. Five EOAs repeated this 4,023 times through 15 contracts, minted about 54.3 billion ORT and sold it into the ORT/WBNB pair until the pool was paused.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 70297,
+      "amount": 67786.46874283398,
       "valuationTimestamp": 1673916860,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-10",
+        "source-11",
+        "source-12"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "227.257171883087043758",
+        "usdValue": 67786.46874283398,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1673916860,
+          "unitPriceUsd": 298.2808779196939,
+          "sourceIds": [
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-10",
+          "source-11"
+        ]
+      }
+    ],
+    "confidence": "medium",
+    "realizedAt": 1673946637,
+    "notes": "WBNB depletion of the ORT/WBNB PancakeSwap pair 0x6e8ef155ea3cd56d0eaebaced57f45d93c8a2a31, ORT's only V2 quote pair, from 228.424384935482866387 WBNB at block 24850696 (before the anchor) to 1.167213052395822629 WBNB at block 24860590 (before the pause), while the campaign minted about 54.3 billion ORT and the pair's ORT reserve rose from 10.9 million to 4.32 billion. The pair figure nets all WBNB that buyers, including the attackers, added during the window, so it is a conservative measure of the LPs' loss. The attacker EOAs' own transactions took 263.61 WBNB out of the pair (0x9bbd9450: 236.95). Newly minted ORT and the dilution of other ORT holders are not valued. Confidence is medium because the window also contains ordinary traders' activity and sales in non-V2 venues were not traced. WBNB is valued at DefiLlama's price at the anchor (301.92 USD at the campaign end)."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x6f40a3d0c89cffdc8a1af212a019c220a295e9bb",
-      "relationship": "unknown",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0x26bc1245b8476086e85553e60ee5e3e59fed9be0",
+        "codeHash": "0x7354d1ac3cf9de169a41d4824f575139c31c4ff61c8f3f6fc204800ea28c1ce5"
+      },
       "deployment": {
         "timestamp": 1639444799,
+        "blockNumber": 13454612,
+        "transactionHash": "0xf134735adb5db31747eedd864ed82b21de27678224ed69210a596051d3c5dc1f",
+        "transactionIndex": 2,
         "creatorAddress": "0xd993af5263dcd70b6991fa31e1fe247f9cd3208f"
       },
       "ageReset": {
         "kind": "implementation-change",
         "timestamp": 1647953316,
+        "blockNumber": 16280757,
+        "transactionHash": "0x4df72f0186ee3ab61f0682ad7e40fb2c9a81adb16b24e88730e8d5a27afdc789",
+        "transactionIndex": 897,
+        "logIndex": 1112,
         "mechanism": {
           "type": "event",
           "address": "0x6f40a3d0c89cffdc8a1af212a019c220a295e9bb",
           "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
           "codeAddressLocation": "topic1-address"
         },
-        "description": "Unreviewed seed-inventory basis: latest of 3 pre-incident Upgraded event(s)."
+        "description": "Third and last pre-exploit Upgraded event; it selected StakingPool implementation 0x26bc1245, which the anchor executed. The pool's ORT minter role (block 13494749) and unpausing (13494761) predate it, and no later Paused/Unpaused, minter or code change preceded the exploit."
       },
       "codeAgeSeconds": 25963544,
-      "failureModeId": "provisional:eip155:56:0x49bed801b9a9432728b1939951acaa8f2e874453d39c7d881a62c2c157aa7613:failure-1",
+      "failureModeId": "failure:omniestate-invest-unlisted-duration-stale-reward-no-lock",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-6"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-6",
+          "source-8",
+          "source-9"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-6"
         ]
       }
     }
@@ -98,13 +155,284 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: OmniEstate 0x6f40A3d0c89cFfdC8A1af212A019C220A295E9bB created 2021-12-14T01:19:59Z by 0xd993af5263dcd70b6991fa31e1fe247f9cd3208f, unrelated to attack sender 0x9bbd94506398a1459f0cd3b2638512627390255e; three EIP-1967 Upgraded events, the last at 1647953316 (2022-03-22T11:28:36Z), which is the basis for the age. Loss converted from the reported 236 BNB: 236 BNB x $297.87 at incidentTimestamp 1673916860 (DefiLlama coingecko:binancecoin) = $70,297."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa916674fb8203fac6d78f5f9afc604be468a514aa61ea36c6d6ef26ecfbd0e97"
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:56:54Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history on BSC archive RPC (eth_getTransactionReceipt, eth_getTransactionByHash, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, getLogs). ROOT CAUSE. Proxy 0x6f40a3d0c89cffdc8a1af212a019c220a295e9bb is a verified OpenZeppelin TransparentUpgradeableProxy whose EIP-1967 implementation slot holds 0x26bc1245b8476086e85553e60ee5e3e59fed9be0 at 24850696, the verified StakingPool (solc 0.8.10). StakingPool.invest(end_date, qty_ort) sets end_staking[msg.sender] and duration[msg.sender] only for end_date in {3, 6, 12, 24}; any other value leaves them unset (zero for a fresh caller). _Check_reward(0, qty) then matches no branch and returns the storage variable total_percent left by an earlier investor, and the lock is booked with end_staking 0 and that reward. withdrawAndClaim() passes 'too early' at once and _claim() has ORT mint the stale reward to the caller (the pool has been an ORT minter since applyMinter tx 0x50ae593d75c4f57dc31892c8104d2e932c9ffc30d4dd7f8b75fe792c56bcf1de, block 13494749). Repeating 1-wei invests mints ORT without limit. Interleaved valid 24-month invests by EOA 0xda5919bf3a49ad47b7c7103a9ed3902cee78d528 through contract 0x7efc1491 (lockIds 140, 159, 180 and 197 at blocks 24850821-24852539, staking 40,000 to 15.9 million ORT) raised total_percent so that the following invalid invests booked 8,960, 93,676.8, 996,721.04 and 8,930,620.16 ORT each; those valid invests do not themselves exercise the defect and their sender is not otherwise linked to the attacker EOAs. ANCHOR AND CAMPAIGN. Etherscan getLogs for every proxy event from creation block 13454612 to 25500000 (12,349 logs; block 24853438's 1000 logs via RPC eth_getLogs): 4,172 Invest events, of which the 4,023 with duration 0 are all on or after source-1 (block 24850697, index 168, sender 0x9bbd9450 via contract 0xdd87d807, invest(0, 1) booking lockId 139 with endDate 0 and the 6,000 ORT reward left by lockId 138's valid 24-month invest in 0xa578e08c, block 24850509). No valid-duration invest had an end date within 80 days of its own timestamp, so stale durations were not reused earlier. The 4,023 invalid invests by 15 caller contracts were sent in 125 transactions by the 5 EOAs listed as attackers; 124 transactions claim their rewards (4,022 Claim events minting 54,329,170,251.78 ORT); source-10 lists all 209. The campaign ran from block 24850697 to 24860588 and stopped when the owner Safe 0xa789b72e paused the pool in 0x6dcb92cea6c4e5303d548b4fdcfe26a5115af25342b6b2b05d163266365a7a21 (block 24860591). LOSS. ORT's only PancakeSwap V2 quote pair among WBNB, BUSD, USDT and USDC (factory getPair) is ORT/WBNB 0x6e8ef155ea3cd56d0eaebaced57f45d93c8a2a31 (token0 ORT). getReserves: 10,922,190.49 ORT / 228.424384935482866387 WBNB at block 24850696 and 4,324,460,948.88 ORT / 1.167213052395822629 WBNB at 24860590, a depletion of 227.257171883087043758 WBNB. Etherscan WBNB Transfer logs to and from the pair over 24850697-24860600 (5,692 transactions) put -263.61 WBNB in transactions sent by the 5 attacker EOAs (0x9bbd9450 alone -236.95 over 6 router sales, matching the reported 236 BNB) and the rest in other traders' transactions. The pair-level figure nets every buyer's WBNB input, including the attackers' own, so it is a conservative gross loss to the pair's LPs. The largest other recipients of ORT in the window (0xdb6f1920, 0x47ad03f8) are not V2 pairs; sales in other venues, if any, are not counted. WBNB is valued at DefiLlama 298.2808779196939 USD at 1673916859 (source-12); 301.92 at the campaign end. AGE. Proxy creation source-8 (block 13454612, index 2, creator 0xd993af5263dcd70b6991fa31e1fe247f9cd3208f): code empty at 13454611 and hashing to 0xfc1ea81db44e2de921b958dc92da921a18968ff3f3465bd475fb86dd1af03986 at 13454612 and 24850696. Upgraded events (topic 0xbc7cd75a): 0xb4e09fd3 (13454612), 0x1e62cdcd (13472129) and 0x26bc1245 in source-9 (block 16280757, index 897, log 1112, executed by Safe 0xa789b72e through ProxyAdmin 0x1e4ae76b); the slot still holds 0x26bc1245 at 24850696. The implementation (created by 0xd993af52 in 0x09e2d10a732e79bc5bae43101965bbe5ab7f58fea4b1a6b8c0a0cc35204f23fc, block 16259386) hashes to 0x7354d1ac3cf9de169a41d4824f575139c31c4ff61c8f3f6fc204800ea28c1ce5 at 16280756 and 24850696. No configuration change after the upgrade bears on the path: the pool was unpaused at 13494761 and the next Paused event is the post-exploit one; isMinter(pool) is true at 14000000, 16280756, 20000000 and 24850696 and getAllMinters() holds the pool once, so no revoke and re-apply cycle happened; StakingPool has no setter for its tokens. total_percent is rewritten by ordinary invests and only sizes the reward. Age 1673916860 - 1647953316 = 25963544 s."
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x6dcb92cea6c4e5303d548b4fdcfe26a5115af25342b6b2b05d163266365a7a21"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xf134735adb5db31747eedd864ed82b21de27678224ed69210a596051d3c5dc1f"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x4df72f0186ee3ab61f0682ad7e40fb2c9a81adb16b24e88730e8d5a27afdc789"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x49bed801b9a9432728b1939951acaa8f2e874453d39c7d881a62c2c157aa7613",
+        "0xa916674fb8203fac6d78f5f9afc604be468a514aa61ea36c6d6ef26ecfbd0e97",
+        "0x6438407c2284f365c8cf4dbd552d3b58914c9b3dcd89ba186e13df46fdf55070",
+        "0xc2e14fea9265cdebb2170b4dfd8da8c68ab25f97e5db3bfbfc896d68b230561f",
+        "0xf9713f6fb839ce12ed550f3adf2c8b2a530ee51220ab42b63a647099c3e05aea",
+        "0x6d58ef381e27783eb3653ee1a7f623f7d6379315a33f06e23f8c64f1562dc8d1",
+        "0x419572d4a209cb0c97c6ea772bad716ff014caee13f6b822c4e495b1bd227e55",
+        "0x95420fdd423556a12715efd4ad3e36997556aae76f585d55a50206628f7e81e6",
+        "0x43ea138427e47769ca340c8616aee6aca814212478f0c1fb1f5f2d5d53b2b4fc",
+        "0x81f9ba6fe82c7a42ec85df0970d4ffa7d167f937819ae72041c458ba4677d571",
+        "0x0ca5aca0e2b34ef409bdeac5a744f06e230b05eeff652fe61df0746473578e51",
+        "0xd7300bf531ad789ff6e43e331c726fc947e66a7f33f7d54b17615051ca6c3078",
+        "0x40654bde5c6de1b787df4acac931d1e44be470ff8d3f02c450a782e58098b13e",
+        "0xa4db5ec4feef553297668f8fa44edbf60cdb99cbf6f2f555128436b5a5a21ccf",
+        "0xb5e7481b7c34494b10fee80cde795f919419fa763cea291f810e41db922c91c1",
+        "0x1f72101fa9e63a75b721e04b88e268f3fea4cd156e4f85d5e5faf6f8b93459fc",
+        "0xc4efac7f191b0bc8b83d53e1290fe43e3a15281a4e8dc2df9f2fa60f43481a04",
+        "0x91fabda3bfe710f8a15ba883dfb27ac7ff1b2cb324c1274a51b9cc0a6234a18d",
+        "0xaa68227b416e0d174d762784b2a12036f7fbde52aa5105b86cbfb48f933d0554",
+        "0xc7b2af5bc63819e2aaccd111d927ec195239d5ee973e87359b4fc62ce06587f0",
+        "0x1ca4b380518600b212e9a979146b373f45ba7f5d1c414c8cca0f09ce4754c71b",
+        "0xf68976167ebaa6eeb5b5588c68cc3b6395c6a606d6e601c3a38994f907eb66b5",
+        "0xa6e9cc2c391086056bc82ebf3524ed4ff37b96ce12a778405fbafc3ae026afe3",
+        "0x7cfe664898997359eabe676c7a00365820580e3b80a597a9e471e54149be78f3",
+        "0x7cf6b3f7b1e99be2f98d3e5977b71bc69d5f74657bac0fea6c8e6a317d0b1ff2",
+        "0x374099adbecc8908f68fc5306c49c50cff54dbcc12fc311f3899dc85651add3a",
+        "0xc028db7c89980ab9ca4524b527df5a57b103f5e3f7bdc3f2acdba1f4c592b308",
+        "0xe8a69b44339f41b3bf7a569ba6d6b9234beef6d99cc47e3979b92c5cc6a39522",
+        "0x21bd145152916a751166e8c196f6ced6892986f7e3c6e326aab0072cf7ce8b92",
+        "0xec6215835fed992b4af893ee18fe265c6b66c756de6b12c74512228f7d198072",
+        "0x124783391edbee3390e73f3e22cb18a451aeeb8316fa5323e2ca4f19be619375",
+        "0x746e12533d6ef6d05073ff4225d8b66852d8e60f8815b7f6e57380e182515aaf",
+        "0xb52185974cb2c6e92fac4349b87ff6fb38a7f3608939b800cdf3d9087e70bd05",
+        "0x2978f963d156738a34a1ad727e96248470619c31aed944a100f4b31c8e65049a",
+        "0x23e18977afa822b80b67034776931338ba859f3c1fd97814cfb0675c71af1449",
+        "0xb7cee9b0932ca246a829bf1815f0943e92aa13efcde4096483ab80849b358932",
+        "0xed47ac364b93aceaf70a234f270131c018a5c43ccd53f6d4243a5a6d3f6b6ca8",
+        "0x23da16f0edf25475574d2d7352ad85de8b2180318c983c3ed0a28716886357ce",
+        "0xb8b44e8f51fc6404932c31623c04a310533cdd750d75babb450580bf9ba4affd",
+        "0x7af81e68a2628ba4ca35b33af0c38ec62bb839512932d9b2eee78dc1c1bbad52",
+        "0x00d4277793c02f2e5b1bf2a5c4ddee53b60c2cec8a38ba53f7ec8993a49ee8d3",
+        "0xba7d7aaf0a0bdc9c721092ba6fc007159d22a259576710233cc39cb2480e0a24",
+        "0x921414ec3ac6b3d76a648098e09b1ab83103194c4d2097bc8d331ade4838cef6",
+        "0xfc7f5ccf9fba2a891c41a2bf348120a7e4fb3df56f2b7e250220d6a8412b34c6",
+        "0xd7663c9cc767fc5c7e8c1701979008431b4ac1483e8edbc26a97e8f401ce9f98",
+        "0xc0f0954852d3e32e597529dd92eb57dcfda13e5c0e38ca6dafeb82f799b1dbae",
+        "0x2d55344b9a448d7d5ea6cf25cc9432fc5f4d9f732a9728f8d7b5c790455f7b05",
+        "0x6185a26b7d6405d7ebc8daa9549f9e2cdcb7db5b09028cb43646e8dadd514a92",
+        "0xc51d8dbdd49caa106c4c3d48339524657d8514ef0dc1904f1a35a961a043d1ad",
+        "0x3d99a1086253f2fc89ddfd305b008320a1037c12a3a86a92cedcbcd6cadf42f9",
+        "0x0f8deff8dcbbab954c482845a61df4fd49e8f853d644414b96308d7f09b8d535",
+        "0x80dcbf3f2802c0479c09e5aba2125ab749bc04c5edc8008e6e921cebb28c6041",
+        "0x7cdd28c9b165449f614cc34be680044d6d49a8edebd9f102ba894ad8dfa2dc41",
+        "0x36089a727780678f6f926fe03f53d82a64b7cf2c3c0919ee3b219214f4418582",
+        "0xb06472e2a28294229ed76d99f60297e7be7a7c096f731e7c560a212ced0dc055",
+        "0x44b6f569425078f71cee21f3c0fd2fe2527805409d6d09695645ef54fbe33ec6",
+        "0x2e3862335ff7f15bd90467cd0cf1f4fdc979d01e8f6de34a555dc250fe4e1902",
+        "0x0529af3409849cd0d81044ba73aed5ade805aee6935a17404c76f16cb40bd6b5",
+        "0xc532e958540802c3bda3843f3b3d9b15e829c922a1b811d8778d23acb30baaec",
+        "0x1825e96a87b369fb90aca186989f175ecc40245b0d9b2e26b3d27f81c502cc5a",
+        "0xff63eb9b77b9c6803d58fa6ebed4da3f2c9e7f619667a1f823f448bfd9e5e4ac",
+        "0xce3f892635e0cc3007276fca6d620e0e74e8b4a4c217cb046f4eb538ed8a5b33",
+        "0x9310b7012f9bef9108e904170375cc0bb62cbc3793e6f9414ba739fac73594e3",
+        "0x6946a7e260219e51ae824fedc0186979f15d031568c34889cb3eb15d6536dce4",
+        "0x32505a4a0cdd0774e78d293c1b81d006d9e328872298112e497954b55c064969",
+        "0x9c9ce66481e5c2a9942775990dc5426f5a07e14ea579102b8b72c8facdfce5fd",
+        "0x452b11c336c862e22979e27a6198cc1d8221c27805ff1da763a8143b2d3d206c",
+        "0x304bffd700ab9053c472d5a00e433e389bc330f0112f2d402d61f3403cb9f1f8",
+        "0x1837ff300891bccb41fa04649b898f0ecb7d9a9db909b8e25bf16b32ece64f89",
+        "0x0299f255e8d700df54151ce5307c57812024fc5e316e8ed6b465491695bd66cf",
+        "0xaceccc5eaf17af84727b235ebba36333fa4884acf89e50fe1ded55f4dca4b25e",
+        "0x5d874250055f819af26becfed72d46061c4cd613904c0e304028a6b8e4df91cc",
+        "0xc0b80c1c3f8446e29066f8b93564331bbd231cc874766e7264babc3fce11db19",
+        "0xcc35d07e4a0fe461a14266f5b4595f1cbeb6f7b66373866e8688ab1f22736bc5",
+        "0xf35f5977991871b8a9a6be516471a01815c8d88f199559a50fff1bc328cc568e",
+        "0x0350b72c2fcb655dcab5bd96b592403088fbcc6db646ddba5ee5c7a245d50ca3",
+        "0x089b97092a3db20633a49ad88b12b946ee20550f7e41c9b9e6f2f809aeed1a5b",
+        "0xed4449bf0994b2b2853ee4f23ec2e699d2b66fb28d0592994edf9c245c8af836",
+        "0xf1d3f46ccb9b793fea450fe6e0c82df6d3f461ae5d4b0b774f88622c2f4bd7e0",
+        "0x99cff51163bdbc1a93519831c6ed3023afbe1a856b733b8e87fed1454b4b88c1",
+        "0x35fc8cd6201e63ceb7523c27274137be8d5bfad8471c5f9712e7a54ccd0aae84",
+        "0xa926384a608e2b05e22459defc17d3ba7e142fd393c153bd7b9a7d27a8829582",
+        "0xea17476c9b8eda440e1ac6df4dfe095209521a3fa8360592c8a65917ca988fe7",
+        "0xe02f5a9ae410fb626fa7ffb08caa319424e786d66d242fff21c02834c6473162",
+        "0xc19cfe5e2cc2e7315a1fa256030ed82ddef4660f39bb5c173c6ebdc0f1f3dc84",
+        "0xebc2d3950fc473558ee230e41e861233ead6b9698456a1aff40868c4d77bb8b9",
+        "0x23ff2e600501a34547246c5dd42fac3c89bbb4e9515fa3862f55e7bff5876018",
+        "0xf55feaed2db0f1f5c0970dea6b1dda2e241f387ea18e2b88cef7d890ec1fb056",
+        "0xf8a534188c6b0cf0465bb1a32d5f5a97e0895b6064aada40d3bd4c5682ef76ce",
+        "0x806969ed24aa109a5cae7ef2fb7fc19f4c7448f6cb42f2fe56306fcc095614d5",
+        "0x712a01c4ca38770fa899a1834300a260046cfe49605ea0533cb0ea1fe969e6da",
+        "0x5423dbd2af4abb5784da096ba17243a5abbc719e8bf054a89a2df29d99c61650",
+        "0x6a39b242f5865fc02347b4eb5b53929bec934dc162b8625c4ef4d0e1147a5e76",
+        "0xc43b3772691d1385ecb0c1486b48234930f4ded6b420c778cb897a5fc8c5405c",
+        "0x1b52fe79f24a91551bf4dd243030879938a653a653beef17235d5719a8011f89",
+        "0x9b95020aaf8bfb5d91a96cbf1df55155591ffae9a3dafeb50678e92aa7f9213f",
+        "0x353d778d36ea95fbc39fd02b8628053c5c8f49ed74869b9fb0d88abc1b790446",
+        "0xd875d161220d0e0e9e429aa51c982b527c0d8429c6a06eaddacb9f55480dbcdc",
+        "0x95ea6983bdf935e5db4aec63b9837d511aea9fc3a19e1942a405acb2263a00c3",
+        "0x2c707d79643a46d9503a75e1fe651a35decd8c89949b9f0e4750f532dd702539",
+        "0xfb8da7135698b4a6167afba3979a5428193fe550935240ca65a01970cb6edf76",
+        "0x78cea0de23074d12dcbb9811a61fb25da564e495db43a8185c12dcc38ae92399",
+        "0x6d8f3f6fa40e2f70db2a7e927969311a2de27cbb240f4fc96f01661d856178a9",
+        "0xb51036be6c2fbf3b7419c961c3d3d2a1868991e44039c7ae4e3229d69e89e82a",
+        "0xf3e4165d0e7d40a60b96dff076485af0c1fc5a2c8089a5221eaf1925b2f65aaa",
+        "0x159467852d444bc9fbdf4f56aaa8609e96368ec028db1a2c4bd1c9144c32499e",
+        "0xc3940b6a1bdecef2671febc42ffca889fc45eb6ae776412423a72094107add7c",
+        "0x078df420b0baf1466f9ae61051d4b8d636b96a7c99f9e68ef9174f8258bf5a1d",
+        "0xc75971bf4707393571e8bf0a42403a954e6663b6ad75e0e06fcb069909af3d5a",
+        "0x3b69f7c230f2d6c014ca332f4a1bf0fd4e4fa3dd8329b51350f8fdc85ea72504",
+        "0x8957e30f8dd3b02b946600b1293175dd75183b548ac993915b89ffcf96669490",
+        "0xd2f0b85901b85cd9b005e7ba3b6af80c8b55e53d55445b47daec7401cdbe5288",
+        "0x5a21563d2c7078b4fa65fb73c4b5b6b3f6c13d348244fe8e812d55a34b71c09f",
+        "0xfe2cacc8e2f91fdee534c577c68ad53cbdf353cb592d16b120f9dcf54f31b1a3",
+        "0xa0893ac9a8e1eb7cc55530fb0b216c4d7091eb4ee7f7de40e4a6355146190053",
+        "0x0bad48cc8def693c475c21105e7f4e683bec12e7939700405192204823b218ad",
+        "0x139928748bf30c43950888b53a7b75ce20d4196bae9f5a7e554e408c80e6c622",
+        "0x108faf7379474bd19a239f6e445dadb47511317cbd0a96383abd5d913dd3bde2",
+        "0x96f55cc3698e03000376d852568ffa4dde9d8c35b1d0e5b9113a5e082d14fc3f",
+        "0x2a53b6fb5b9f0eb6289213454cfeda3ea33d52bb31a9eee4873b9ea6cdc37399",
+        "0x3d86e85feb98074022574d894498b0038c949df375ee704f70e5d0218905def9",
+        "0x4b424b62afd0283c61e2100f6c0794b49d70f5e18476a0442a51d04bcc409990",
+        "0x9a7ae238dfa1fe09cf165c4545224c4a39ebb15e22402a45265b914401dd797d",
+        "0x2e32d4d4aff5d7d902fc2258711eb28f69f27ad87aa8345b06c5f5b9170ec078",
+        "0x4e9bd81c8306d2cbcbbe757cccba8fc8de23f288d843e5b86c43eb8ab23426cb",
+        "0x0bd02b79a7de5310b9811e5279261b200ac4f28b286586bc50e85e8fe388bdd6",
+        "0xbff7158153a289652e6fd2fb4295f5e8b9c534ae2ca35cda7a861c819ff320af",
+        "0x63e8185c867de4c0d09b8df7813647d0aca0596a0e786cd8c6f4202053edc0bc",
+        "0xd90f2ccfcd0fdbd002af7b21b51732a7a08d0bd3af2d298ec275062a11eb3019",
+        "0x9bb6a5f40fa3c75484ecd2d7ecc1a0f6b171fb2a4c7450119af1fee923271008",
+        "0xcb439ef6a45e46509e1f41fc573f0de76519e81b72ba9bec1266bc7a7e299bed",
+        "0x0dbe061c8e82753ea9da22523eb4d85cf0919af8ff1bedf76a3966710ee8031e",
+        "0x8457dca5569005e32e855c3d14513e90278bf8fe4c71d92a629fedc2042ce566",
+        "0xb627485e5c154ecfa73c8ebdf85fc89943c67aac3ac4cd1f27242290926aaeaa",
+        "0x4237d117778754d65348c830afe4b3f33635e812b800f085dd3d51c7959c2b41",
+        "0xa63bb9203286befa58e51b4984eed6bb5df908912c0d6858638568fc74c5b99b",
+        "0xec0b1abab74dfdb997b2f4818e86bd5511180ca8932d712e0ac05bb3d2e77f70",
+        "0x6bdc7ddfb92b93903fb2b312964dc1dba914967e35ceb6c4837b41e9723333b5",
+        "0xc6c966d58b20179917694ddc3004dbd637f383390607de8bc8ccd47fe15a1733",
+        "0x72076ec22ab4530979ac789fe69a19521009fb19b8c4efa352691a71c2d53f2e",
+        "0xd2b1739e98ac5cbcb062c700de412d0ec852e2a8e6d5be7bc66b08c2962c5ddd",
+        "0xc876f355f9565bfe8306061b8f71d2931973a53e92bff9926e077b917f27c955",
+        "0xc1c8dce824087151fcb988d05f990365689c36e9a3d3208f4f3bbb0fc7afe131",
+        "0xf817870858877e2421b631c12caf2112c794189b3db9c4b2aa24c3d1d7868f8e",
+        "0x70ccf76fd4ab2911ae916d6fc49f6dc098203f60b93d3c980e07ebd818f7fb88",
+        "0x28698be636d24781c36d8704eca502093bda3aa164098813b7114d453bf191a7",
+        "0x5abdad7b5b809fcd84facd22134c10987e32b483e1e92e7d1da931bdf35e806d",
+        "0x728221022102fb364b57bb84177e4f1eab0c81c98ab0c380bad487ed174409c1",
+        "0x1829c02c0c32e5e7cbcb8372640f547120f6fbf309be9ecf63fd42b71e04cc30",
+        "0xa30f0a566abff09cd1294f5c3b9267c4c1e1dd457b9026fe36cb09841690e29d",
+        "0xf532840d077f75928eecd614eda7173260f979fe164fe6b311c07908195ab513",
+        "0xbd163a28e6840d951d862900ef01f7f3e7b5d33177e04514166db630ace80f7d",
+        "0x76fd37609191858c9fe3440592339f9ef1fe6a37ce86671292e85dd12fc3a9ca",
+        "0x55a163486933a925762f133d4022aa2564e22a308c5ff7762803db68772af332",
+        "0xc8586584477ae564adfefd47ea8a3b271079ba94150d9a521702460c817c9e59",
+        "0x60bace07c01748fde5d4c8b65c65a2801bbf9f004a15248259522525aecbfb86",
+        "0xe8160b52e3a5f8228eb35d8db970dcb548827685d39e554a4afc9ff4289efff8",
+        "0x184f747b70402256c125db1b25c1e643a861504919d5e86e014b7f68806ad534",
+        "0xd48543af3dc6aa788128343ea23405b9f5cb0117380821acefcdbd29f6c7627d",
+        "0xb871ab10014594ac8661105ba89cf0c4993e30f2b856d898be2d27a4cdcc70e7",
+        "0x368573eba008ca42969151a8ee0a7c5aba8e3d74f6185cd41d78786f3b936984",
+        "0x6ad3107cd7e689302922ffda035e9c560ae24257423555fe752faa011572e8a7",
+        "0x2f2c2f295fd440c01da195d64ef591fe6bb9daf0ea0acc71f5558da14063c17e",
+        "0xecd27990b11fe394af243cd3c9b0fa1a6b6f8ac1e2b80c743fe2c51a831c2f19",
+        "0x2415c2ad76ec2b8c49973074a87f9049d9a1c958e93c4bfe42954afbc9199c8b",
+        "0x7177da1748726f0caadbccf2cef1ba2db767e9a2092448f7b37a724c25a89164",
+        "0x88cfd0d3259fb28cc5f3f073f8029fe7d4c8811feaf8d02603c0b181c880f8a0",
+        "0xc6eb4756a6a1e1475ff4bd8005e096f33126c042713020785bdc484162a4b280",
+        "0x7eab8db95857720d6c6973e3e6d5f1e89e47ad9d87c0c89aef6a60c72f927092",
+        "0x56af656c57f919bbf1f7aad8ee38ded2883d43a612556aa5e7a5712604b535cd",
+        "0xd395e5f6ce81db5d9b97a65a2c120663af8c184848cde93008a625397a5764b8",
+        "0xc24dfd4da4a9daac11919bdca2bce9a3eb7db6ca4c399dad7ccc6a2d658cb10a",
+        "0x49e60118a28063e314662ecf4ddfbc995a89bcefae653d6521c67f379e19ba6b",
+        "0xd91ca3b206c989485ac50ba3818a52bd72cfbb55fb986b61d83bfde5d900939d",
+        "0x290f7d913116a46cc72de421d9c2a2e2f6bd991215ce6d0d2e49bde82c59ce39",
+        "0x5108b585d2ec9ae8ebe0e85a820d6e92bde134a2d8d8ae16c758a42dbee712cc",
+        "0xd5fa85765087a8c1cfd2a136143e3d60072beb0ff52b8fe54f463cb54cf20717",
+        "0x7b1cafeca99dca14d84e1c66010d0f87cbd035e23bef5c5b9d677366b6e752c8",
+        "0x91d2ce8da86ae053e0b92e5fb34b7d874003c3cf28b47cf1c011a6640fe00d34",
+        "0x45d8146067e8a3060501abb0469baf9aabaa35486ac8833507be9115951a396c",
+        "0x7cec37e9975729857382c044ebbeb6c976b7826aa57081819a5cd39199ac930b",
+        "0xe2698551adbfa006c63bd04ca712cb59aaa0c3bf1e88fabde61b73b025e1e521",
+        "0xf18cb1b68de5c327c24268b8e0cb7f155c152d1d2cd2456e94266f69f38fe213",
+        "0xf37ddb374988bc093ea71831c9a40788d16d9e30648355c20cbbebb7deef650b",
+        "0x5f7194479005871015269d93a6c9e10e27393035ec8a25658255df4036bf7ab8",
+        "0xc78bc6c577151a2c73abca937605e05d7499cb4fbf7e11f87a7bdd4511dd7f71",
+        "0x1c08b0f765b5f25312434a2093f2394ccf96134dc59f6d7997f4343bb457132b",
+        "0xef996fe218f743e7d9473552b5057c221b72e22669a860d5160daf6e0b1c23a7",
+        "0xe343041c0c8d75e7b472da903eeb9020836dfd321cde60acbd5a335e692f5b6f",
+        "0x81af2e42535ffb79daf004116ae0d47f5b6d733b01fde6d5e4774c719ef3bc16",
+        "0xe4cfe26d6aaeec21db5d37a300d8364ba28a17a9110408135c3eb43bce66d4f9",
+        "0xacff0f353b4c06e506ae90fa87274190b96fb35d1afdb1588b09721e3cfc0786",
+        "0x6b206da100a941521df7150377c207b96aecd52e05581a86246da16ecb3fb929",
+        "0x1fdf1d7e1cbbb390c9161be01a331ba498a1714985e9c49f2fc46442e6b90b85",
+        "0x9dbde210717bf9ad1bf997b0e5749b16d4b37447a2579b9de2805a6047d33eb3",
+        "0x6b50307432980d6a3c711fa7b08409e77a11202932b8c588ba781a90ad58f9c7",
+        "0xd5d309dcc3187b513d7eec69dfb7e160b9db29275bfa77171a29730ed0e5f7c3",
+        "0x75987c31877b6a5451c8dab1cf573e71b0d0d70d9504b6ab671e43aff338a177",
+        "0x58b98e42cadb295e3804e58299bbe4d24d843b6e7a9e19d94ff996a4035ecbc3",
+        "0xaeb0ec134daf158fb82d9a95fea360eb21c4528fe3f630f5e306705ca36a51d4",
+        "0x1f8717e1c60c4c2fd8fe0c906d2078f697b41eec4d30042f599914d6cb02f208",
+        "0x1e676ac9c4182dc3ea2d0f6e390d790dbfc289ebca6e2b8da1d1f1d8f0ddd3ab",
+        "0x9f3ed0a682b2154774f477be8f6eae4056d15d22470f0c5aaaa60e6719030c46",
+        "0xb69d59d4e5f42721ee731cc8ece6672a0fbef2c9fbe3f6aff98e3d0c39673b4e",
+        "0x3cb02ebdf5c7ec59fef64535716982ba5fced5245c85a7154fdace098c76d98e",
+        "0x26f919de39b88a6e71d67d5b20a01bb67a9f567749175ed34984f5e40ce3edeb",
+        "0xb2d788b405234326440656403f5074f50c5a0d5cd9c9c1592133dcd6b6ad1c2a",
+        "0x3c807ec2075c031cb91202297d906b6933e765e0114a4390e4bd01424aaacdb9",
+        "0x50e39859d1d5c4a6b06a91bcfcbae597025428ad7ebc2b44edf8d49b58e40f2b"
+      ]
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0xa7997aa9d0bd45080743ef82fbde821038d52442ac6ee5619c5f21aafaf7e6a5",
+        "0xa68442bd5ae35711e4e7f26d02787a3d2aed9db7084f48e3b7ed722a3487c629",
+        "0x3213602700e44632c7524469c44079e6473864c1bd3ca8194f4b8610d6a2eef1",
+        "0x3acd1f52e8003cfda90ef89dafc224deeb7382dc3376b7f24ace997f59a5bab0",
+        "0x4ed495495814a3fba1e67104bbc9cc0396aff3946b2067a66fa2b0dd8b69728a",
+        "0xde339154187988babfb18b80e2a26e98ff08e32510e89672254bfd7ef56e9818"
+      ]
+    },
+    {
+      "id": "source-12",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1673916860/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796075453
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-01/OmniEstate_exp.sol",
+    "seed:omniestate:2023-01-17:omniestate-invest-parameter-validation"
+  ]
 }

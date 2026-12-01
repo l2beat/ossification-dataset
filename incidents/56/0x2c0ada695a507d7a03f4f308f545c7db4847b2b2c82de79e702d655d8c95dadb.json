@@ -5,7 +5,7 @@
     "name": "GPU Token",
     "slug": "gpu-token"
   },
-  "name": "GPU self-transfer balance inflation",
+  "name": "GPU self-transfer balance doubling drains the GPU/USDT pair 33 seconds after trading opened",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,53 +15,104 @@
       "timestamp": 1715162499
     },
     "attackerAddresses": [
-      "0xcc78063840428c5ae53f3dc6d80759984788cbc0"
+      "0xcc78063840428c5ae53f3dc6d80759984788cbc0",
+      "0x5234001627a376f5e0accb082548a283b1fa1586",
+      "0x1334fc75449802e72812f801a6b5eb3a06d953ca"
     ]
   },
-  "summary": "GPU's _transfer credits the recipient before debiting the sender, so a self-transfer of the full balance doubles it; the attacker looped 87 self-transfers inside a flash loan and sold the minted GPU.",
+  "summary": "GPU 0xf51cbf9f is a tax token paired only with USDT in Pancake pair 0x61373083. Its base ERC20._transfer caches both the sender's and the recipient's balance before writing either, then stores sender = senderBalance - amount and recipient = recipientBalance + amount. When sender and recipient are the same account, the second write overwrites the first, so transfer(self, x) adds x to the caller's balance. GPU's transfer() override reaches this path for any non-whitelisted account; only transferFrom rejects to == from. The token also blocks buys and sells from the pair until startTime, which the deployer's first liquidity addition set to two hours later. Thirty-three seconds after trading opened, the attacker flash-borrowed 226,007.68 USDT from DODO pool 0x6098a563 and bought 26,183.02 GPU. It called transfer(self, balance) 30 times, which grew its balance to about 28.07 trillion GPU, and sold that into the pair. The pair's USDT fell from 32,666.06 to 0.00004.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 32000,
+      "amount": 32666.057856059588,
       "valuationTimestamp": 1715162499,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-7"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "32666.057856059587632334",
+        "usdValue": 32666.057856059588,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1715162499,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "This is the pair's USDT depletion in the anchor. USDT.balanceOf(pair 0x61373083) was 32,666.057895841703902864 at block 38539572 and 0.000039782116270530 at 38539573. The attacker kept 32,399.797724 USDT (log 62) after repaying the fee-free 226,007.684814 USDT DODO flash loan (log 61). The remaining 266.260132 USDT went to the GPU token contract through its own swapAndLiquify fee sale during the attack (logs 42-53). That is still pair depletion and is not deducted. The seed's $32k is the attacker's take. The burned and sold GPU is not valued: the drained pair was GPU's only market (factory getPair(GPU, WBNB/BUSD/USDC) returns zero), so its value is endogenous to the USDT counted here. A later actor, 0x0badfda5, repeated the self-transfer and in tx 0xdcf34184 (block 42051247) took 263.68 USDT net. That USDT was the token contract's accumulated swap-fee balance, mostly the 266.26 USDT already counted above, so it is not added. All other later activity on the pair moved at most about 12 USDT; the pair has held under 3 USDT since."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xf51cbf9f8e089ca48e454eb79731037a405972ce",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xf51cbf9f8e089ca48e454eb79731037a405972ce",
+        "codeHash": "0x5b6d483b40e8ccb7f524fcc1a682298c33737b8fd95a1cd76c0eb13f8cd8330c"
+      },
       "deployment": {
+        "transactionHash": "0xc368d183fcbb87fc7a1b4543b4b87d83c6bc0bbbe213fc1833534ce66dbe70d5",
+        "blockNumber": 38535713,
+        "transactionIndex": 75,
         "timestamp": 1715150876,
         "creatorAddress": "0x48b3d7f0561bc564cf6555543be619cd8145e520"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1715155266,
+        "blockNumber": 38537172,
+        "transactionHash": "0xb905ba44b345c7f11d7957b0a146f9fef08efd3bcd388a958a586f223a01fddf",
+        "transactionIndex": 88,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0xf51cbf9f8e089ca48e454eb79731037a405972ce",
+          "callData": "0x78e97925",
+          "valueBefore": "0x00000000000000000000000000000000000000000000d3c21bcecceda1000000",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000663b4d62"
+        },
+        "description": "The constructor sets startTime to 10^24, and GPU._transfer requires startTime < block.timestamp for any non-whitelisted transfer from or to the pair. Until it changed, the inflated balance could not be bought into or sold. In this transaction tokenOwner 0x5bb6fa11 added the first liquidity (1,000 USDT and 1,000,000 GPU) through the router's addLiquidity. While the pair was empty, GPU._transferFrom set startTime = block.timestamp + 7,200 = 1715162466. That is the last state change the drain needed; the self-transfer path itself needs no setting. The value is unchanged at 38539572, so trading opened 33 s before the exploit. The liquidity amounts and the whitelisted buys that later raised the pair to 32,666 USDT set exposure only."
       },
-      "codeAgeSeconds": 11623,
-      "failureModeId": "provisional:eip155:56:0x2c0ada695a507d7a03f4f308f545c7db4847b2b2c82de79e702d655d8c95dadb:failure-1",
+      "codeAgeSeconds": 7233,
+      "failureModeId": "failure:gpu-self-transfer-balance-doubling",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-5",
+          "source-7"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-7"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternatives: the token deployment (block 38535713, 1715150876) gives 11,623 s. The moment the startTime gate actually opened (1715162466, no transaction) gives 33 s. The record uses the transaction that wrote startTime."
+        ],
+        "reviewSourceIds": [
+          "source-7"
         ]
       }
     }
@@ -89,13 +140,42 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: victim 0xf51CBf9F8E089Ca48e454EB79731037a405972ce created 2024-05-08T06:47:56Z by 0x48b3d7f0561bc564cf6555543be619cd8145e520, which is not the attack-tx sender 0xcc78063840428c5ae53f3dc6d80759984788cbc0; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain)."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc368d183fcbb87fc7a1b4543b4b87d83c6bc0bbbe213fc1833534ce66dbe70d5"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xb905ba44b345c7f11d7957b0a146f9fef08efd3bcd388a958a586f223a01fddf"
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:55:05Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, eth_getBlockReceipts, eth_getCode, eth_call, eth_getLogs) and Etherscan v2 (chainid 56) getsourcecode, txlist and txlistinternal.\n\nROOT CAUSE. GPU 0xf51cbf9f is verified (contract GPU is ERC20, solc 0.8.18, not a proxy). The base ERC20._transfer reads senderAmount = _balances[sender] and recipientAmount = _balances[recipient], then writes _balances[sender] = senderAmount - amount and _balances[recipient] = recipientAmount + amount. When sender == recipient, the second write leaves the balance at balance + amount. GPU._transfer, reached from transfer(), adds fees only on pair legs. In the else-branch it trims amount to 99.99% when amount equals the whole balance, and then calls super._transfer. Only _transferFrom requires to != from. Pair legs for non-whitelisted accounts require startTime < block.timestamp (selector 0x78e97925).\n\nANCHOR. Source-1 (block 38539573, index 1, a contract-creation tx from 0xcc780638; created 0x52340016, which created 0x1334fc75 at nonce 1). The DODO pool 0x6098a563 lends 226,007.684814 USDT (log 0, DODOFlashLoan log 63). 0x1334fc75 buys GPU through the router: the pair sends 26,183.019586 GPU to 0x1334fc75, with 539.86 to 0xdead and 269.93 to the token as the 3% buy fee (logs 4-6, Swap log 8). Logs 9-38 are 30 Transfer(0x1334fc75 -> 0x1334fc75) events. Their amounts are 26,180.40, 52,358.18, 104,711.13, ... 14,035,129,704,962.36: each is 99.99% of the current balance, and the balance roughly doubles every time. The sale then sends 27,226,790,220,045.6 GPU to the pair and 3% to 0xdead and the token (logs 54-56). The token's own swapAndLiquify (logs 40-53) swaps fee GPU to USDT through helper 0x301f7ed8 and adds liquidity. The pair pays 258,407.482539 USDT to 0x1334fc75 (log 58, Swap log 60). 0x1334fc75 repays 226,007.684814 USDT (log 61) and sends 32,399.797724 USDT to 0xcc780638 (log 62). The attacker EOA's first transaction is the anchor (nonce 0 at 38539572); it was funded with 0.99676 BNB at block 38538819 by 0xd47438c8, not by the GPU deployer, owner or tokenOwner.\n\nLOSS. USDT.balanceOf(pair) was 32,666.057895841703902864 at 38539572 and 0.000039782116270530 at 38539573, a change of -32,666.057856059587632334. USDT.balanceOf(GPU token) went from 0 to 266.260131823294837245 over the same blocks: 32,399.797724 + 266.260132 = 32,666.057856. Valued at par.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs for GPU Transfer events from creation block 38535713 to 136700000 (3,437 logs) contains no from == to transfer before the anchor. Afterwards there are self-transfers by 0x429c54f3, 0x01234184 (31), 0x0badfda5 (3), 0x1cd78c2c, 0x14ca6c2f and 0x7e0ebfef, plus 730 pair-to-pair transfers from block 42140030 on. Pair logs over 38535713-136700000: before the anchor there is one Mint (block 38537172) and buys and sells by whitelisted 0xdcf854a8 that raised USDT to 32,666.06. After the anchor the USDT reserve never exceeds 12.0 USDT, except inside tx 0xdcf34184 (block 42051247, index 66, from 0x0badfda5). In that tx a 800.37 USDT flash loan from 0x36696169 triggers the token's swapAndLiquify, which adds the token's 266.823628 USDT fee balance to the pair (log 128). 0x0badfda5 then sells self-inflated GPU for 1,064.446386 USDT (log 146), repays 800.765506 and keeps 263.680880 (log 150). Because that USDT is the token's fee balance, which the anchor's pair depletion already counts, it is not added. The pair holds 0.2184 USDT now. Pancake V2 getPair(GPU, WBNB), getPair(GPU, BUSD) and getPair(GPU, USDC) are zero.\n\nTARGET IDENTITY AND AGE. Bisecting eth_getCode gives first code at block 38535713. eth_getBlockReceipts gives creation tx 0xc368d183 (index 75, from 0x48b3d7f0, contractAddress 0xf51cbf9f). keccak(runtime) is 0x5b6d483b... at 38535713 and at 38539572. startTime() is 10^24 at 38535713 and 38537171, and 1715162466 (0x663b4d62) at 38537172 and 38539572. Receipt of 0xb905ba44: block 38537172, index 88, from tokenOwner 0x5bb6fa11 to the Pancake router, addLiquidity (0xe8e33700). It emits the pair's first Mint (1,000 USDT and 1,000,000 GPU, log 207). GPU._transferFrom sets startTime = block.timestamp + 2*3600 when tokenOwner sends to an empty pair; block 38537172 has timestamp 1715155266, and 1715155266 + 7200 = 1715162466. The only startTime writes are the constructor and this empty-pair branch, which cannot run again while the pair holds GPU; swapAndLiquifyEnabled is true throughout. The attacker contract is not fee-whitelisted, because its buy and sell paid the 3% fee. Without this write every non-whitelisted pair leg reverts, so it is the last state change the drain needed. Age: 1715162499 - 1715155266 = 7,233 s."
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xdcf341844552dfe45e592bd5e79c7fa71414db7e402b6c1f9f6b6b7c0b2f0a34"
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-05/GPU_exp.sol",
+    "seed:gpu-token:2024-05-08:gpu-self-transfer-balance-inflation"
+  ]
 }

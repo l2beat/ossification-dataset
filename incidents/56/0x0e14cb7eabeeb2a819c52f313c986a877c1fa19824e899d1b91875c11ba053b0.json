@@ -5,7 +5,7 @@
     "name": "ROI",
     "slug": "roi"
   },
-  "name": "ROI",
+  "name": "ROI Token public transferOwnership lets anyone take the owner's fee and reward-exclusion powers",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,166 @@
       "timestamp": 1662613081
     },
     "attackerAddresses": [
-      "0x91b7f203ed71c5eccf83b40563e409d2f3531114"
+      "0x91b7f203ed71c5eccf83b40563e409d2f3531114",
+      "0xdfc372577482eb1b45ff6402f7a68bbd98b85bba",
+      "0x158af3d23d96e3104bcc65b76d1a6f53d0f74ed0"
     ]
   },
-  "summary": "Broken access control: transferOwnership is callable by anyone, letting attacker set fees and drain via reflection.",
+  "summary": "ROIToken 0xe48b75dc is a SafeMoon-style reflection token whose Ownable.transferOwnership has no onlyOwner modifier, so any caller can make itself owner. The owner can set the reflection tax and call excludeFromReward and includeInReward. includeInReward zeroes _tOwned but leaves the account's _rOwned, so an account's balance jumps back to its reflected share. Third-party takeovers from 2022-05-11 on took nothing. The anchor is the first that took assets: on 2022-09-08, EOA 0x91b7f203 swapped 4.58 BNB for ROI and its contract 0x158af3d2 made itself owner. It set all fees to 0 and excluded the 12 other holders, the token and itself from reward. Then it sent its ROI to the BUSD/ROI PancakeSwap pair 0x745d6dd2, set the tax to 99% and flash-swapped ROI out of the pair. Repaying it charged a 99% reflection fee that only the non-excluded accounts could receive. After includeInReward on itself, the contract held 3.99m ROI. It sold them for 45,495.95 BUSD and 162.56 BNB. The pair's BUSD fell from 49,570.78 to 5,348.29. The same contract repeated the drain 218 blocks later, and two other actors who took ownership the same way took the remainder.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 44000,
+      "amount": 49567.32437676445,
       "valuationTimestamp": 1662613081,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-12",
+        "source-6",
+        "source-7",
+        "source-8"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "44222.488755690675616339",
+        "usdValue": 44222.488755690676,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1662613081,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-12"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "4771.249682740891600759",
+        "usdValue": 4771.249682740891,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1662613735,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-6"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "543.223337611298425639",
+        "usdValue": 543.2233376112985,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1662634292,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-7"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+          "symbol": "BUSD"
+        },
+        "amount": "30.362600721586706211",
+        "usdValue": 30.362600721586706,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1663164605,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-8"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1663164605,
+    "notes": "Gross BUSD (0xe9e7cea3) depletion of the BUSD/ROI PancakeSwap pair 0x745d6dd2, measured per transaction as the pair's net BUSD change, so the attackers' own purchases are netted out. First drain (source-12, block 21143796 index 108): BUSD.balanceOf(pair) 49,570.775410399654775340 at block 21143795 and 5,348.286654708979159001 at 21143796 (in 1,273.459 from the attacker's 4.575 BNB purchase, out 45,495.948 on its sale). The attacker's EOA received 162.56 BNB for a 4.58 BNB outlay, about 157.98 BNB net (the reported ~$44k). Source-6 (block 21144014 index 73, same EOA and contract 0x158af3d2, OwnershipTransferred 0x158af3d2 -> 0x158af3d2): 5,348.286654708979159001 -> 577.036971968087558242, net 4,771.249682740891600759 BUSD. Source-7 (block 21150851 index 3, EOA 0x4e8b14d1 deploying 0x3c401ffa, OwnershipTransferred 0x45d1b54f -> 0x3c401ffa): 577.201042074659435775 -> 33.977704463361010136, net 543.223337611298425639. Source-8 (block 21327463 index 153, EOA 0x55e209cd via 0xf1f0eb62, OwnershipTransferred 0x3c401ffa -> 0xf1f0eb62): 33.977704463361010136 -> 3.615103741774303925, net 30.362600721586706211. The pair still held 3.615 BUSD at block 22563156 (the last ownership change found). BUSD is valued at par. The ROI taken from holders' reflected balances is not counted separately; its value is the BUSD it took from the pair. The token's own ROI/WBNB pair 0x16385cfe held no WBNB at any of these blocks."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xe48b75dc1b131fd3a8364b0580f76efd04cf6e9c",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xe48b75dc1b131fd3a8364b0580f76efd04cf6e9c",
+        "codeHash": "0x5080d0e81a0e0082a4c340204527e149837d1a6bcc39898f1f37c07a2497665a"
+      },
       "deployment": {
-        "timestamp": 1652210338
+        "timestamp": 1652210338,
+        "blockNumber": 17690580,
+        "transactionHash": "0xbc7414b8b4ff3be9211f7b93a0e61d03795f8dfb8f56ad834ed94282e41db461",
+        "transactionIndex": 29,
+        "creatorAddress": "0xa982444d884e00c7dfbbcb90e7a705e567853d0e"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1652237442,
+        "blockNumber": 17699613,
+        "transactionHash": "0x8aaf893ad1003a8460151b8f0200b895b62a4b8e387c172b34435a545a156f9b",
+        "transactionIndex": 55,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x745d6dd206906dd32b3f35e00533ad0963805124",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x627b24820000000000008ac7230489e80000000000000000000000174876e800"
+        },
+        "description": "This is the first liquidity of the BUSD/ROI PancakeSwap pair 0x745d6dd2, the pool every leg drained. The deployer 0xa982444d called the router's addLiquidity with 100 ROI and 10 BUSD. The call created the pair (PairCreated at log 193) and wrote its packed reserves (slot 8) from zero. Before it, taking ownership gave nothing to drain. No code or wiring change lies between it and the anchor drain (block 21143796). The deployer added the main liquidity (1,499,900 ROI and 149,990 BUSD) 159 blocks later, at 17699772, which only set the size. Owner-only settings (fees, presale switches, marketing address) are not necessary: the exploit took ownership and set them itself."
       },
-      "codeAgeSeconds": 10402743,
-      "failureModeId": "provisional:eip155:56:0x0e14cb7eabeeb2a819c52f313c986a877c1fa19824e899d1b91875c11ba053b0:failure-1",
+      "codeAgeSeconds": 10375639,
+      "failureModeId": "failure:roi-token-public-transferownership",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-12",
+          "source-1",
+          "source-2",
+          "source-9"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-9",
+          "source-10"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reset is the pair's first liquidity, not an owner parameter, treated as causal as in the VTF, AES and Token 8633 records. Measured from deployment (block 17690580) the age would be 29,537 s.",
+          "Anchored on the first transaction that took assets, 0x0e14cb7e (block 21143796 index 108, source-12), under the METHODOLOGY rule that a successful exercise moves victim assets and a probe or test that extracts nothing does not anchor; a public transferOwnership is not the unprotected-initializer exception. The superseded anchor was the first third-party takeover, 0xd4642c86's creation transaction 0x09240e14 (block 17700424 index 77, source-1, age 2,433 s from the same reset). It took ownership, set the marketing wallet to its deployer 0xfd1545dd and handed ownership back, and no BNB or token reached 0xfd1545dd before the team reset the marketing wallet at block 17705564. It and the later takeovers before the drain (including 0x231aadf4's net-negative round trip at 18315477) moved no victim assets."
+        ],
+        "reviewSourceIds": [
+          "source-14",
+          "source-13"
         ]
       }
     }
@@ -67,21 +184,91 @@
       "id": "source-1",
       "type": "onchain-transaction",
       "chainId": 56,
-      "transactionHash": "0x0e14cb7eabeeb2a819c52f313c986a877c1fa19824e899d1b91875c11ba053b0"
+      "transactionHash": "0x09240e1433cdfdb13ab314e10c6c8310b9fc16ae1321f4d230fd6a77e3b8fc77"
     },
     {
       "id": "source-2",
       "type": "source-code",
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
-      "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
       "path": "src/test/2022-09/ROI_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://twitter.com/BlockSecTeam/status/1567746825616236544"
+    },
+    {
+      "id": "source-4",
+      "type": "post-mortem",
+      "url": "https://twitter.com/CertiKAlert/status/1567754904663429123"
+    },
+    {
+      "id": "source-5",
+      "type": "post-mortem",
+      "url": "https://medium.com/quillhash/decoding-ragnarok-online-invasion-44k-exploit-quillaudits-261b7e23b55"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x1c0be5ed5f6b22a0073d4013a15fef38b18786e9acfd5ac1c22bc77bbc13de2a"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xaec77ecd7daddc7cbe9df10c39635b3245263055777ff8404942a508f5af13eb"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x7e8f359c91f27ecfa4dc23a151bad91feeb546bf5824e37fc853770823d9902e"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xbc7414b8b4ff3be9211f7b93a0e61d03795f8dfb8f56ad834ed94282e41db461"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x8aaf893ad1003a8460151b8f0200b895b62a4b8e387c172b34435a545a156f9b"
+    },
+    {
+      "id": "source-12",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0e14cb7eabeeb2a819c52f313c986a877c1fa19824e899d1b91875c11ba053b0"
+    },
+    {
+      "id": "source-13",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:58:16Z",
+      "note": "Re-anchored on the earliest third-party transferOwnership takeover at the coordinator's request. The earlier review of this record anchored on the first drain (source-12).\n\nReviewed anchor, root cause, campaign, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex, debug_traceTransaction callTracer) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx, txlistinternal).\n\nROOT CAUSE. 0xe48b75dc is verified (ROIToken, solc 0.8.4, not a proxy, no DELEGATECALL in the runtime). Ownable.transferOwnership(newOwner) only requires newOwner != 0, emits OwnershipTransferred and sets _owner; unlike renounceOwnership and lock it has no onlyOwner. Owner functions include setTaxFeePercent, setBuyFee, setSellFee, setLiquidityFeePercent, excludeFromReward and includeInReward. includeInReward sets _tOwned[account] = 0 and removes the exclusion but leaves _rOwned, so balanceOf becomes tokenFromReflection(_rOwned).\n\nANCHOR. Source-1 (block 17700424 index 77, timestamp 1652239875) is a contract creation by EOA 0xfd1545dd. Its receipt's contractAddress is 0xd4642c86. callTracer shows the constructor calling the token's transferOwnership(0xd4642c86), setMarketingAddress(0xfd1545dd) (0x906e9dd0) and transferOwnership(0xa982444d). The receipt has OwnershipTransferred a982444d -> d4642c86 (log 159) and d4642c86 -> a982444d (log 160). This is the first OwnershipTransferred after deployment's 0 -> 0xa982444d. Etherscan txlistinternal and tokentx for 0xfd1545dd show no BNB or token receipt between 17700000 and 17720000 except an unrelated ApeWL.io token at 17719243. The owner reset the marketing wallet at 17705564. 0xfd1545dd's second contract (block 17708617, contract 0x9afb05d2) repeated the takeover, also setting the marketing wallet to 0xfd1545dd and calling setMarketingDivisor(100), and handed ownership back.\n\nFIRST DRAIN. Source-12 callTracer (block 21143796 index 108): EOA 0x91b7f203 sends 5 BNB to 0xdfc37257; contract 0x158af3d2 buys 111,291.83 ROI via WBNB -> BUSD -> ROI (4.575 BNB). It then calls transferOwnership(0x158af3d2) (0xf2fde38b, OwnershipTransferred 0x231aadf4 -> 0x158af3d2 at log 857), setTaxFeePercent(0), setBuyFee(0,0), setSellFee(0,0) and setLiquidityFeePercent(0). It calls excludeFromReward (0x52390c02) for 12 holders (including deployer 0xa982444d), the token and itself, calls sync, transfers ROI to the pair, sets the tax to 99 and calls pair.swap for 4,343,012.69 ROI with callback 0xe7562909, which transfers it back. It sets the tax to 0, calls includeInReward(0x158af3d2) (0x3685d419) and sync, and sells 3,986,806.27 ROI through ROI -> BUSD -> WBNB for 162.564 BNB.\n\nEARLIEST USE AND CAMPAIGN. eth_getLogs for OwnershipTransferred (0x8be0079c) on the token from deployment to block 23499999 returns 32 logs, each resolved with eth_getTransactionByBlockNumberAndIndex. Before the first drain: deployment (0 -> 0xa982444d); the anchor and the second 0xfd1545dd contract creation at 17708617, both taking ownership and returning it in the same transaction, with no token transfers; 0x12534876 (17850749-17859447), which took ownership, set fees and the marketing address and restored ownership and the team marketing wallet 0xb556c3bb; 0xa982444d itself at 17967097; 0xf919ea15 (17968301 and 17968344, take and return); and 0x231aadf4 at 18315229. 0x231aadf4 then called setTaxFeePercent(0), setMaxTxAmount, setMarketingAddress, excludeFromReward(pair), pair.sync and includeInReward(pair), and sold at 18315477. Its sale returned 6.003 BUSD for the 6.033 BUSD it put in at 18315217, and the pair's BUSD rose from 50,131.12 (18315216) to 50,131.15 (18315478), so nothing was taken. It stayed owner until the first drain. BUSD Transfer logs to or from the pair from 21143797 to 21500000 (10 logs) show three later net outflows, each in a transaction that emits OwnershipTransferred to the caller's contract: sources 6, 7 and 8 (amounts in the loss notes). The other flows are ordinary trades of under 20 BUSD. Nine more ownership changes between 21144691 and 21150403 move no pair BUSD. The pair held 3.615 BUSD from 21327463 to 22563156.\n\nAGE. getcontractcreation and the receipt (source-9) put creation at block 17690580 index 29 by 0xa982444d, which is not an attacker. keccak256(eth_getCode) is empty at 17690579 and 0x5080d0e8... at 17690580 and 21143795; the EIP-1967 implementation slot is zero. Pair 0x745d6dd2 (token0 ROI, token1 BUSD) was created by factory 0xca143ce3 in source-10 (block 17699613 index 55, the deployer's router addLiquidity 0xe8e33700). Its first Mint is log 201 (100 ROI and 10 BUSD) and slot 8 is 0 at 17699612 and 0x627b2482...174876e800 at 17699613; the next Mint at 17699772 (log 350) adds 1,499,900 ROI and 149,990 BUSD. The token's uniswapV2Pair() is the empty ROI/WBNB pair 0x16385cfe. Owner calls before the first drain (txlist): setMarketingAddress 17705564 / 17711306 / 17967182, setBuyFee, setSellFee, setTaxFeePercent and SetBuyBackDivisor 17792724-17792922, and setLiquidityFeePercent 17793104 / 17839192, plus the third-party calls above. None of them is needed, because the exploit set all owner parameters itself. The anchor takeover follows the reset by 811 blocks, and no code or wiring change lies between them. Age = 1652239875 - 1652237442 = 2,433 s (it was 10,375,639 s when anchored on the first drain).\n\nLOSS. As in the loss notes; BUSD at par."
+    },
+    {
+      "id": "source-14",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T07:11:44Z",
+      "note": "Re-anchored back on the first drain under METHODOLOGY 'Incident and target units': a successful exercise moves victim assets, and a probe or test that extracts nothing does not anchor; only the unprotected-initializer rule is an exception, and a public transferOwnership is not an initializer. Source-13's scan of all 32 OwnershipTransferred logs (deployment to block 23499999) and of the pair's BUSD flows stands: the takeovers at 17700424 (source-1), 17708617, 17850749-17859447, 17968301/17968344 and 18315229 moved no pair BUSD or holder funds to their actors (0x231aadf4's sale at 18315477 returned 6.003 BUSD for 6.033 BUSD in, pair BUSD 50,131.12 -> 50,131.15), so the earliest transaction that moved victim assets is source-12. eth_getTransactionByHash and the receipt confirm source-12: block 21143796 (0x142a0f4), index 108 (0x6c), status 1, from 0x91b7f203 to 0xdfc37257, block timestamp 1662613081; pair 0x745d6dd2 BUSD 49,570.775 -> 5,348.287 across it. The age reset (pair first liquidity, source-10, block 17699613, timestamp 1652237442) is unchanged and precedes the anchor. codeAgeSeconds = 1662613081 - 1652237442 = 10,375,639 s (it was 2,433 s from the takeover anchor). Loss components, sources and discovery ids are unchanged; attackerAddresses now lists the drain's EOA and contracts, and the takeover actors 0xfd1545dd and 0xd4642c86 are described in the target limitation."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-14",
+      "source-13"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-09/ROI_exp.sol",
+    "seed:roi:2022-09-08:roi"
+  ]
 }

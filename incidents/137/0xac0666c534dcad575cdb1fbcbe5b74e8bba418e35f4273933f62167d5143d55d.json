@@ -1,0 +1,174 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:137:0xac0666c534dcad575cdb1fbcbe5b74e8bba418e35f4273933f62167d5143d55d",
+  "protocol": {
+    "name": "The Red Village",
+    "slug": "the-red-village"
+  },
+  "name": "The Red Village router forwards any caller's payload, letting anyone upgrade SeasonService",
+  "incident": {
+    "chainId": 137,
+    "exploit": {
+      "transactionHash": "0xac0666c534dcad575cdb1fbcbe5b74e8bba418e35f4273933f62167d5143d55d",
+      "blockNumber": 94200341,
+      "transactionIndex": 47,
+      "timestamp": 1790005598
+    },
+    "attackerAddresses": [
+      "0xa566592cb94475baf5b46ce373a260dfc9d0df3f",
+      "0xe3c4e2ea29cbe47ae205f9c18cbcb0c8c51bfdec"
+    ]
+  },
+  "summary": "PolygonTRVRouter.forwardRequest(serviceName, serviceId, data) has no caller check: it resolves a registered service through the core registry and calls it with arbitrary caller-supplied data. The router is a master of the SeasonService UUPS proxy in the shared AccessControl, so a forwarded upgradeTo passes _authorizeUpgrade. The attacker's contract used it to install its own SeasonService implementation; thirteen minutes later that code, running with SeasonService's ZooKeeper roles, pulled 299 players' approved WETH into TRVZooKeeper and swept the vault to the attacker.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 86806.32053852848,
+      "valuationTimestamp": 1790006010,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-2",
+        "source-6"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 137,
+          "tokenAddress": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+          "symbol": "WETH"
+        },
+        "amount": "31.426018474517367982",
+        "usdValue": 86806.32053852848,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1790006010,
+          "unitPriceUsd": 2762.243667899506,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-2",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1790006389,
+    "notes": "Drain transaction source-2 (block 94200868, sender 0xe3c4e2ea29cbe47ae205f9c18cbcb0c8c51bfdec calling the upgraded SeasonService proxy): 299 WETH Transfer logs move 31.350379502001379 WETH from players' standing approvals into TRVZooKeeper 0x426d27190a2ddb87f1c6235f710e159a0a3774d4, and one transfer sends the vault's whole balance, 31.426018474517367982 WETH, to attacker EOA 0xa566592cb94475baf5b46ce373a260dfc9d0df3f. That total includes the 0.075638972516 WETH the vault held before (balanceOf 0.075638972516 at block 94200867, zero at 94200868). The attacker supplied no WETH. Valued at DefiLlama's ETH quote at 1790006010, before the drain."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xc97dcb0492412bfbbf47332f1b1b49e177e8f15c",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xad0c7d70c99a07f99ef24dfbb645dc5e251b0b60",
+        "codeHash": "0x9cc101beec6977fe5ef95c278789be9c28d5ce1408197c9685f9c9a04bfb26ea"
+      },
+      "deployment": {
+        "timestamp": 1697430492,
+        "blockNumber": 48772296,
+        "transactionHash": "0x86ac57864c6981f7370a3d0323bda555c99636a7ddaf42e1950377b676a73c6c",
+        "transactionIndex": 27,
+        "creatorAddress": "0xcd3b6008ba2f5115004ab7a07be779caa63cdf3f"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1697431063,
+        "blockNumber": 48772552,
+        "transactionHash": "0x2ad07490469a6b9868aee79c291eeaf320212faaaf3bfb357b2daf1d29ee7104",
+        "transactionIndex": 34,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x6547b4a12953f70c44df5bb57e78fce68199c5c8",
+          "callData": "0xe9359ad9000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000006536561736f6e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d536561736f6e5365727669636500000000000000000000000000000000000000",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000b172e15974feaae221ebc0860b578dd7b6b06b77"
+        },
+        "description": "The deployer, through manager 0x2f3422f381e74a273eade3ce88fce525460ad6e4, registered ('Season', 'SeasonService') in the core registry the router resolves services from. This made SeasonService 0xb172e15974feaae221ebc0860b578dd7b6b06b77 reachable through forwardRequest. It follows the router's deployment (48772296) and the AccessControl master grant of the router over SeasonService (first true at 48772489), and is the latest causal change; registration and grant are unchanged at every sample through the anchor."
+      },
+      "codeAgeSeconds": 92574535,
+      "failureModeId": "failure:trv-router-ungated-forward-request",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-5",
+          "source-7"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-7"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-7"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0xac0666c534dcad575cdb1fbcbe5b74e8bba418e35f4273933f62167d5143d55d"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0x3730141adea0cd5a64824c0a541c4405256b4054ac54d8c1de65fe6ba210dd35"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0x86ac57864c6981f7370a3d0323bda555c99636a7ddaf42e1950377b676a73c6c"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 137,
+      "transactionHash": "0x2ad07490469a6b9868aee79c291eeaf320212faaaf3bfb357b2daf1d29ee7104"
+    },
+    {
+      "id": "source-5",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-09/TheRedVillage_exp.sol"
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1790006000/coingecko:ethereum?searchWidth=600",
+      "observedAt": 1796070905
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:35:05Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Polygon PoS archive RPC (debug_traceTransaction available) and Etherscan v2 chainid 137. Router proxy 0xc97dcb0492412bfbbf47332f1b1b49e177e8f15c was created by 0xcd3b6008ba2f5115004ab7a07be779caa63cdf3f in source-3 (block 48772296 index 27). Its only Upgraded log is in that transaction (log 0x7b), selecting verified PolygonTRVRouter 0xad0c7d70c99a07f99ef24dfbb645dc5e251b0b60, which the EIP-1967 slot still holds at block 94200340; implementation runtime keccak 0x9cc101beec6977fe5ef95c278789be9c28d5ce1408197c9685f9c9a04bfb26ea at 48772296 and 94200340. Verified source: forwardRequest(string,string,bytes) is external with no modifier, resolves the service via IPolygonTRVRegistry(coreRegistry).getServiceInstance and does service.call(data). AccessControl 0x3f0b50b7a270de536d5de35c11c2613284c4304e (verified, no events) answers hasRole(router, SeasonService, '_authorizeUpgrade') with false at 48772488 and true from 48772489, through master[SeasonService] = [0x2f3422f3..., router]. Registry 0x6547b4a12953f70c44df5bb57e78fce68199c5c8 getServiceInstance('Season','SeasonService') returns zero at 48772551 and SeasonService from 48772552 (source-4, deployer via manager 0x2f3422f381e74a273eade3ce88fce525460ad6e4). Both values were sampled unchanged at 50M, 55M, ..., 90M and 94200340. Setup source-1 (block 94200341 index 47): attacker EOA 0xa566592cb94475baf5b46ce373a260dfc9d0df3f CREATEs helper 0x6005e893..., which CREATEs implementation 0xa3822cdf2bb59cefc7e70fa5d693b7e9fbc50afa and calls the router (0xe27fbed3); the router delegatecalls its implementation, staticcalls the registry, and calls SeasonService.upgradeTo(0x3659cfe6), whose _authorizeUpgrade staticcalls AccessControl; SeasonService emits Upgraded(0xa3822cdf) at log 0xe1 and the router emits Forwarded at 0xe2. Earliest use: Etherscan getLogs for Forwarded on the router from creation to the drain returns 32 events, 31 with routine payload selector 0x9c068c0b and only source-1 carrying upgradeTo; SeasonService's earlier Upgraded log is its own deployment (block 48772256). Per METHODOLOGY the attacker implementation is attack machinery made possible by the router defect, so the record anchors on source-1, and the drain source-2 (block 94200868) belongs to the loss. SeasonService itself enforced _authorizeUpgrade correctly against the router's role, so it is not a defect-bearing target. Loss: see notes."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7"
+    ]
+  },
+  "discovery": [
+    "web:2026-09-21:the-red-village-trv"
+  ]
+}

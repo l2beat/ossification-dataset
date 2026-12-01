@@ -15,21 +15,52 @@
       "timestamp": 1709786267
     },
     "attackerAddresses": [
-      "0x096f0f03e4be68d7e6dd39b22a3846b8ce9849a3"
+      "0x096f0f03e4be68d7e6dd39b22a3846b8ce9849a3",
+      "0xcc5159b5538268f45afda7b5756fa8769ce3e21f",
+      "0xcb4352fe15d841a43f1135313dc3cacf7faa7793",
+      "0xd2a2908133e7e66fce92532d4999bb5269084ffe"
     ]
   },
-  "summary": "GHT.transferFrom() moved tokens without checking the caller's allowance, so the attacker emptied the WETH/GHT Uniswap V2 pair's GHT reserve, called sync(), pushed the GHT back in and swapped the resulting imbalance out for WETH.",
+  "summary": "The GHT hybrid (ERC-20/ERC-721) token implementation reads allowance[from][msg.sender] in transferFrom, but only uses it to decide whether to decrement. It never requires allowance >= amount, so any caller can move any holder's balance. Right after liquidity was added to the WETH/GHT Uniswap V2 pair, the attacker moved the pair's GHT to the token contract, called sync(), moved it back and swapped the inflated GHT balance for all of the pair's WETH.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 57000,
+      "amount": 59421.41515266906,
       "valuationTimestamp": 1709786267,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-7",
+        "source-8"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 1,
+          "tokenAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "symbol": "WETH"
+        },
+        "amount": "15.638613758249175856",
+        "usdValue": 59421.41515266906,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1709786267,
+          "unitPriceUsd": 3799.66,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-7",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1709786315,
+    "notes": "Gross WETH depletion of the WETH/GHT Uniswap V2 pair 0x706206eabd6a70ca4992eec1646b6d1599259cae. 15.438613861386138610 WETH went to 0x096f0f03 in source-1. A copycat, 0xcb4352fe via 0xd2a29081, took 0.199999896863037246 WETH four blocks later in 0x6b5ebd9e. The WETH came from the liquidity provider and buyers in the same blocks. Neither drainer supplied assets, and builder tips and gas are not deducted. The token was paused at block 19381076, ending the episode. WETH is valued at DefiLlama's price near the anchor."
   },
   "targets": [
     {
@@ -52,34 +83,39 @@
           "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
           "codeAddressLocation": "topic1-address"
         },
-        "description": "Last observed Upgraded event; completeness of causal state history remains unresolved.",
+        "description": "upgradeTo(0x17dfb091) by deployer 0x2aa1eccb, 13.3 hours before the exploit, was the latest code change (Upgraded log 271). No later Upgraded event exists. Bytecode comparison with the previous implementation 0x1966ba7a shows the allowance-unenforced transferFrom branch unchanged, so the upgrade did not introduce the defect. The flaw is public and directs assets to no fixed address, so this upgrade is not attack machinery and resets age as an ordinary implementation change. No token configuration was written between the upgrade and the exploit.",
         "blockNumber": 19376972,
         "transactionHash": "0x7ef4474dbe7a4c9d43eb22ee9a2cd83d03be6d1b97283cfe58a0397de77818d3",
         "transactionIndex": 174,
         "logIndex": 271
       },
       "codeAgeSeconds": 48036,
-      "failureModeId": "provisional:eip155:1:0xd17266bcdf30cbcbd7d0b5a006f43141981aeee2e1f860f68c9a1805ecacbc68:failure-1",
+      "failureModeId": "failure:ght-hybrid-token-transferfrom-unenforced-allowance",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
           "source-3",
           "source-4",
-          "source-6"
+          "source-6",
+          "source-9"
         ],
         "ageSourceIds": [
           "source-3",
           "source-4",
           "source-5",
-          "source-6"
+          "source-6",
+          "source-9"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Implementation activation and runtime identity are reproduced; verified source is unavailable for the implementation, and complete code-selecting and causal-state write paths have not been reviewed.",
-          "The earliest successful fault exercise and full campaign loss remain unresolved."
+          "The implementation has no verified source. Allowance semantics were reviewed from runtime bytecode and from prestate traces of source-1."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
       },
       "codeArtifact": {
@@ -105,7 +141,7 @@
     {
       "id": "source-3",
       "type": "review-note",
-      "note": "onchain review: ERC1967Proxy 0x528e046ACfb52bD3f9c400e7A5c79A8a2c2863d0 created 2024-03-05T14:11:47Z by 0x2aa1eccb2dcb0c1ffd44abc6c92fcdd4d26fdc10, not the attack-tx sender 0x096f0f03e4be68d7e6dd39b22a3846b8ce9849a3; two EIP-1967 Upgraded events, the last at block 19376972 on 2024-03-06T15:17:11Z installing 0x17dfb09194ab77dcf318839cfdd01f587a73a77e \u2014 13.3 hours before the exploit."
+      "note": "onchain review: ERC1967Proxy 0x528e046ACfb52bD3f9c400e7A5c79A8a2c2863d0 created 2024-03-05T14:11:47Z by 0x2aa1eccb2dcb0c1ffd44abc6c92fcdd4d26fdc10, not the attack-tx sender 0x096f0f03e4be68d7e6dd39b22a3846b8ce9849a3; two EIP-1967 Upgraded events, the last at block 19376972 on 2024-03-06T15:17:11Z installing 0x17dfb09194ab77dcf318839cfdd01f587a73a77e — 13.3 hours before the exploit."
     },
     {
       "id": "source-4",
@@ -125,13 +161,37 @@
       "reviewer": "OpenAI Codex",
       "reviewedAt": "2026-09-15T07:23:25Z",
       "note": "Bounded review reproduced source-1 receipt/callTracer and eth_getLogs for proxy Upgraded topic 0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b over [19369481,19380955]: two events, last source-5 at block 19376972 index 174 log 271 selecting 0x17dfb09194ab77dcf318839cfdd01f587a73a77e. Exploit trace delegates to that implementation; eth_getCode at 19380954 hashes to 0xc1b54e98a1eeaf3f13e6f4d4b7fd23b9a31879d7da28b1e1ab21352e8b77d058. Receipt WETH Transfer log 261 moves 15438613861386138610 wei from pair 0x706206eabd6a70ca4992eec1646b6d1599259cae to helper 0xcc5159b5538268f45afda7b5756fa8769ce3e21f; pair Sync log 262 leaves one wei WETH. GHT emits both NFT-like indexed Transfer logs and aggregate ERC-20-like transfers, so summing every Transfer topic is invalid. Etherscan V2 getsourcecode for the implementation returns an empty SourceCode; the proxy source alone cannot establish complete implementation write paths. Unresolved: earliest unauthorized hybrid-token transfer, whether intervening critical state enabled it, and complete campaign USD loss. Next: obtain bytecode-matching hybrid-token source or review its allowance/operator and upgrade/state-write control flow, replay all pair-related token movements from activation, then value the resulting victim WETH depletion. No semantic promotion. Transfer execution also calls proxy 0xaccbe3798c56de34c6df49b605873fd91b8caff8, which delegates selector 0x949d225d to 0xbd103a46d305d1fd84035f44194b69385fcb0713; its authorization/state role must be resolved before selecting all defect-bearing targets."
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction-set",
+      "chainId": 1,
+      "transactionHashes": [
+        "0x6b5ebd9e142d01f9e6ac89cbaf6c5f73f7ba877a40cc8373acd2e1b806ebc79f",
+        "0x1393d839106ce8ba0de7d07a847d38f36ae22b25c00d52b170d17760b4a876e4",
+        "0xbddc596409b9e9192d5cedc8134417d1729ebdf6829c5cffd1fc40c70ea733c7"
+      ]
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1709786267/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796070687
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:24:42Z",
+      "note": "Promotion review. It resolves the open items in source-6.\n\n(1) Root cause from bytecode. The allowance mapping base slot is 308. A prestateTracer diff of approve tx 0xe4226ba7cf22cb09aa5bb64cd2097c8dfc889c7d68b78eec974dd37816c8e39f, in which 0x0fc8825c approved the V2 router, wrote keccak(router . keccak(owner . 308)) = 0x911c5b49... to max. Using cast disassemble on the implementation 0x17dfb091 runtime (hash 0xc1b54e98...), the ERC-20 branch of transferFrom (selector 0x23b872dd, dispatch at 0x03cc to 0x0b9d) does the following at pc 0x0f1x:\n  - loads allowed = allowance[from][CALLER] (slot base 0x0134);\n  - computes (allowed != MAX && allowed >= amount);\n  - if that is true, stores allowed - amount (pc 0x0f67);\n  - in every case jumps to _transfer(from, to, amount) at 0x1f78.\nNo require or revert enforces the allowance, so an insufficient allowance only skips the decrement. A prestateTracer of source-1 shows that both transferFrom calls read the allowance slots for (pair 0x706206ea, helper 0xcc5159b5), 0x15cd6fcf..., and (GHT proxy, helper), 0x30f6bfbf..., as 0. The diff shows no net write to the proxy, and allowance(pair, helper) is 0 at 19380954 and 19380955.\n\nThe helper therefore did the following without any allowance:\n  - moved the pair's full GHT balance, 0x52208121e0994fbe1fdd (ERC20Transfer log 219), to the token contract;\n  - called sync(), leaving reserve0 at 1 wei (log 220);\n  - moved the same amount back from the token contract's own balance (log 260);\n  - called swap() for 15.438613861386138610 WETH (log 261). Sync log 262 leaves 1 wei.\n\n(2) Upgrade and the attack-machinery rule. Proxy Upgraded logs over 19369481..latest show two events: 0x1966ba7aa7eef74aa846bcdc735038911dddb7d0 at creation, and 0x17dfb091 at 19376972 by deployer 0x2aa1eccb (source-5). Normalising PUSH1/PUSH2 jump targets and the embedded self-address, the two runtimes differ only in one internal call, fn_0x096a(address(this), id), before the NFT-queue enqueue in the transfer path. That call was removed. The allowance branch is identical, so the flaw is public, predates the upgrade, sends assets to no fixed address and is open to any caller. Under the METHODOLOGY rule it is not attack machinery. The upgrade is still the latest executable-code change, so it is the age reset (implementation-change, log 271).\n\nThe attacker 0x096f0f03 is an unrelated EOA active since block 14997402. Etherscan txlist for the proxy over 19376972..19380955 shows only transfer, approve and mint calls, with no owner configuration. The pair is the canonical WETH/GHT Uniswap V2 pair. It was created, and its liquidity added, in 0x1393d839 at 19380955 idx 16; that only creates exposure.\n\n(3) Proxy 0xaccbe3798c56de34c6df49b605873fd91b8caff8, implementation 0xbd103a46 (unverified). It is the token's NFT-id queue. On transfers the token calls enqueue(uint256 id, address owner, uint256 ts), selector 0xae000659; for example enqueue(99, pair, ts) in buy tx 0xabb72a8d. It also reads size(), selector 0x949d225d, which returned 0 in the addLiquidity transferFrom and 2 in source-1. The value only feeds NFT bookkeeping after the unconditional _transfer, holds no assets and plays no part in authorization, so it is not a defect-bearing target.\n\n(4) Earliest use. trace_filter toAddress=proxy over 19369481..19376971 (103 traces) has no transferFrom. Over 19376972..19381211 there are only three transferFrom traces:\n  - the router's authorised addLiquidityETH pull, idx 16, allowance max;\n  - source-1, idx 22;\n  - a copycat, 0x6b5ebd9e142d01f9e6ac89cbaf6c5f73f7ba877a40cc8373acd2e1b806ebc79f (19380959 idx 20), sent by 0xcb4352fe15d841a43f1135313dc3cacf7faa7793 through 0xd2a2908133e7e66fce92532d4999bb5269084ffe. It applied the same zero-allowance pull from the pair and sync, and took 0.199999896863037246 WETH (log 139) that buyer 0x601c7f1b had paid in at idx 19.\nThe deployer paused the token at 19381076 (0xbddc5964), and paused() is still true. The pair's WETH balance has stayed at 103136962755 wei since 19380960, and no WETH Transfer has left the pair after the copycat.\n\n(5) Loss. All WETH entered the pair in block 19380955:\n  - 13.3 WETH from LP 0x0fc8825c at idx 16;\n  - five buys through 0x3328f7f4 at idx 17-21.\nGross pair WETH depletion is 15.438613861386138610 + 0.199999896863037246 = 15.638613758249175856 WETH. Neither drainer supplied WETH or other assets: both moved the pair's own GHT out and back. Builder tips and gas are not deducted. Valued at DefiLlama's 3,799.66 USD/WETH (source-8, queried at the anchor 1709786267, quote timestamp 1709786404), that is 59,421.42 USD. No other record cites these transactions, the pair or the implementation."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
   },
   "discovery": [

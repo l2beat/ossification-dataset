@@ -5,7 +5,7 @@
     "name": "Carrot",
     "slug": "carrot"
   },
-  "name": "Carrot transferFrom allowance bypass",
+  "name": "Carrot token's open transReward(bytes) relays the token's operator authority over its pool, letting a caller become pool owner and transferFrom any holder's CARROT without allowance",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,100 @@
       "timestamp": 1665406421
     },
     "attackerAddresses": [
-      "0xd11a93a8db5f8d3fb03b88b4b24c3ed01b8a411c"
+      "0xd11a93a8db5f8d3fb03b88b4b24c3ed01b8a411c",
+      "0x5575406ef6b15eec1986c412b9fbe144522c45ae"
     ]
   },
-  "summary": "Carrot's transferFrom() skips the allowance subtraction entirely when _isExcludedFromFee[_msgSender()] is true, and _beforeTransfer() let the attacker add themselves to that mapping, so they could move any holder's CARROT.",
+  "summary": "The CARROT token 0xcff086ea has a public transReward(bytes data) that runs pool.functionCall(data) with no access check, so anyone can make the token call its reward pool 0x6863b549 with arbitrary calldata. The pool's owner setter 0xbf699b4b accepts calls from its owner or from an authorised operator, and the deployer had made the token an operator. Separately, CARROT's transferFrom first calls _beforeTransfer(msgSender). That marks the caller _isExcludedFromFee when it is a contract, it is the pool's owner and a one-shot counter is still 0. For an excluded caller, transferFrom skips the allowance deduction. In the anchor, attack contract 0x5575406e called transReward(0xbf699b4b(self)) and became the pool owner. A zero transferFrom then excluded it (counter 0 to 1), and it pulled 310,344.74 CARROT from holder 0x00b43380 with no approval. It sold them into the CARROT/USDT pair for 31,318.18 USDT. This was the only external transReward call and the only exclusion. The attack contract never moved CARROT again.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 31318,
+      "amount": 31318.1808384337,
       "valuationTimestamp": 1665406421,
-      "method": "unspecified",
+      "method": "realised-proceeds",
       "sourceIds": [
-        "source-4"
+        "source-1"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xcff086ead392ccb39c49ecda8c974ad5238452ac",
+          "symbol": "CARROT"
+        },
+        "amount": "310344.73607308742986476",
+        "usdValue": 31318.1808384337,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1665406421,
+          "unitPriceUsd": 0.1009141680143018,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The CARROT taken from holder EOA 0x00b43380 without allowance (Transfer log 3, 310,344.736073087429864760 CARROT). Its balance was 310,350.153398087429864760 at block 22055611 and 4,660.588366096311447960 at 22055612. During the sale, CARROT's sell-fee routing returned 4,655.171041096311447960 CARROT to the holder (log 6). That is a fee distribution and is not netted from the gross taken. The rest of the sale split into 1,551.723680365437149320 each to 0xdead (log 4) and to 0x0c539055 (log 7), 10,862.065762558060045240 to the token contract (log 5), and 291,724.051908702184072160 to pair 0xf34c9a6a (log 8). The pair paid 31,318.180838433700165284 USDT to the attacker EOA (log 10, Swap log 12). USDT.balanceOf(pair) was 48,209.498833902838587795 at 22055611 and 16,891.317995469138422511 at 22055612, so the same amount left the LPs. The stolen quantity is valued at the attacker's realised USDT proceeds, at par, because the sale moved the pair's price. The token had no other market. The pool's own balances were not touched. No later transaction used transReward or moved CARROT through the attack contract (see the review note)."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xcff086ead392ccb39c49ecda8c974ad5238452ac",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xcff086ead392ccb39c49ecda8c974ad5238452ac",
+        "codeHash": "0x3ba196fafae0379bc9a0964ec96b107d534a6653763c752c586aa0f38fd0dfb0"
+      },
       "deployment": {
         "timestamp": 1664382391,
+        "blockNumber": 21729726,
+        "transactionHash": "0x1422861dc997620c80d2e4a718f7895689d2b8cf264f18790039b5c674e27f1f",
+        "transactionIndex": 79,
         "creatorAddress": "0x8958c8689d325fd9e2a1ede3d5dc1acfcfb65742"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1664382595,
+        "blockNumber": 21729794,
+        "transactionHash": "0x23cdc2f0f8f6f6efe63ae4a6591660f1d5469c53d979257e2c94508436aed88b",
+        "transactionIndex": 44,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x6863b549bf730863157318df4496ed111adfa64f",
+          "storageSlot": "0x50806b5fec72182ae612226c0727f3c74ce29b5ace29ce014a08273f16a515a3",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "The deployer called pool 0x6863b549 selector 0x7855593f(CARROT). This set pool slot 9 to CARROT and the pool's operator mapping (slot 1) entry for CARROT, keccak(CARROT . 1), from 0 to 1. Without that flag, the pool's owner setter 0xbf699b4b rejects a call from the token, so transReward cannot hand over pool ownership. This is the last of the four steps that wired the exploitable path: CARROT deployed (21729726), pool deployed (21729750), CARROT.initPool(pool) (0xd7628013, block 21729771, index 103, slot 8 from 0 to pool), and this write. Later owner actions are fee exemptions in the separate _isExcludedFromFees mapping, transfers and approvals, and the pool's 0x405d5348(USDT) reward-token setting (21729802). None of them is needed by the path. The pool owner stayed the deployer EOA (so the contract-owner lock in slot 3 stayed off) and counter stayed 0 until the anchor."
       },
-      "codeAgeSeconds": 1024030,
-      "failureModeId": "provisional:eip155:56:0xa624660c29ee97f3f4ebd36232d8199e7c97533c9db711fa4027994aa11e01b9:failure-1",
+      "codeAgeSeconds": 1023826,
+      "failureModeId": "failure:carrot-transreward-pool-call-grants-allowance-bypass",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-5"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-5",
+          "source-6"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reward pool 0x6863b549 is not a separate target. It is unverified, direct and immutable, with runtime hash 0x24ee0d472682e4fae2503615490400b84441f0ef1c63646ee23dd07518cd0f87 (8,587 bytes); deployer 0x8958c868 created it in 0xf74ec5f7 (block 21729750, index 78, 1664382463). Its owner setter (0xbf699b4b, at 0x18b7) works as follows: if the stored owner (slot 5) is a contract it sets a lock flag (slot 3); with the lock set it requires CALLER == owner, otherwise CALLER == owner or operator[CALLER] (slot 1); it then stores the new owner. Trusting a designated operator is the pool's intended design. The defect is the token's unauthenticated relay of that authority, together with the token's allowance bypass. Aged from its deployment, the pool would give 1,023,958 s, which is earlier than the reset used here.",
+          "Age-basis alternatives: CARROT's deployment (21729726) gives 1,024,030 s and initPool (21729771) gives 1,023,895 s. They are not used because the operator grant at 21729794 is the last state the path needs."
+        ],
+        "reviewSourceIds": [
+          "source-5"
         ]
       }
     }
@@ -89,15 +134,33 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x23cdc2f0f8f6f6efe63ae4a6591660f1d5469c53d979257e2c94508436aed88b"
+    },
+    {
+      "id": "source-5",
       "type": "review-note",
-      "note": "onchain review: Carrot 0xcFF086EaD392CcB39C49eCda8C974ad5238452aC created 2022-09-28T16:26:31Z by 0x8958c8689d325fd9e2a1ede3d5dc1acfcfb65742, unrelated to attack sender 0xd11a93a8db5f8d3fb03b88b4b24c3ed01b8a411c; no EIP-1967 Upgraded events, age measured from deployment. Loss verified onchain: 31,318.18 USDT left the pool to the attacker in the exploit transaction."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:06:03Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs with tx hashes re-resolved by (blockNumber, transactionIndex)), Etherscan v2 (chainid 56) getsourcecode, getcontractcreation and txlist, and cast disassemble.\n\nROOT CAUSE. CARROT 0xcff086ea is verified (contract 'token', solc 0.8.6, not a proxy). transReward(bytes data) is public and runs pool.functionCall(data), where pool is set once by onlyOwner initPool. In the base ERC20, transferFrom calls _beforeTransfer(_msgSender(), ...). That sets _isExcludedFromFee[from] = true and counter++ when from.isContract() && ownership(pool).owner() == from && counter == 0. If _isExcludedFromFee[_msgSender()] is set, transferFrom returns after _transfer without the allowance _approve/sub. The pool is unverified. Disassembly of selector 0xbf699b4b (body at 0x18b7): if extcodesize(slot5 owner) > 0 it sets the slot-3 lock flag. With the flag set it requires CALLER == owner. Otherwise it requires CALLER == owner or mapping(slot 1)[CALLER]. It then writes slot 5 = arg. eth_call 0xbf699b4b(0x5575406e) at block 22055611 reverts from an arbitrary address and succeeds from the deployer and from CARROT.\n\nANCHOR. Source-1 (block 22055612, index 0, 1665406421): EOA 0xd11a93a8 (nonce 153) calls contract 0x5575406e (logic via DELEGATECALL to 0xc422f231). callTracer: CARROT.approve x2; CARROT.transReward(0xbf699b4b ++ 0x5575406e), giving the inner CALL CARROT to pool 0xbf699b4b; CARROT.transferFrom(0x5575406e, CARROT, 0), where _beforeTransfer reads pool.owner() = 0x5575406e; CARROT.transferFrom(0x00b43380, 0x5575406e, 310,344.736073087429864760); router.swapExactTokensForTokensSupportingFeeOnTransferTokens(CARROT to USDT, to the EOA). Storage: CARROT counter (slot 4) is 0 at 22055611 and 1 at 22055612. Pool owner (slot 5) is 0x8958c868 at 22055611 and 0x5575406e at 22055612. Logs: Transfer 0x00b43380 to 0x5575406e (log 3); sell legs (logs 4-8); USDT pair to EOA 31,318.180838433700165284 (log 10); Swap (log 12). The pair's USDT fell from 48,209.498833902838587795 to 16,891.317995469138422511.\n\nEARLIEST EXERCISE AND CAMPAIGN. Etherscan txlist for CARROT (858 direct transactions up to block 127427614) contains no transReward (0xbb7bf89f) call. All 1,781 transactions that emitted a CARROT log from deployment block 21729726 to 22100000 (7,458 logs) were traced with callTracer with 0 errors. The only call to CARROT 0xbb7bf89f is the anchor's. Internal transReward(getReward()) calls from swapAndLiquifyV3 originate inside the token and are not this frame. Pool slot 5 holds the deployer at 21729802, 21800000, 21900000, 22000000 and 22055611, and the anchor at 22055612, and the counter allows only one exclusion, so no earlier ownership capture or allowance bypass happened. CARROT Transfer logs to or from 0x5575406e after the anchor: none over 22055613-22600000, and none to it over 22600000-136700000. The pool emitted no logs at all. The campaign is the anchor alone.\n\nLOSS. 310,344.73607308742986476 CARROT taken without allowance, valued at the realised 31,318.180838433700165284 USDT at par (implied 0.10091 USD per CARROT). The holder's 4,655.17 CARROT fee rebate is not netted. DefiLlama has no CARROT price.\n\nTARGET IDENTITY AND AGE. getcontractcreation: CARROT created in 0x1422861d (block 21729726, index 79, 1664382391) by EOA 0x8958c868. eth_getCode is empty at 21729725. keccak(runtime) is 0x3ba196fafae0379bc9a0964ec96b107d534a6653763c752c586aa0f38fd0dfb0 (23,995 bytes) at 21729726 and at 22055611. Pool 0x6863b549 was created in 0xf74ec5f7 (21729750, index 78) by the same EOA: code empty at 21729749, keccak 0x24ee0d47... at 21729750 and 22055611. Wiring: CARROT.initPool(0x6863b549) in 0xd7628013 (21729771, index 103), CARROT slot 8 from 0 to pool. pool.0x7855593f(CARROT) in 0x23cdc2f0 (21729794, index 44, 1664382595, from the deployer): slot keccak256(abi.encode(CARROT, 1)) = 0x50806b5f... from 0 to 1, slot 9 from 0 to CARROT, slot 6 from 0 to 0x289258c5. These were read at 21729793 and 21729794, and the values are unchanged at 22055611. pool.0x405d5348(USDT) in 0x521ef275 (21729802) set slot 0 to USDT, the reward token, which the path does not use. CARROT owner transactions after that: transfer x3, excludeFromFees x3 before the exploit (0x0c539055, 0x289258c5, 0xd7e00126; these touch the subclass _isExcludedFromFees, not the base _isExcludedFromFee read by transferFrom), and approve. Age: 1665406421 - 1664382595 = 1,023,826 s."
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x1422861dc997620c80d2e4a718f7895689d2b8cf264f18790039b5c674e27f1f"
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2022-10/Carrot_exp.sol",
+    "seed:carrot:2022-10-10:carrot-transferfrom-allowance-bypass"
+  ]
 }

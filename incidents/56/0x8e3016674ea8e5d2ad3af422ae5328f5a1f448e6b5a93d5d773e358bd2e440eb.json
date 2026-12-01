@@ -1,0 +1,214 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x8e3016674ea8e5d2ad3af422ae5328f5a1f448e6b5a93d5d773e358bd2e440eb",
+  "protocol": {
+    "name": "SKYDAO",
+    "slug": "skydao"
+  },
+  "name": "SKYDAO sell path lets its pool controller burn the pair's SKYDAO and sync before the seller is credited",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x8e3016674ea8e5d2ad3af422ae5328f5a1f448e6b5a93d5d773e358bd2e440eb",
+      "blockNumber": 124921242,
+      "transactionIndex": 8,
+      "timestamp": 1790777006
+    },
+    "attackerAddresses": [
+      "0x5c9214d91ea1d2d6a46f80457c25a6e7e4d56ebc",
+      "0xd14ee7efc20bab439b4dac53df3300cf1f7e6651"
+    ]
+  },
+  "summary": "SKYDAO._transfer treats any transfer to the PancakeSwap pair as a sell: it sends 35% tax to the pool controller and calls controller.sellToken(grossAmount) before crediting the seller's net tokens. The unverified controller sells the tax, calls SKYDAO.controlburn to burn the pair's SKYDAO to dEaD, and syncs, with no bound on the amount. The pair's stored SKYDAO reserve is latched near zero, then the net 65% is credited, so the attacker, funded by a Moolah flash loan inside a constructor, swapped out the pair's entire 183,482.88 USDT side.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 183482.8839814019,
+      "valuationTimestamp": 1790777006,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-6"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "183482.883981401873856912",
+        "usdValue": 183482.8839814019,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1790777006,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Pair USDT balanceOf is 183,482.883991401873856912 at block 124921241 and 0.00001 at 124921242. The delta nets out the attacker's flash-loaned buy inside the same transaction. Of the outflow, 216,245.33 USDT went to the controller in its tax sales, part of which it forwards to protocol addresses, and 495,281.56 USDT to the attacker's router path; the attacker kept 59,914.12 USDT. Following the TENDRIL record, the whole pair-side depletion is the LPs' loss and controller-routed amounts are not deducted. USDT at par."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xee5fdff6364dde0a3c66dd38a4303cdd3d10730c",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xee5fdff6364dde0a3c66dd38a4303cdd3d10730c",
+        "codeHash": "0x69e0f64efc997af2c8cce6867fcc0c8e6bd001661844295bb58b1a353a3d5c3d"
+      },
+      "deployment": {
+        "timestamp": 1781673661,
+        "blockNumber": 104701244,
+        "transactionHash": "0x86b58b9fd4b76fe544d6897e1698eed74dd99aeeff1f826d64f73371b9504a3c",
+        "transactionIndex": 9,
+        "creatorAddress": "0x82a280cc62192e58629c5e5f0d3bf72fadda8dde"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1781677542,
+        "blockNumber": 104709863,
+        "transactionHash": "0x6aff8a4f3f45047d01eb6a27832392262e424bb4433d7487e054822310f6ec83",
+        "transactionIndex": 74,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x85870c50677c142f5e37930915d8984cce7623e1",
+          "callData": "0x5794cd37",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000085870c50677c142f5e37930915d8984cce7623e10000000000000000000000007eba33c7a0e555d115277ba4af04dfbb4f4fa70c000000000000000000000000c4f957b69b972386588e78b8afbee280e7eccb7c00000000000000000000000047f1980cda03bc032c9de0214867f549aec52da3000000000000000000000000c4f957b69b972386588e78b8afbee280e7eccb7c00000000000000000000000041132d84b5f4db9b8e05090ee4cc7f9f08071997000000000000000000000000169c095c7e94b699344d23299da0082108ae7f1200000000000000000000000056e6ab072b29e5f9e89702e87bc3420d704341fc00000000000000000000000069f6faf4deba9522523d290ff4b7b7d75b8fc60f00000000000000000000000036e4cdc59b4e67314ee65df7dfbdcb84fd1fe7800000000000000000000000005f0cd54509f7d9117d4aba554b76ae56e70275e5000000000000000000000000acfa99b3a479c766398cfce1dc82f37bba83915f00000000000000000000000055d398326f99059ff775485246999027b31979550000000000000000000000007b41a6e281493810ebbc84b6bffa67c058d9da4500000000000000000000000034d36a5cf68042ae64be6033aee3dd34b5257219000000000000000000000000a7c972e6cacd543edd323511174b0b22a6992742000000000000000000000000096e08dda1e18625ffdfbae4bb65a414aa7ec2c800000000000000000000000055f32a5d14ff80545a9decbb70e42cdc70d710ad000000000000000000000000b80b797d196b8443dc00e651da26b7bb84438a670000000000000000000000006c526c40a779c42233c1268b41a269621da07e4600000000000000000000000082a280cc62192e58629c5e5f0d3bf72fadda8dde000000000000000000000000debb963f450718a7d1933c73aff605f27a990c02000000000000000000000000eec47ab68ad552d1c5398b4fa09aac4ce018805f00000000000000000000000025b85324e003519e39be6a70aa56be59e2682e4c000000000000000000000000655b7c2b560323d076af4b654807eeed0206c0c4000000000000000000000000a210a12e4417ce53b3cd745e865e62b361d0796d",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000085870c50677c142f5e37930915d8984cce7623e10000000000000000000000007eba33c7a0e555d115277ba4af04dfbb4f4fa70c000000000000000000000000c4f957b69b972386588e78b8afbee280e7eccb7c00000000000000000000000047f1980cda03bc032c9de0214867f549aec52da3000000000000000000000000c4f957b69b972386588e78b8afbee280e7eccb7c00000000000000000000000041132d84b5f4db9b8e05090ee4cc7f9f08071997000000000000000000000000169c095c7e94b699344d23299da0082108ae7f1200000000000000000000000056e6ab072b29e5f9e89702e87bc3420d704341fc000000000000000000000000ee5fdff6364dde0a3c66dd38a4303cdd3d10730c00000000000000000000000036e4cdc59b4e67314ee65df7dfbdcb84fd1fe7800000000000000000000000005f0cd54509f7d9117d4aba554b76ae56e70275e5000000000000000000000000acfa99b3a479c766398cfce1dc82f37bba83915f00000000000000000000000055d398326f99059ff775485246999027b31979550000000000000000000000007b41a6e281493810ebbc84b6bffa67c058d9da4500000000000000000000000034d36a5cf68042ae64be6033aee3dd34b5257219000000000000000000000000a7c972e6cacd543edd323511174b0b22a6992742000000000000000000000000096e08dda1e18625ffdfbae4bb65a414aa7ec2c800000000000000000000000055f32a5d14ff80545a9decbb70e42cdc70d710ad000000000000000000000000b80b797d196b8443dc00e651da26b7bb84438a670000000000000000000000006c526c40a779c42233c1268b41a269621da07e4600000000000000000000000082a280cc62192e58629c5e5f0d3bf72fadda8dde000000000000000000000000debb963f450718a7d1933c73aff605f27a990c02000000000000000000000000eec47ab68ad552d1c5398b4fa09aac4ce018805f00000000000000000000000025b85324e003519e39be6a70aa56be59e2682e4c000000000000000000000000655b7c2b560323d076af4b654807eeed0206c0c4000000000000000000000000a210a12e4417ce53b3cd745e865e62b361d0796d"
+        },
+        "description": "The SKYDAO deployer called config 0x85870c50677c142f5e37930915d8984cce7623e1 (selector 0xc6195d36), moving getAllConfig()[8], the pool controller that SKYDAO's sell path pays and invokes, from 0x69f6faf4deba9522523d290ff4b7b7d75b8fc60f to this controller. Entry 8 is unchanged at every sample through the anchor."
+      },
+      "codeAgeSeconds": 9099464,
+      "failureModeId": "failure:skydao-taxed-sell-controller-pair-burn-before-credit",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-6"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-4",
+          "source-6"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The controller is unverified; its sellToken behaviour (tax sale, controlburn of the pair, sync) is established from the anchor trace and the verified token's calls into it, not from source.",
+          "Config entries 2, 4, 6 and 20, and a new entry 26, changed after block 104709863. None of their addresses is called in the anchor trace. In the token, entry 6 serves only as a tax-exempt address and an alternate controlburn caller, neither exercised by the attack; the changes are therefore treated as off-path."
+        ],
+        "reviewSourceIds": [
+          "source-6"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x7eba33c7a0e555d115277ba4af04dfbb4f4fa70c",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x7eba33c7a0e555d115277ba4af04dfbb4f4fa70c",
+        "codeHash": "0x331f2cf548b29dda09790b6e2836a01c181d924e8673e076d81bba56c9a08e0f"
+      },
+      "deployment": {
+        "timestamp": 1781533935,
+        "blockNumber": 104390819,
+        "transactionHash": "0x4c18be6ba4c6a87cb57866f473e7c81694dad78a1a9b764c5dd80aecd3acda74",
+        "transactionIndex": 86,
+        "creatorAddress": "0xc17b4a2d121fd0518bb14bb84be70e3b25636e38"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "Immutable verified SKYDAO token whose _transfer hands the controller the gross sell amount and credits the pair only afterwards; config() is fixed to 0x85870c50 from deployment."
+      },
+      "codeAgeSeconds": 9243071,
+      "failureModeId": "failure:skydao-taxed-sell-controller-pair-burn-before-credit",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-5",
+          "source-6"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-6"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: the token was deployed before the controller was wired into config at block 104709863 (target-1)."
+        ],
+        "reviewSourceIds": [
+          "source-6"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x8e3016674ea8e5d2ad3af422ae5328f5a1f448e6b5a93d5d773e358bd2e440eb"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x86b58b9fd4b76fe544d6897e1698eed74dd99aeeff1f826d64f73371b9504a3c"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x4c18be6ba4c6a87cb57866f473e7c81694dad78a1a9b764c5dd80aecd3acda74"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x6aff8a4f3f45047d01eb6a27832392262e424bb4433d7487e054822310f6ec83"
+    },
+    {
+      "id": "source-5",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-09/SKYDAO_exp.sol"
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:46:56Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on BSC RPC (debug_traceTransaction available) and Etherscan v2 chainid 56. Token 0x7eba33c7a0e555d115277ba4af04dfbb4f4fa70c (verified, non-proxy) was created by 0xc17b4a2d121fd0518bb14bb84be70e3b25636e38 in source-3 (block 104390819 index 86); its runtime keccak is 0x331f2cf548b29dda09790b6e2836a01c181d924e8673e076d81bba56c9a08e0f there and at 124921241, and config() returns 0x85870c50677c142f5e37930915d8984cce7623e1 at creation+1 and at all samples. Verified _transfer: for to == _uniswapV2Pair it computes 35% tax, _basicTransfers it to results[8] = config.getAllConfig()[8], calls IPancakeFactory(results[8]).sellToken(amount, _swapLock) with the gross amount, and only then credits the net amount to the pair; controlburn is callable by results[6] or results[8]. Controller 0xee5fdff6364dde0a3c66dd38a4303cdd3d10730c (unverified, no EIP-1967 slot) was created by 0x82a280cc62192e58629c5e5f0d3bf72fadda8dde in source-2 (block 104701244 index 9); runtime keccak 0x69e0f64efc997af2c8cce6867fcc0c8e6bd001661844295bb58b1a353a3d5c3d there and at 124921241, a different runtime from the TENDRIL controller record. Binary search of getAllConfig()[8] over 104390819..124921241 finds 0x69f6faf4 before and this controller from block 104709863, set by the token deployer in source-4 (index 74, selector 0xc6195d36), unchanged at 105M, 110M, 115M and 120M. Entries 2, 4, 6 and 20 and a new entry 26 changed later; the anchor trace makes no call to or from any of their new or old addresses, and the controller's calls in the anchor are only to the pair (sync), PancakeRouter, USDT, the token (approve, controlburn) and config. Anchor source-1 (block 124921242 index 8) is a contract creation by EOA 0x5c9214d91ea1d2d6a46f80457c25a6e7e4d56ebc whose constructor runs the attack. Earliest use: Etherscan tokentx for USDT on pair 0x096e08dda1e18625ffdfbae4bb65a414aa7ec2c8 from its creation (104424766) to the anchor returns 16,490 transactions; only source-1 has a net pair USDT outflow above 5,000. Loss is derived from balanceOf at 124921241 and 124921242 as described in the loss notes."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
+    ]
+  },
+  "discovery": [
+    "web:2026-09-30:skydao"
+  ]
+}

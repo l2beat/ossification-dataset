@@ -1,0 +1,193 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0xfb093c96c0094cbcca10801f97ed2e5ed3d96550ce64b544df5a349545723f91",
+  "protocol": {
+    "name": "NEM (NemTokenV2)",
+    "slug": "nem-nemtokenv2"
+  },
+  "name": "NemTokenV2 counts plain transfers into its pair as sells and lets anyone burn the pair's NEM",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0xfb093c96c0094cbcca10801f97ed2e5ed3d96550ce64b544df5a349545723f91",
+      "blockNumber": 128866147,
+      "transactionIndex": 59,
+      "timestamp": 1792553330
+    },
+    "attackerAddresses": [
+      "0xfd929b0f270dfea6c4827262b4e2bf6ea50fe9b6",
+      "0x5e6d1f40be466dd2facc94a26818948ecd3b1ca2"
+    ]
+  },
+  "summary": "NemTokenV2 treats every taxed transfer whose recipient is its PancakeSwap USDT pair as a sell, and adds the post-tax amount to pendingLpSellRecycle. It does this even when the tokens never reach a swap and are skimmed straight back out. The public flushLpSellRecycle() then moves 70% of that pending amount (capped at 20% of the pair's balance) from the pair to 0xdead and calls sync(). The attacker flash-borrowed USDT and bought nearly all of the pair's NEM, routing the output to a buy-whitelisted address because public buys were closed. It then ran 42 rounds of transferring NEM to the pair, skimming it back out and calling flushLpSellRecycle(). That cut the pair's NEM reserve from about 210,382 to about 29, and one sale of 75,693.74 NEM took back the borrowed USDT plus 821,920 USDT of the liquidity providers' funds.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 821920.44,
+      "valuationTimestamp": 1792553330,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-8",
+        "source-9"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "821920.437218535429773209",
+        "usdValue": 821920.44,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1792553330,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-8",
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Exact USDT depletion of the NEM/USDT PancakeSwap V2 pair 0x840e19dcca541ee0b55a3c67e900a39d523b12b8: 933469.410810620132508991 USDT at block 128866146, 111548.973592084702735782 USDT at block 128866147. That equals the attacker's net take from the pair, 236606920.437218535429773209 USDT out minus 235785000 USDT in. The 235.785M USDT input and the flash-loan principals and fees are circular attacker flows, and the attacker EOA kept 726307.10 USDT. The pair also lost about 53.14M NEM, which was burned to 0xdead or pushed to the whitelisted account 0x00038757…10de. It is not counted separately: NEM has no independent DefiLlama price, and the USDT figure already measures the LPs' extractable loss. USDT is valued at par; DefiLlama's price at the exploit timestamp was 0.99912.",
+    "realizedAt": 1792553330
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x9cf0e3ad4efa7ab602d7b5a38c55795cfa777777",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x9cf0e3ad4efa7ab602d7b5a38c55795cfa777777",
+        "codeHash": "0xb2ef5e1d9175a0a73d42e7ce15dbccd946a2e832b17de7ce07803c3fc5cca6e0"
+      },
+      "deployment": {
+        "timestamp": 1788192707,
+        "blockNumber": 119181231,
+        "transactionHash": "0x01bf92ffda24d294f89714562633c0c19d7e7ccf14355098ac1e65f69efe8d76",
+        "transactionIndex": 35,
+        "creatorAddress": "0x027f9665ed8893672f80b26f625a2a5140b83571"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1788199431,
+        "blockNumber": 119196172,
+        "transactionHash": "0xcb8a9348dede85654de50fed3ea3077e532697041d7474eaab5571405f64a582",
+        "transactionIndex": 22,
+        "logIndex": 75,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x9cf0e3ad4efa7ab602d7b5a38c55795cfa777777",
+          "callData": "0xc685faf8",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000ad655c474e8a5187fed6e32a2ecf1e6bb9ba6f9"
+        },
+        "description": "setTradeTaxAddresses set tradeCommunityAddr (and the other three trade-tax addresses) from zero to 0x0ad655c4…a6f9, completing the tax-address set; setProfitTaxAddresses had set the four profit-tax addresses 30 blocks earlier. _sellWithTaxes, the only code that increments pendingLpSellRecycle, starts with _requireTaxAddrs(), which reverts while any of the eight addresses is zero. Until this transaction, every taxed transfer into the pair reverted, so pending could not accrue and flushLpSellRecycle() burned nothing. The runtime is immutable and has been unchanged since deployment, 6,724 s earlier. sellEnabled (default true), lpSellDestroyRateBps (default 7000) and the tax addresses were never changed afterwards."
+      },
+      "codeAgeSeconds": 4353899,
+      "failureModeId": "failure:nem-pair-transfer-sell-volume-public-lp-recycle-burn",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-5",
+          "source-10"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-3",
+          "source-4",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xfb093c96c0094cbcca10801f97ed2e5ed3d96550ce64b544df5a349545723f91"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x01bf92ffda24d294f89714562633c0c19d7e7ccf14355098ac1e65f69efe8d76"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xcb8a9348dede85654de50fed3ea3077e532697041d7474eaab5571405f64a582"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x173547b3bd6c798eb0a92172b770c00df47443b9f2f0645971c055b6cf3f0c03"
+    },
+    {
+      "id": "source-5",
+      "type": "review-note",
+      "note": "Verified NemTokenV2 source at https://bscscan.com/address/0x9cf0e3ad4efa7ab602d7b5a38c55795cfa777777#code. Reproduce with Etherscan V2 contract.getsourcecode, chainid=56. It is standard-JSON input with a single file, NemTokenV2.sol. Compiler v0.8.20+commit.a1b79de6, optimizer 200 runs, not a proxy. SHA-256 of the returned SourceCode string (UTF-8, no trailing newline) is 50e8a8dfe62eb3ca0d5d0e29122895167a99e4064057a75dc96c4a2f412eba59. Relevant code: pair is immutable, created in the constructor against PancakeSwap V2 factory 0xca143ce3. In _transfer, when to == pair it first calls _flushLpSellRecycle(), then requires sellEnabled || isSellWhitelisted[from]. Fee-exempt senders take a plain transfer; all others take _sellWithTaxes, which runs _requireTaxAddrs(), takes the taxes and does pendingLpSellRecycle += net. Nothing checks that the transfer belongs to a router swap. flushLpSellRecycle() is external with no modifier. _flushLpSellRecycle computes amt = pending * lpSellDestroyRateBps / 10000, capped at 20% of balanceOf[pair] (LP_RECYCLE_MAX_POOL_BPS 2000). It then does _basicTransfer(pair, 0xdead, amt) and IUniswapV2Pair(pair).sync(). Transfers out of the pair are treated as buys and require maybeBuyEnabled() || isBuyWhitelisted[to]."
+    },
+    {
+      "id": "source-6",
+      "type": "post-mortem",
+      "url": "https://x.com/Phalcon_xyz/status/2113223739978707083"
+    },
+    {
+      "id": "source-7",
+      "type": "post-mortem",
+      "url": "https://www.panda-security.xyz/blog/nem-token-skim-burn-exploit-analysis/"
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1792553330/bsc:0x55d398326f99059ff775485246999027b3197955",
+      "observedAt": 1796068579
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:57:44Z",
+      "note": "Reviewed loss. Pair 0x840e19dcca541ee0b55a3c67e900a39d523b12b8 has token0 USDT (0x55d39832) and token1 NEM. eth_call USDT.balanceOf(pair) returns 933469410810620132508991 at block 128866146 and 111548973592084702735782 at block 128866147. getReserves matches both, and the reserve timestamp at 128866147 is the exploit's block time, so no later transaction in the block touched the pair. In source-1's receipt, the pair's only nonzero USDT transfers are log 0x1e7 (attacker contract 0x5e6d1f40 to pair, 235785000000000000000000000) and log 0x7c7 (pair to 0x5e6d1f40, 236606920437218535429773209). The net, 821920437218535429773209 wei (821920.437218535429773209 USDT), equals the balance drop. The 42 skims moved 0 USDT. The 235.785M USDT input came from 20 flash loans (Venus vUSDT, PancakeSwap V3 pools and others), all repaid in logs 0x7ca..0x802. The attacker EOA 0xfd929b0f received 726307.101124801946565030 USDT (log 0x804). The NEM side is not valued: DefiLlama returns no price for bsc:0x9cf0e3ad4efa7ab602d7b5a38c55795cfa777777. USDT is valued at par; DefiLlama coins historical at 1792553330 gives 0.9991206650914971 (source-8), observed 1796068579. Later loss: LpSellRecycleFlushed logs from block 128866148 to 136674068 number 158, at most one per transaction, so no repeat of the transfer-skim-flush loop was found."
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:57:44Z",
+      "note": "Reviewed anchor, root cause, first exercise, artifact identity and age. Mechanism (debug_traceTransaction callTracer on source-1; block 128866147, index 59, status 1, 1608 logs): EOA 0xfd929b0f calls Approve(uint256,uint256) (0x05d546ef) on its contract 0x5e6d1f40 (created by the EOA in tx 0x75e8646a… at block 128865876). The contract flash-borrows USDT, then calls PancakeRouter 0x10ed43c7 swapExactTokensForTokens with 235785000 USDT. The output goes to 0x00038757581a0814565f7f3d7ad223097f8410de, the constructor recipient, which is buy/sell-whitelisted and fee-exempt; buyEnabled() and maybeBuyEnabled() are false at 128866146 and 0x5e6d1f40 is not whitelisted. The pair's NEM falls from 53217858.39 to 210381.79. The contract then repeats a loop 42 times. (a) NEM.transfer(pair, x) from 0x5e6d1f40 (not exempt) runs _sellWithTaxes, which sends tax to 0x0ad655c4 and adds net to pendingLpSellRecycle. (b) pair.skim(0x00038757…) (0xbc25cf77) returns the excess NEM. (c) NEM.flushLpSellRecycle() (0xbbafc98c) emits LpSellRecycleFlushed. The first flush (log 0x20f) has pending 32631.98, destroyed 22842.39 and pool 210381.79; the last (log 0x7aa) has pool 36.80 and destroyed 7.36. Each flush is followed by pair.sync() (0xfff6cae9). The receipt has 42 LpSellRecycleFlushed logs, 42 pair-to-0xdead Transfers and 43 transfers from 0x5e6d1f40 to the pair. The last of those (log 0x7c6, 75693.74 NEM) is a real sell, and the pair pays out 236606920.44 USDT (log 0x7c7). The attacker's starting 767811.31 NEM came from the EOA (tx 0x54842ae0…, block 128866103). The EOA had collected it through ordinary transfers from 0x96cb6bec… and others. Earliest exercise: this EOA sent 13 earlier Approve(uint256,uint256) transactions to six contracts (0x2db7fca7, 0xbae2628c, 0x0c3dac1d, 0xe1a9d2ec, 0x07d79280, 0xa16f9a31) between blocks 128852400 and 128864690. Etherscan reports all 13 with isError=1, and none of their receipts has a log from the pair. Etherscan txlist for the token (blocks 0..128866147, 341 txs) has no top-level flushLpSellRecycle call. eth_getLogs over 119181231..128866146 finds 105 LpSellRecycleFlushed logs, one per transaction, all from ordinary sells (largest destroyed 593215 NEM). The same range has 6356 NEM Transfers from the pair. Every one sent to an address other than 0xdead or the token itself (6200) is in a transaction with a pair Swap event (7985 Swap logs), so no earlier skim-and-flush took place. Source-1 is the first successful exercise. Identity: eth_getCode is empty at 119181230. keccak256 of the runtime (19296 bytes) at 119181231 and 128866146 is 0xb2ef5e1d9175a0a73d42e7ce15dbccd946a2e832b17de7ce07803c3fc5cca6e0. Source-2 (index 35, creator 0x027f9665, receipt contractAddress = token) is a direct deployment with no proxy, delegatecall or upgrade path (source-5); the exploit trace has no DELEGATECALL from the token. Configuration history: eth_getLogs on the token over 119181231..128866146 finds 3 TaxAddressesUpdated logs. They are setProfitTaxAddresses (source-4, block 119196142, index 14), setAntiDumpAddr (block 119196165) and setTradeTaxAddresses (source-3, block 119196172, index 22, log 75). There are 0 SellEnabled, 0 BuyEnabled and 0 LpSellDestroyRateUpdated logs. OwnershipTransferred went to 0xdead at block 119508538. eth_call tradeCommunityAddr() (0xc685faf8) returns zero at 119196171 and 0x0ad655c4…a6f9 at 119196172; profitChildAddr() is already set at 119196171. pendingLpSellRecycle is incremented only in _sellWithTaxes, after _requireTaxAddrs(), so source-3 is the last change needed for the vulnerable state, and the age resets there. Later admin changes (setSellFeeExempt and setExcludedFromFee on 0xd6913ac0, blocks 128750279 and 128750359) only removed one integrator's exemption and did not involve the attacker's path. They change exposure, not reachability. Post-mortems source-6 and source-7 describe the same transfer-skim-flush mechanism; every figure here was reproduced onchain."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9",
+      "source-10"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-21:nem-nemtokenv2"
+  ]
+}

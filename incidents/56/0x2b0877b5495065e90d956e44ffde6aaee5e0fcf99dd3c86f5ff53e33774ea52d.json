@@ -5,7 +5,7 @@
     "name": "Kub_Split",
     "slug": "kub-split"
   },
-  "name": "Kub_Split",
+  "name": "Split's permissionless spot-triggered rebase mints free Split, cashed out at spot through the KUB StakingRewards sell paths",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,243 @@
       "timestamp": 1695555497
     },
     "attackerAddresses": [
-      "0x7ccf451d3c48c8bb747f42f29a0cde4209ff863e"
+      "0x7ccf451d3c48c8bb747f42f29a0cde4209ff863e",
+      "0xa7fe9c5d4b87b0d03e9bb99f4b4e76785de26b5d",
+      "0xa56877bee232e28495bbf3b040bfd0845fa58e4c",
+      "0xbe43e3294e529e977b7147203a498893797a7f3a"
     ]
   },
-  "summary": "Split rebase-token skim accounting plus StakingRewards.sell manipulation drains KUB/BUSDT via skewed reserves.",
+  "summary": "Split (0xc98e183d) is a token whose _beforeTokenTransfer calls setSplit() on every transfer. setSplit doubles totalSupply whenever getTokenPrice() exceeds 100 USDT, and every account's stored balance is doubled lazily the next time that account is touched. getTokenPrice() is KUB.balanceOf(fistLP) times the KUB spot quote, divided by Split.balanceOf(fistLP), so it is a manipulable spot value. It uses the pair's stored balance, which is not doubled until the pair itself is touched, so one donation keeps the price above the threshold through any number of splits. Zero-value transfers therefore let anyone double their own Split balance repeatedly and leave skimmable surpluses in Split pairs. Two KUB StakingRewards contracts then bought the free Split at spot. StakingRewards 0x3a006dd4 (SR2) pays sell(Split, KUB) at the KUB/Split pair's getAmountsOut quote. StakingRewards 0x26eea9ff (SR1) pays sell(KUB, BUSDT) at the SiRi BUSDT/KUB pair's quote. Both fund payouts by removing 0.7% of their own LP whenever short, and neither trades, so the quote never moves however much is sold. In the anchor, the attacker flash-borrowed BUSDT, bought KUB, donated it to the KUB/Split pair and synced, then made 35 rebases with zero transfers (allSp 5 to 40) and skimmed the pairs. It made 100 SR2 sells (100 LP burns) and 10 SR1 sells after a 1,000-BUSDT qualifying stake. Ten follow-up calls in blocks 32021105-32021773 repeated the SR2 and SR1 sells with the inflated Split. In total the victim contracts lost 82,637.96 BUSDT and 1,316.89 KUB. The attacker took 78,411.62 BUSDT, and SR1's sell path sent almost all the KUB to 0xdead.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 78000,
+      "amount": 249826.98210798201,
       "valuationTimestamp": 1695555497,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-3",
+        "source-10",
+        "source-12"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "BUSDT"
+        },
+        "amount": "82637.963869835932979318",
+        "usdValue": 82637.96386983593,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1695555497,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-3",
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3",
+          "source-12"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x808602d91e58f2d58d7c09306044b88234ab4628",
+          "symbol": "KUB"
+        },
+        "amount": "1316.887200760522893183",
+        "usdValue": 167189.01823814607,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1695555497,
+          "unitPriceUsd": 126.95773650286206,
+          "sourceIds": [
+            "source-10",
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3",
+          "source-12"
+        ]
+      }
+    ],
+    "confidence": "medium",
+    "realizedAt": 1695557521,
+    "notes": "The victim system is four accounts: the SiRi BUSDT/KUB pair 0x39adfe6e (KUB's main market, mostly SR1-owned liquidity), the KUB/Split pair 0x16bf07cc (mostly SR2-owned), SR1 0x26eea9ff and SR2 0x3a006dd4. Their net BUSDT and KUB Transfer flows were summed over the anchor and the ten successful follow-up calls to the attack contract (source-3). Totals: SiRi pair -82,879.033002208463325588 BUSDT and -659.335771451542994734 KUB; KUB/Split pair -641.100755519335112321 KUB; SR1 +241.069132372530346270 BUSDT and -2.707899152192268411 KUB; SR2 -13.742774637452517717 KUB. Net: 82,637.963869835932979318 BUSDT and 1,316.887200760522893183 KUB. Netting the accounts removes attacker inputs that stayed with the victims: the 1,000-BUSDT stake into SR1 and the KUB donated to and skimmed back from the KUB/Split pair. Of that stake, 30 BUSDT went to project wallets 0x67bf514e and 0xbeee5674 and is counted as outflow. Per-transaction depletion (BUSDT / KUB): 0x2b0877b5 26,274.05 / 548.03; 0x67e4815e 36,449.25 / 451.72; 0x6337fb50 10,201.48 / 161.43; 0x17c9aac9 5,048.71 / 79.92; 0xfd12ab80 2,515.88 / 39.68; 0xc7bd4379 1,242.16 / 19.61; 0xb25009c7 611.83 / 9.69; 0xcd0b0bf6 294.61 / 4.73; 0x16f807ba 0 / 1.19; 0x47e63870 0 / 0.59; 0xa71dd6a9 0 / 0.29. The attacker received 22,049.48 BUSDT in the anchor (log 2977). The follow-ups parked 56,362.13 BUSDT in its fake-USDC/BUSDT pair 0x971a86c8, which 0x1c644c3f (block 32022795, via 0xa56877be) withdrew by minting fake USDC. It kept 2.85 KUB, sold for 315.15 BUSDT at 32022995. That is 78,411.62 BUSDT, matching the reported ~78k. The other 4,226 BUSDT of depletion paid for the attacker's in-transaction KUB and Split purchases from non-victim pairs 0x1e338d9d and 0xe4d038de and the 30 BUSDT stake fees. Almost all the KUB depletion went to 0x000000000000000000000000000000000000dEaD: SR1.sell transfers the KUB it buys there, and the attacker recycled the KUB it received. It is permanently lost to the victims rather than stolen. KUB has no DefiLlama price. It is valued at the SiRi pair's pre-anchor spot (getReserves at block 32021099: 544,743.80 BUSDT / 4,290.75 KUB = 126.9577 BUSDT per KUB, source-10). That pair held most of KUB's liquidity, and PancakeSwap pair 0x1e338d9d quoted 135.94 before and 128.05 after the campaign. A realised-proceeds view of the same campaign is the attacker's 78,411.62 BUSDT plus 315.15 for its 2.85 KUB. Split and LP tokens are not valued."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xc98e183d2e975f0567115cb13af893f0e3c0d0bd",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xc98e183d2e975f0567115cb13af893f0e3c0d0bd",
+        "codeHash": "0x825ac57571a99063ed19eeaa6d7c1a1fa269c83eff4ed8a4ab9e56d30773ec5e"
+      },
       "deployment": {
-        "timestamp": 1695107993
+        "timestamp": 1695107993,
+        "blockNumber": 31872343,
+        "transactionHash": "0x9706d55fb35817d596ace318d56d5c78b593e4630b564ac0412cb0b314192f70",
+        "transactionIndex": 90,
+        "creatorAddress": "0x6ea4d25473e4eea3c7a6f482966daebed8338861"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1695112578,
+        "blockNumber": 31873866,
+        "transactionHash": "0x68af51bbb50b1f6b889a7b1b7206f3f1f75a7d67554d1bd40a36ecbbc5ca9c55",
+        "transactionIndex": 17,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xc98e183d2e975f0567115cb13af893f0e3c0d0bd",
+          "storageSlot": "0x000000000000000000000000000000000000000000000000000000000000000d",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x00000000000000000000000016bf07cc3b84c6c2f97c32a6c66aeb726abfc570"
+        },
+        "description": "Owner 0x6ea4d254 called setdex(LP=0x16bf07cc, DEX=0xfde81e1f, fistLP=0x16bf07cc), writing LP (slot 13) and fistLP (slot 12) from zero to the KUB/Split pair. Until then _beforeTokenTransfer skipped setSplit (LP == 0), and a direct setSplit() call reverted: getTokenPrice divides by Split.balanceOf(fistLP = 0), and sync() is called on LP = 0. The second setdex at 31884358 (0x9ab03f60) rewrote LP and fistLP with the same pair and changed only DEX, which no Split code path reads. Owner renounced at 31965444."
       },
-      "codeAgeSeconds": 447504,
-      "failureModeId": "provisional:eip155:56:0x2b0877b5495065e90d956e44ffde6aaee5e0fcf99dd3c86f5ff53e33774ea52d:failure-1",
+      "codeAgeSeconds": 442919,
+      "failureModeId": "failure:kub-split-permissionless-spot-triggered-rebase-skim",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-4",
+          "source-12"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-4",
+          "source-5",
+          "source-12"
+        ]
       },
       "verification": {
-        "tier": "provisional",
+        "tier": "reviewed",
         "curveEligible": false,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Not the knot: SR2's listing of Split (target-2, block 31905570) is the later reset of the exploited combination."
+        ],
+        "reviewSourceIds": [
+          "source-12"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x3a006dd44a4a0e43c942f57d452a6a7ada25adc3",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x3a006dd44a4a0e43c942f57d452a6a7ada25adc3",
+        "codeHash": "0x55746e0d99d6a0e971d06069ca414fb7c53be569070221de2f84e7f0dba0e50a"
+      },
+      "deployment": {
+        "timestamp": 1695207031,
+        "blockNumber": 31905282,
+        "transactionHash": "0xb5d8e695d6a86c5ab1462118e8b9e7cfa29ab5c1f4d1be95e43dd92b7cab6aae",
+        "transactionIndex": 31,
+        "creatorAddress": "0x6ea4d25473e4eea3c7a6f482966daebed8338861"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1695207895,
+        "blockNumber": 31905570,
+        "transactionHash": "0xab0113ad3f0b2761bb00025596ab6afc8ad085a05fcf3976e9b0928fb61024fa",
+        "transactionIndex": 49,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x3a006dd44a4a0e43c942f57d452a6a7ada25adc3",
+          "callData": "0x1fc1e25f000000000000000000000000c98e183d2e975f0567115cb13af893f0e3c0d0bd",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "Auditor 0x6ea4d254 called setListToken(Split, KUB, true, true). listToken(Split) and PairToken(KUB) went from false to true, and sell(Split, KUB, amount) requires both. setTokenOwner at 31905555 (0x3dad54df) had already set myReward[Split]=KUB, IRouters = router 0x5d82aea1 and the token approvals. A repeat setListToken at 31905653 wrote the same values. The auditor's later SR2 calls (setIlevel, updatebstake, getToken of 10,000 wei, renounceOwnership at 31965563, stake) do not touch the sell path. LP accrued from stakes is exposure."
+      },
+      "codeAgeSeconds": 347602,
+      "failureModeId": "failure:kub-stakingrewards-spot-quoted-sell-drains-owned-lp",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-6",
+          "source-12"
+        ],
+        "ageSourceIds": [
+          "source-6",
+          "source-7",
+          "source-12"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-12"
+        ]
+      }
+    },
+    {
+      "id": "target-3",
+      "executionAddress": "0x26eea9ff2f3cadec4d6fc4f462f677b58ab31ab0",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x26eea9ff2f3cadec4d6fc4f462f677b58ab31ab0",
+        "codeHash": "0x05e97a058903895e4380992e82c1928c7ac4452ac38f049001c4dce68f4e19b3"
+      },
+      "deployment": {
+        "timestamp": 1686640655,
+        "blockNumber": 29059224,
+        "transactionHash": "0xc7c5ced462319ebd7631a40ca7135db73cea602a8b584175f410c0df5c773f85",
+        "transactionIndex": 151,
+        "creatorAddress": "0x67bf514e9e07b2f95c8805f9a035f60512384d1c"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1691596911,
+        "blockNumber": 30706304,
+        "transactionHash": "0x88fe36f4874b963d542b6898a0580f034dbaff0e26ee0cde34ce1e4e4cf7f234",
+        "transactionIndex": 67,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x26eea9ff2f3cadec4d6fc4f462f677b58ab31ab0",
+          "callData": "0x1fc1e25f000000000000000000000000808602d91e58f2d58d7c09306044b88234ab4628",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "Auditor 0x67bf514e called setListToken(KUB, true), completing the KUB listing. Earlier steps: IRouters was set to the SiRi router 0xfde81e1f at 29059389 and PairToken(BUSDT) at 29059417, and the owner renounced at 29059524. At 30706107 (0x778f9932), KUB's team 0xbeee5674 called the public addLiquidity(KUB, BUSDT, ...), which set myReward[KUB]=BUSDT and seeded SR1's BUSDT/KUB LP. No later auditor transaction to SR1 calls setListToken, setPairToken, setTokenOwner or setListTokendex."
+      },
+      "codeAgeSeconds": 3958586,
+      "failureModeId": "failure:kub-stakingrewards-spot-quoted-sell-drains-owned-lp",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-8",
+          "source-12"
+        ],
+        "ageSourceIds": [
+          "source-8",
+          "source-9",
+          "source-12"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: its KUB listing (30706304) predates SR2's listing of Split. SR1 is the campaign's exit leg. It bought the KUB extracted through SR2 at the unmoving SiRi spot quote, paid BUSDT out of its own LP and burned the KUB it bought."
+        ],
+        "reviewSourceIds": [
+          "source-12"
         ]
       }
     }
@@ -75,13 +269,90 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2023-09/Kub_Split_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x67e4815ef6177eb24066e943162fc5a3a586040a48c643e30fd91b4ef10545c8",
+        "0x6337fb50e0d8c6d5192bb5514562a742b7d31997d663beabf723de8ad1cf9d1c",
+        "0x17c9aac989a3a6a08540f5e5a1576387568e69d143e5e9758405bb80d68e7d2b",
+        "0xfd12ab8098477ca6733f75ee3ec4e3af7ae451d3b685ea22904e51ac2801e8bd",
+        "0xc7bd43791346017b778b810d75918be173d6103985dc9cb504edd2643c3384b8",
+        "0xb25009c7667bcea5051fe19c771c76c74379a7ecf45c468fe9e66866d700ec06",
+        "0xcd0b0bf60b7d27111e254d8b54953eb57b34daa057792c6251c8dc9052d2b59b",
+        "0x16f807ba42c8316eb09f8ef0ebdf80c992e6512701039d24653850bffdeb5250",
+        "0x47e63870457f25417be078e0493742a09c0cead7e1a2669a5e45a047908acbeb",
+        "0xa71dd6a913fa2699828b0bccb231792dc01da84992394b5636b9aacb8b2a49fc",
+        "0x1c644c3fe1a7974a49776adbc56e165e10a9839d9e23ad2dea714f5603a56b56"
+      ]
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x9706d55fb35817d596ace318d56d5c78b593e4630b564ac0412cb0b314192f70"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x68af51bbb50b1f6b889a7b1b7206f3f1f75a7d67554d1bd40a36ecbbc5ca9c55"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xb5d8e695d6a86c5ab1462118e8b9e7cfa29ab5c1f4d1be95e43dd92b7cab6aae"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xab0113ad3f0b2761bb00025596ab6afc8ad085a05fcf3976e9b0928fb61024fa"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc7c5ced462319ebd7631a40ca7135db73cea602a8b584175f410c0df5c773f85"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x88fe36f4874b963d542b6898a0580f034dbaff0e26ee0cde34ce1e4e4cf7f234"
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "BSC archive eth_call getReserves() of the SiRi BUSDT/KUB pair 0x39adfe6e at block 32021099",
+      "url": "https://bscscan.com/address/0x39adfe6ec5a19bb573a2fd8a5028031c0dc57600#readContract",
+      "observedAt": 1796090494
+    },
+    {
+      "id": "source-11",
+      "type": "post-mortem",
+      "url": "https://twitter.com/CertiKAlert/status/1705966214319612092"
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:01:34Z",
+      "note": "Data came from a BSC archive RPC (eth_getTransactionReceipt, eth_getStorageAt, eth_call, eth_getCode, eth_getLogs, eth_getBlockByNumber, eth_getTransactionCount) and Etherscan v2 getsourcecode for chain 56. Etherscan's account endpoints are unavailable for chain 56, so admin transaction lists come from nonce bisection with eth_getTransactionCount. Logs were resolved by (blockNumber, transactionIndex).\n\nARTIFACTS. Split 0xc98e183d, StakingRewards 0x3a006dd4 (SR2) and StakingRewards 0x26eea9ff (SR1) are verified, solc 0.8.4, not proxies. The SR1 and SR2 sources differ: SR1 is a SELLC-family contract with a public addLiquidity and a stake of 100 needed to sell; SR2 is a later Split variant.\n\nROOT CAUSE. Split: ERC20 storage _totalSupply (slot 3), spss (slot 4), per-account spr; Split slots fistLP (12), LP (13), split (14). _beforeTokenTransfer (modifier trading) calls setSplit() if LP != 0 and from != LP, then _balance(from), _balance(to). setSplit: if getTokenPrice() > 100e18 then split++, _total(split) doubles _totalSupply per missed step, and IFactory(LP).sync(). _balance doubles an account's stored balance once per split step it missed. getTokenPrice = KUB.balanceOf(fistLP) x getAmountsOut(1 KUB -> USDT on router 0xfde81e1f) / Split.balanceOf(fistLP), and balanceOf returns the stored, undoubled value. After a KUB donation and sync, the price stays above 100 through any number of zero transfers, because fistLP's stored balance is not doubled until the pair is touched. The caller's balance doubles each time, and pairs touched later hold more than their reserves (skim). Anchor evidence: spss is 5 at 32021099 and 40 at 32021100 (35 splits in the transaction). failure:kub-split-permissionless-spot-triggered-rebase-skim.\n\nSR2.sell(token, token1, amount) requires myReward[token]==token1, listToken and PairToken. It moves amount of token to 0xdead and pays getTokenPriceS(token, amount/2) = IRouters.getAmountsOut(amount/2, [token, KUB]) of token1 plus amount/2 of token from its own balance. If short, it first removes 0.7% of its token/KUB LP. SR1.sell(KUB, BUSDT, amount) needs users[KUB][caller].tz >= 100e18. It pays getTokenPriceSellc = IRouters.getAmountsOut(amount/2, [KUB, BUSDT]) on the SiRi router, removing 0.7% of its LP when short, and sends the sold KUB to 0xdead. Neither trades against the pair. The quote is the pool's current spot, and a proportional LP removal does not change it, so repeated sells drain the contract's LP at a constant price. failure:kub-stakingrewards-spot-quoted-sell-drains-owned-lp.\n\nANCHOR. Block 32021100, index 6, status 1, 2,970 logs. EOA 0x7ccf451d calls attack contract 0xa7fe9c5d (selector 0x63a9edea, created by the EOA at 32021089 in tx 0x3114077e). It flash-borrows BUSDT (nested DODO flash loans, as in the PoC) and buys KUB on PancakeSwap pair 0x1e338d9d (+4,102.28 BUSDT, -10.05 KUB to that pair). It donates KUB to the KUB/Split pair 0x16bf07cc and syncs, buys Split, stakes 1,000 BUSDT in SR1 (one Mint and one Swap on 0x39adfe6e), makes 35 rebases with zero transfers and skims 0xe4d038de and 0x16bf07cc. It routes fake USDC 0xa88d48a4 -> Split -> BUSDT after a public Split.setPair(fake USDC). Then 0x16bf07cc has 100 Burn events with to = SR2 (logs 363-2838), the 100 SR2 sells, and 0x39adfe6e has 10 Burn events with to = SR1 (logs 2856-2964), the 10 SR1 sells. The EOA receives 22,049.48 BUSDT (log 2977). Follow-ups (source-3): eight more calls to 0xa7fe9c5d.0xd2d26136 succeeded at 32021105-32021173 (two later ones, 32021178 and 32021220, reverted). Each holds only SR2 Burns (100 per call) and SR1 Burns and no pair Swaps or rebases (spss stays 40). Three 0x88df7200 calls (32021598, 32021661, 32021773) are SR2-only sells, each followed by a 0x51cff8d9 KUB withdrawal to the EOA. 0x1c644c3f withdrew the parked BUSDT from the attacker's own pair. An earlier contract 0xbe43e329 had three reverted attempts (32020816-32020830). The EOA's later contracts 0x240a891c/0x1134d976 (32075449+) moved no KUB, Split or BUSDT. 0x75277af8 (32077719) drained the unrelated KOT/BUSDT pair 0xbe3dd67c (5,184.66 BUSDT), recorded as a separate lead.\n\nEARLIEST EXERCISE. Split rebases before the anchor: bisecting slot 4 gives spss 1-5 at 31900657, 31900680, 31900860, 31901160 and 31903094. Each is a single increment inside an ordinary stake on 0x7d196bd5 (selector 0x8d5dbd95) by a different EOA, and none had a multi-split or skim pattern. The anchor is the first forced multi-rebase. SR2: eth_getLogs for Burn on 0x16bf07cc with topic2 = SR2 over 31872343-32021099 returns none; the same filter returns 100 in the anchor. SR1: the same query on 0x39adfe6e over 30706304-32021099 returns 45 Burns, about one per 28,700 blocks (claim()'s daily removeLiquidity), the last at 31997433. No earlier exercise of the sell drain is visible.\n\nAGE. Runtime hashes are identical at deployment and at 32021099: Split 0x825ac575 (deployed 31872343 index 90 by 0x6ea4d254 at nonce 0), SR2 0x55746e0d (31905282 index 31, 0x6ea4d254 nonce 19) and SR1 0x05e97a05 (29059224 index 151, 0x67bf514e nonce 1275). Each receipt's contractAddress matches. OwnershipTransferred logs: Split owner 0x6ea4d254 until renounce at 31965444, SR2 until 31965563, SR1 until 29059524. Auditor roles are constructor-fixed: SR2 0x6ea4d254, SR1 0x67bf514e. All 186 transactions of 0x6ea4d254 (nonces 0-185, 31872000-32021099) were enumerated. Split: approve x2, setdex 31873866 (slot 13 0x0 -> pair at 31873865/31873866) and 31884358 (slot 10 DEX 0xfde81e1f -> 0x5d82aea1 only), transfer x2, renounce. SR2: setTokenOwner 31905555, setListToken 31905570 and an identical one at 31905653, 10 setIlevel, 11 updatebstake, getToken x2 (10,000 and 10,003 wei), renounce, stake. Bisection of SR2 listToken(Split), PairToken(KUB), myReward(Split) and IRouters() over 31905282-32021099 finds their only changes at 31905570/31905570/31905555/31905555. Samples of listToken(Split) at 31905652, 31905653, 31950000, 32000000 and 32021099 all read 1. SR1: IRouters (29059389), PairToken(BUSDT) (29059417), myReward(KUB) (30706107) and listToken(KUB) (30706304, 0 at 30706303) each change once. Nonce enumeration of 0x67bf514e from 30706304 to 32021099 (nonces 1952-3235) shows its SR1 calls are only claim (0x21c0b342), stake (0x43489b21) and two sells (0xcae270b6 at 31623475/31623499), with no auditor setter. The latest reset across the three targets is SR2's listing: code age 1695555497 - 1695207895 = 347,602 s.\n\nLOSS. See loss.notes. Per-account sums use receipt Transfer logs for BUSDT 0x55d39832 and KUB 0x808602d9 whose from or to is one of the four victim accounts. Reserves come from eth_call getReserves at 32021099 and 32022994 (token0 = BUSDT on both BUSDT/KUB pairs)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-12"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-09/Kub_Split_exp.sol",
+    "seed:kub-split:2023-09-24:kub-split"
+  ]
 }

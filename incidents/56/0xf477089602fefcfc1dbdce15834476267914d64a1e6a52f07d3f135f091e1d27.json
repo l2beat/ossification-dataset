@@ -5,7 +5,7 @@
     "name": "XSIJ",
     "slug": "xsij"
   },
-  "name": "XSIJ public removePoolAmount()",
+  "name": "XSIJ removePoolAmount is never cleared, so every transfer to the pair burns it again",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,54 +15,101 @@
       "timestamp": 1706632982
     },
     "attackerAddresses": [
-      "0xc4f82210c2952fcec77efe734ab2d9b14e858469"
+      "0xc4f82210c2952fcec77efe734ab2d9b14e858469",
+      "0x5313f4f04fdcc2330ccfa5ba7da2780850d1d7be",
+      "0xe16befae75edf6760f2f4be5cb78331a4da42d16"
     ]
   },
-  "summary": "XSIJ exposes a permissionless removePoolAmount() that destroys XSIJ held by the XSIJ/BUSD pair, letting the attacker buy first, shrink the pool and sell back at the inflated price.",
+  "summary": "XSIJ (contract GGGTOKEN 0x31bfa137) accumulates removePoolAmount, 25% of the XSIJ an LP removes within poolTime (30 days) of adding. On every taxed transfer to its XSIJ/USDT pair 0xf43fd71f it calls autoBurnLiquidityPairTokens(), which moves removePoolAmount XSIJ from the pair to 0xdead and calls sync(). The counter is never reduced after the burn, so each transfer to the pair, even of 1 wei, burns the same amount from the pair's reserve again and raises the XSIJ price. Three early removals between blocks 35699417 and 35700528 set removePoolAmount to 847.55 XSIJ. The attacker flash-borrowed 100,000 USDT from DODO DPP 0x6098a563 and bought XSIJ. Its contract 0xe16befae then made 250 transfers of 1 wei to the pair, which burned 219,026.75 XSIJ from it (pair balance 522,488.6 to 291,414.3). It sold its XSIJ back and kept 51,722.57 USDT. The pair's USDT fell from 61,782.43 to 116.88.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 51000,
+      "amount": 61665.549059439145,
       "valuationTimestamp": 1706632982,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "61665.549059439142332926",
+        "usdValue": 61665.549059439145,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1706632982,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross USDT depletion of the XSIJ/USDT PancakeSwap pair 0xf43fd71f in source-1. USDT.balanceOf(pair) was 61,782.429808822044132222 at block 35702095 and 116.880749382901799296 at 35702096. The net USDT Transfer change in the receipt is -61,665.549059439142332926; the attacker's 100,000 USDT purchase is netted inside the receipt. Of that, 51,722.572974878450156452 USDT reached attacker EOA 0xc4f82210 (the DODO flash loan carried no fee). The rest left through the token's own fee swap, which sold its accumulated fee XSIJ into the pumped pair: 5,854.11 USDT to the token's LP-dividend router 0xe6f4d162, 3,977.19 to marketing wallet 0xba848847, and about 111.7 as dividends to holders. USDT is valued at par. The burned XSIJ is not counted separately. No later transaction repeats the pattern: AutoNukeLP logs to block 36500000 show at most one burn per transaction after the anchor, and the pair held 116.88 USDT afterwards."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x31bfa137c76561ef848c2af9ca301b60451caac0",
-      "relationship": "unknown",
+      "relationship": "direct",
       "deployment": {
         "timestamp": 1706186011,
+        "blockNumber": 35553391,
+        "transactionHash": "0xf2e0a917d9526c55732348fdb313cff02b68bc633164759e7dfaa2a9c5465ee7",
+        "transactionIndex": 120,
         "creatorAddress": "0x09168697cb9bdfce7739f46e152451ef8b2ded4b"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1706624936,
+        "blockNumber": 35699417,
+        "transactionHash": "0x996f0f4c6c1363333a3341e852b6777558a08f2a02f1af4afa1d3ce73948d3cf",
+        "transactionIndex": 33,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x31bfa137c76561ef848c2af9ca301b60451caac0",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000030",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000000000000000000000000001717289740565457c"
+        },
+        "description": "This is the first write that made removePoolAmount (slot 48) nonzero: 0 -> 26.62149147874015782 XSIJ. LP 0x54cc52dd called removeLiquidityWithPermit through the router within poolTime of adding (trading had started 2,128 blocks earlier), so _transfer added 25% of the removed XSIJ to the counter. Until this write, autoBurnLiquidityPairTokens burned nothing. After it, every taxed transfer to the pair burned the never-reset amount. The later increments (to 130.74 at block 35699498 and 847.55 at 35700528) only set the burn size per transfer. Trading had been enabled at block 35697289 by the first addLiquidity (source-7), which set _startTimeForSwap (slot 23) and _uniswapV2Pair, and the owner's last fee change before this write was setSellFee at 35697988. The owner's only later call before the exploit was an approve at 35699581."
       },
-      "codeAgeSeconds": 446971,
-      "failureModeId": "provisional:eip155:56:0xf477089602fefcfc1dbdce15834476267914d64a1e6a52f07d3f135f091e1d27:failure-1",
+      "codeAgeSeconds": 8046,
+      "failureModeId": "failure:xsij-removepoolamount-never-cleared-repeated-pair-burn",
       "evidence": {
         "identitySourceIds": [
-          "source-3",
-          "source-4"
+          "source-1",
+          "source-5",
+          "source-6"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-6",
+          "source-7",
+          "source-8"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reset is a public liquidity removal that armed the never-cleared removePoolAmount counter, not an owner parameter. It is treated as the causal state change because the burn amount was zero until then, as with the public launch write in the BurnsDefi record. Measured from trading enablement (block 35697289) the age would be 14,439 s, and from deployment 446,971 s."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
+      },
+      "codeArtifact": {
+        "address": "0x31bfa137c76561ef848c2af9ca301b60451caac0",
+        "codeHash": "0x214b43d381e5251f016c78f09c11adc76e26497155821354833482f18149de72"
       }
     }
   ],
@@ -89,13 +136,47 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: victim 0x31bfA137C76561ef848c2af9Ca301b60451CaAC0 created 2024-01-25T12:33:31Z by 0x09168697cb9bdfce7739f46e152451ef8b2ded4b, which is not the attack-tx sender 0xc4f82210c2952fcec77efe734ab2d9b14e858469; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain)."
+    },
+    {
+      "id": "source-5",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0x31bfa137c76561ef848c2af9ca301b60451caac0#code"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xf2e0a917d9526c55732348fdb313cff02b68bc633164759e7dfaa2a9c5465ee7"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x1b308bde0112537d856db5d0eda24783c1bb4ff04b47497b719181d172bfcb9b"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x996f0f4c6c1363333a3341e852b6777558a08f2a02f1af4afa1d3ce73948d3cf"
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:33:56Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt with bisection, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex, debug_traceTransaction callTracer with logs) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist).\n\nROOT CAUSE. XSIJ 0x31bfa137 is verified (contract GGGTOKEN, solc 0.8.6, not a proxy). In _transfer, a remove-liquidity transfer from the pair to an address whose _addPoolTime + poolTime (2,592,000 s) is in the future adds amount*2500/10000 to removePoolAmount. A non-excluded transfer to the pair that is not an add-liquidity, with getSellFee() > 0 (500 at block 35702095), takes the sell fee and calls autoBurnLiquidityPairTokens(). That function does _basicTransfer(pair, 0xdead, removePoolAmount) and pair.sync(). Nothing ever lowers removePoolAmount. A 1-wei transfer pays zero fee and still burns the full removePoolAmount from the pair.\n\nANCHOR. Source-1 callTracer (block 35702096 index 1): EOA 0xc4f82210 calls 0x5313f4f0 (0xecda0223), which CREATE2-deploys 0xe16befae. That contract flash-borrows 100,000 USDT from DODO DPP 0x6098a563 and buys XSIJ through the router. It then calls removePoolAmount() (0x93776cc6) and transfer(pair, 1) 250 times each; the token emits 251 AutoNukeLP events in the receipt. It sells its XSIJ, repays 100,000 USDT and sends 51,722.57 USDT to the EOA. Net XSIJ: pair -231,074.35, 0xdead +219,026.75, token contract +12,047.60. removePoolAmount is 847.550203936044874707 at blocks 35702095 and 35702096.\n\nEARLIEST USE. Bisection of slot 48 over [35553391, 35702095] gives three changes: 0 -> 26.621491478740157820 at 35699417, -> 130.740160017167701421 at 35699498, and -> 847.550203936044874707 at 35700528. These are the pair Burn logs of source-8 (index 33, 0x54cc52dd, removeLiquidityWithPermit), 0x4d8c16ca (index 7, 0x48499fb8) and 0x40245055 (index 141, 0x46a251f1). eth_getLogs for AutoNukeLP (0x454c91ae...) from deployment to block 36500000 returns 619 logs, resolved by (block, index) because this RPC mislabels some log transaction hashes. Before the anchor every transaction has one or two burns. The three with two (0xf26315c7, 0x1bd7b6bb, 0xd1994e50) are ordinary sells whose fee swap made a second transfer, each moving under 160 USDT out of the pair. The anchor is the first deliberate repetition, and none follows it.\n\nAGE. getcontractcreation and the receipt put creation at block 35553391 index 120 by 0x09168697, which is not an attacker. keccak256(eth_getCode) is empty at 35553390 and 0x214b43d3... at 35553391 and 35702095. _startTimeForSwap (slot 23) is 0 at 35697288 and 1706618543 from 35697289, set by the first addLiquidity (source-7, index 14, by 0xea230a7d; first Mint on the pair). Owner 0xa942f231 txlist to the anchor: excludeFromBatchFee 35697089, setLimit 35697100 / 35697798, setBuyFee and setSellFee 35697109-35697988 (first fee component 10,100, then 1,000, then 100; getSellFee() is 500 at the exploit), setMarketAddr 35697783-35698400, and approve 35697514 / 35699581. All are before the reset except the approve, which does not touch the token's state. Age = 1706632982 - 1706624936 = 8,046 s.\n\nLOSS. As in the loss notes; USDT at par."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-01/XSIJ_exp.sol",
+    "seed:xsij:2024-01-30:xsij-public-removepoolamount"
+  ]
 }

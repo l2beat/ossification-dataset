@@ -1,0 +1,207 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x8769f7ee2c8e010fc8791bd0e42569b7ced9b2f67b721e6f0c6a6435b4d6670f",
+  "protocol": {
+    "name": "AutoShark",
+    "slug": "autoshark"
+  },
+  "name": "AutoShark NOVA strategy credits donated swap output as JAWS-minting fee (October 2021)",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x8769f7ee2c8e010fc8791bd0e42569b7ced9b2f67b721e6f0c6a6435b4d6670f",
+      "blockNumber": 12187311,
+      "transactionIndex": 55,
+      "timestamp": 1635495813
+    },
+    "attackerAddresses": [
+      "0xfcf6738cabd9ce27f908a480ecaea53219fc08f4",
+      "0xf25657b7427077d92bc235020a5a0493b5a8f216"
+    ]
+  },
+  "summary": "AutoShark's NOVA auto-compounding strategy (proxy 0x6cab4c89, implementation 0xa73272f7) converts a getReward() performance fee from NOVA to WBNB with swapExactTokensForTokensSupportingFeeOnTransferTokens, using amountOutMin 0. It then passes its entire post-swap WBNB balance to JawsMinter.mintFor as the fee, and the minter mints JAWS in proportion to that amount. The fee-on-transfer router path prices the pair's whole unaccounted token balance as swap input. The attacker had flash-borrowed funds and sent about 183k NOVA directly to the NOVA/WBNB pair, so the strategy's dust-sized fee swap collected the value of that donation. The minter then minted JAWS against hundreds to thousands of WBNB of fake fee, boosted further by staked AutoShark NFTs. Over five inflation transactions the attacker minted 61.56M JAWS. Paired withdraw transactions sold the JAWS into the JAWS/WBNB pair.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 2239519.053167,
+      "valuationTimestamp": 1635495813,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-8",
+        "source-9"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "4537.665306793855753538",
+        "usdValue": 2239519.053167,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1635495813,
+          "unitPriceUsd": 493.53993777679307,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-2",
+          "source-8"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1635495984,
+    "notes": "Net WBNB depletion of the AutoShark (FinsSwap) JAWS/WBNB pair 0x1bba5c6cc38ef04066042237b4298dc23405304d, the only pool that bought the unbacked JAWS, summed over the attacker's ten exploit and sell transactions in blocks 12187311..12187368 (source-2). The total is 4537.665306793855753538 WBNB. The five inflation transactions each leave the pair slightly positive, because the attacker's own buy-and-sell around the minter's fee zap nets out. The five withdraw-and-sell transactions drain it. Minted JAWS is given no value. The donated NOVA was bought at market and its value returned to the strategy through the NOVA/WBNB pair. DODO, Venus and PancakeSwap flash sources were repaid in the same transactions. BNB the attacker paid for boost NFTs is an attacker input. None of these counterparties is a victim. Other traders also used the pair inside the window, so its reserve change over blocks 12187288..12187376 (5688.64 -> 1227.35 WBNB) differs from the attacker-only figure. PeckShield reported a hacker gain of about $2M. DefiLlama lists this event as a $580k loss on 2021-10-29 but describes it with the separate 2021-10-02 FINS swap-mining incident, whose loss was the $580k."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x6cab4c89efbb1e7938abbf3dd0363bced9a1505a",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xa73272f7401926c28a90903b2420a82289becf12",
+        "codeHash": "0xeb2ebbd2a519b89de2fdc2c4252ffe64ecf47a9a4ec96558f0792cd55a4ec6b5"
+      },
+      "deployment": {
+        "timestamp": 1630468403,
+        "blockNumber": 10525516,
+        "transactionHash": "0xa5963e0ef260189f5bc5cf438a2f53c6e7c5ad351e8fb49ad1fcb21f256bb640",
+        "transactionIndex": 0,
+        "creatorAddress": "0xd9ebb6d95f3d8f3da0b922bb05e0e79501c13554"
+      },
+      "ageReset": {
+        "kind": "implementation-change",
+        "timestamp": 1631795638,
+        "blockNumber": 10964348,
+        "transactionHash": "0x0b560b33528f3b55932fefbe28d3e0be461cfa267c3ff0386c2453bce88fbe43",
+        "transactionIndex": 6,
+        "logIndex": 11,
+        "mechanism": {
+          "type": "event",
+          "address": "0x6cab4c89efbb1e7938abbf3dd0363bced9a1505a",
+          "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "codeAddressLocation": "topic1-address"
+        },
+        "description": "ProxyAdmin 0x0c30c43cc2d1ca57ce6b791ddec3517ef4d3a2d8 upgrade(proxy, 0xa73272f7...) emitted the eleventh and last pre-exploit Upgraded(address) event on the strategy proxy. The EIP-1967 implementation slot holds 0xa73272f7 from block 10964348 through block 12187310, and the anchor delegates getReward() to it. The strategy's only owner configuration, setMinter(JawsMinter) at block 10525519 and the minter's setMinter(strategy, true) at block 10525520, precedes this upgrade."
+      },
+      "codeAgeSeconds": 3700175,
+      "failureModeId": "failure:autoshark-nova-strategy-donated-swap-output-fee-mint",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-10",
+          "source-4",
+          "source-5",
+          "source-6"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-5",
+          "source-10"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "Implementation 0xa73272f7 and JawsMinter implementation 0x6e649d04 are unverified on BscScan. The defect is established from the anchor's call trace (calls, arguments and return values), not from source. JawsMinter is not treated as a defect-bearing target: it mints in proportion to the WBNB fee amount an authorised vault transfers. Its proxy was upgraded later than the strategy (block 11567840, implementation 0x6e649d043749dc688a26935ec92dfb96513f7c1d). If minter-side validation were judged part of the defect, that later upgrade would become the knot."
+        ],
+        "reviewSourceIds": [
+          "source-10"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x8769f7ee2c8e010fc8791bd0e42569b7ced9b2f67b721e6f0c6a6435b4d6670f"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x8769f7ee2c8e010fc8791bd0e42569b7ced9b2f67b721e6f0c6a6435b4d6670f",
+        "0x93bfa349452ea04d02934b0225e8bad15fd0b441e65639c01540eea9cc697cde",
+        "0xe51969f2ec5dcd16d3f7c11bf0484dabf56124f0ab7f93cfeae597264c550b07",
+        "0xc6601186cb2645ff8d492bcc9034cfe0faabe32dede69585f8d71ff29d6cad01",
+        "0x6bd9d95de0bdb6a08e177faa1925354e3d5319be43cd40e53f4220db0983c605",
+        "0xf90c49a90b1e0341ceb4a3c9029f42f39a32a90047e90399c1213c21af70a5cf",
+        "0x069afa80c01763a84f8bf4b998bb093659efc959ea31b7f27584f8a853c16556",
+        "0xb839635bc79ce95fb423dac978bc4759960d9e2a9fbf13677d57d874163afd87",
+        "0x2fa4534f02988523ae050b42155c98c8ceb9671ea83199a30911a03e84e0400b",
+        "0x62efce817b525b36753d0ea04161626f6d7f5f89e8bd470bdd0d4bac0d03d11b"
+      ]
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://twitter.com/peckshield/status/1454026801869590529"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0b560b33528f3b55932fefbe28d3e0be461cfa267c3ff0386c2453bce88fbe43"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa5963e0ef260189f5bc5cf438a2f53c6e7c5ad351e8fb49ad1fcb21f256bb640"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x943672cba744411b33a5ba577460dcb5e71004a309bd6a8811e05991c13feb48"
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:35:47Z",
+      "note": "Reviewed anchor, root cause and earliest exercise. debug_traceTransaction callTracer of source-1 (block 12187311, index 55, timestamp 1635495813, status 1): EOA 0xfcf6738cabd9ce27f908a480ecaea53219fc08f4 calls its contract 0xf25657b7427077d92bc235020a5a0493b5a8f216 (0xd428ab1f). The contract chains DODO flash loans of BTCB, ETH, ADA and USDT, mints Venus vTokens and borrows BNB, and flash-swaps 25825.35 WBNB from 0xacaac931.... It buys 179502.88 NOVA (0x56e344be9a7a7a1d27c854628483efd67c11214f) from NOVA/WBNB pair 0xfb240baf7b6308d8ba56bf6a181fa8abc39a1df1 and 7036.51 NOVA from NOVA/BUSD pair 0x9d6fde3b.... It transfers 182808.61 NOVA straight to pair 0xfb240baf without swapping (log 207), and buys 5905984.48 JAWS (0xdd97ab35e3c0820215bc85a395e13671d84ccba2) from the JAWS/WBNB pair 0x1bba5c6c... for 49992.90 WBNB. It then calls getReward() on strategy proxy 0x6cab4c89efbb1e7938abbf3dd0363bced9a1505a, which DELEGATECALLs 0xa73272f7401926c28a90903b2420a82289becf12. Inside that frame the strategy harvests MasterShiba 0x8a4f4c7f... pid 0, and asks JawsMinter proxy 0x342aff01fe4781fc15ee6977c20cc55ad8da3121 for performanceFee (0x2d409d33), which returns 0x35bd9c90160 NOVA (3.69e-6). It reads its WBNB balanceOf = 0, calls ShibaRouter 0xeb17dd35....swapExactTokensForTokensSupportingFeeOnTransferTokens(0x35bd9c90160, amountOutMin 0, [NOVA, WBNB], self, deadline), reads WBNB balanceOf = 0x1e6fa668ce683c2733 (561.4475552313519 WBNB), and calls JawsMinter.mintFor(WBNB, 0, 561.4475552313519e18, self, depositedAt, 120) (0xc7f8f199). The router's fee-on-transfer path takes the pair's NOVA balance minus reserve as input, so the 182808 donated NOVA is paid out as the strategy's swap output. The minter zaps the WBNB into JAWS/WBNB liquidity for the JAWS pool 0x5d2112ba... and mints 640050.212963741 JAWS for the user plus 96007.53 to the pool, returning 0x8789310ab7282bde8aa8. The strategy stakes it for the attacker contract in the JAWS pool (stakeTo 0x54d39b34). The boost argument 120 comes from five AutoShark NFTs (0xcd2b54fd...) the attacker bought and staked in source-2's preparation tx 0xdb1f8a97e6c2717e6d3fd3791a4bb4e13a3ab7d0c577c912070a5846033c1d9f, after the deposit tx 0x4970136cdc6ab230f06680bc7c5301ab552b087b69b0b8372df03212b692cac3. The attacker then repeats inflate (0xd428ab1f) / withdraw-and-sell (0x47255f47: JAWS pool withdrawAll, sell JAWS through FinsRouter 0xb0eeb063...) five times (source-2) and recovers its NFTs in 0x5333f5e0179aa1f8f8b38c28bf382905bd0923338c39585266a9eb67329568de. JAWS minted per inflation tx: 736057.74, 3175162.34, 10936572.24, 21005128.72 and 25704610.46. Earliest-exercise scan: eth_getLogs WBNB Transfer from 0xfb240baf to the strategy and NOVA Transfer from the strategy to 0xfb240baf, blocks 10525516 (proxy creation) .. 12187400, in 50000-block chunks. This finds 25 fee conversions. The 20 before the anchor convert at the market ratio of 0.00228-0.00253 WBNB per NOVA (first 10964725), and only the five attacker transactions convert at 1.5e8-8.0e9 WBNB per NOVA. A JAWS Transfer-from-zero scan over blocks 10964348..12187310 groups 61668 mint logs into 30716 transactions, with a largest mint of 52255.19 JAWS (0xd78e5d3d...). Over 12148890..12205037 the five attacker transactions are the only mints above 52255 JAWS. The JawsMinter proxy was upgraded to 0xbcc30e5c46e59f0322d3afb26bcb8d535c3708a7 at block 12187426 (0x840642000c1791b8914a3c75094a8dca8ff4e12bf5ebfe54afaddf55492c060b), 58 blocks after the last sell. PeckShield (source-3) independently describes a 'profit inflation bug' in which donated NOVA caused large JAWS mints, and names 0x8769f7ee... as a hack transaction."
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:35:47Z",
+      "note": "Reviewed loss from the receipts of all source-2 transactions (eth_getTransactionReceipt), summing WBNB (0xbb4c...) Transfer logs into and out of the JAWS/WBNB pair 0x1bba5c6cc38ef04066042237b4298dc23405304d (token0 WBNB). Inflation transactions: +74.90084990682877, +211.0981989485194, +518.6093226617165, +570.8364375611985 and +448.0688541455829 WBNB. Withdraw-and-sell transactions: -509.7822092492755, -1514.0698746479193, -2200.7769035843125, -1404.2020681807153 and -732.3479143554796 WBNB. Net -4537.665306793855753538 WBNB. The pair received 53430501.98 newly minted JAWS net, and 61557531.50 JAWS were minted across the campaign. The attacker contract ends with no JAWS (aggregate Transfer delta about zero). Its EOA later swapped about 4350 BNB through 1inch and bridged through Anyswap and Synapse (txlist after block 12187376). Venus, DODO and PancakeSwap flash sources end with repayments and fees. getReserves() of the pair fell from 5688.638220093077625465 WBNB (block 12187288) to 1227.345945944368830969 WBNB (block 12187376), but the pair has 100 Swap-emitting transactions in that window, so the attacker-only Transfer sum is used. WBNB valued at the DefiLlama bsc:0xbb4c... price of 493.53993777679307 USD (price timestamp 1635494818, source-9). The campaign spans timestamps 1635495747 (first attacker transaction) to 1635495984 (last sell). Total 2239519.05 USD."
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1635495813/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796070932
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:35:47Z",
+      "note": "Reviewed target identity and age history. Strategy proxy 0x6cab4c89efbb1e7938abbf3dd0363bced9a1505a is an OpenZeppelin 4.1 TransparentUpgradeableProxy (verified, v0.8.2). It was created top-level in source-5 (block 10525516, index 0, nonce 3209) by 0xd9ebb6d95f3d8f3da0b922bb05e0e79501c13554, and its admin slot 0xb53127...6103 holds ProxyAdmin 0x0c30c43cc2d1ca57ce6b791ddec3517ef4d3a2d8. Etherscan getLogs of Upgraded(address) (0xbc7cd75a...) on the proxy lists eleven upgrades between block 10525516 and the exploit. The last pre-exploit one is in source-4 (block 10964348, tx index 6, log index 11, topic1 = 0xa73272f7...): ProxyAdmin.upgrade(proxy, 0xa73272f7...) from the deployer. No later Upgraded event occurs before block 12187311. eth_getStorageAt of the EIP-1967 implementation slot 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc returns 0x130a281ac395703f1fd8a3d0b320b0239440a3d6 at 10964347 and 0xa73272f7... at 10964348 and 12187310. The anchor trace DELEGATECALLs getReward() into 0xa73272f7. Implementation 0xa73272f7 was created in source-6 (block 10964343) by the deployer. Its code is empty at 10964342, and its 20035-byte runtime hashes to keccak256 0xeb2ebbd2a519b89de2fdc2c4252ffe64ecf47a9a4ec96558f0792cd55a4ec6b5 at 10964343 and 12187310. The implementation is unverified, and the defect behaviour is taken from the source-7 trace. Etherscan txlist of the proxy up to block 12187311 (162 txs) shows only setMinter(0x342aff01...) at 10525519 as owner configuration; the rest are user deposit, withdraw, getReward and NFT calls. JawsMinter's setMinter(strategy, true) (0xcf456ae7) is at 10525520 (0xcd379835d35d94d63827f15d559d3593455e15dd41dfbc23dfdde15b0fe7af32). Both precede the implementation change, so the upgrade is the latest pre-exploit change to the strategy's vulnerable code and configuration. The JAWS pool proxy 0x5d2112ba... (implementation 0x7d5075045da539868327bf32f2c4891896a2081b since block 11695399) only receives stakes. Age = 1635495813 - 1631795638 = 3700175 seconds."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7",
+      "source-8"
+    ]
+  },
+  "discovery": [
+    "web:2021-10-29:autoshark"
+  ]
+}

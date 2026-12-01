@@ -5,7 +5,7 @@
     "name": "Rico",
     "slug": "rico"
   },
-  "name": "Rico",
+  "name": "Rico BankDiamond flash(code, data) makes an arbitrary call from the bank, draining its tokens, its Uniswap V3 collateral and users' approvals",
   "incident": {
     "chainId": 42161,
     "exploit": {
@@ -15,21 +15,256 @@
       "timestamp": 1713616643
     },
     "attackerAddresses": [
-      "0xc91cb089084f0126458a1938b794aa73b9f9189d"
+      "0xc91cb089084f0126458a1938b794aa73b9f9189d",
+      "0x68d843d31de072390d41bff30b0076bef0482d8f",
+      "0xb7025bd929b7421ba2ab601b80e1b9a53c8332dc"
     ]
   },
-  "summary": "BankDiamond.flash executed arbitrary transfer/transferFrom calldata to drain funds",
+  "summary": "Rico's BankDiamond 0x598c6c1c on Arbitrum routes flash(address,bytes) (0xa0a7930a) to its Vat facet. flash() locks, mints 2^128 RICO to `code`, executes code.call(data) with the bank as msg.sender, burns the RICO and unlocks. Neither code nor data is restricted, so anyone can make the bank call any contract. That reaches token.transfer of the bank's own balances, token.transferFrom against every user who approved the bank, and the Uniswap V3 position manager for NFTs the bank holds or may operate. In the anchor, attack contract 0x68d843d3 called flash nine times. It took the bank's USDC, ARB, LINK, wstETH, WETH and USDC.e, plus 4,048.90 and 1,000 USDC and 0.3255 wstETH from three approvers, and swapped them into 22,456.47 USDC for the attacker EOA. Over the next three hours a second EOA, 0xb7025bd9, made 28 more flash calls. It drained more approvals (RICO, ARB, WETH, USDC) and the bank's RICO/USDC position NFT 1214918, which held all of that pool's liquidity, plus 16 empty position NFTs belonging to the deployer. It realised the position's USDC. The flash selector was removed by a DiamondCut at block 203130215. The seed's mechanism matches. The loss now covers both actors.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 36000,
-      "valuationTimestamp": 1713616643,
-      "method": "unspecified",
-      "sourceIds": []
+      "amount": 31959.221233162,
+      "valuationTimestamp": 1713626797,
+      "method": "other",
+      "sourceIds": [
+        "source-1",
+        "source-5",
+        "source-6",
+        "source-7",
+        "source-8",
+        "source-9",
+        "source-10",
+        "source-11",
+        "source-12"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "symbol": "USDC"
+        },
+        "amount": "15424.480141",
+        "usdValue": 15424.480141,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1713616643,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x912ce59144191c1204e64559fe8253a0e49e6548",
+          "symbol": "ARB"
+        },
+        "amount": "2478.235540754361715555",
+        "usdValue": 2800.4061610524287,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713616643,
+          "unitPriceUsd": 1.13,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0xf97f4df75117a78c1a5a0dbb814af92458539fb4",
+          "symbol": "LINK"
+        },
+        "amount": "69.669705859926416088",
+        "usdValue": 989.3098232109551,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713616643,
+          "unitPriceUsd": 14.2,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x5979d7b546e38e414f7e9822514be443a4800529",
+          "symbol": "wstETH"
+        },
+        "amount": "0.592120646108188259",
+        "usdValue": 2103.18885015044,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713616643,
+          "unitPriceUsd": 3551.96,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+          "symbol": "WETH"
+        },
+        "amount": "0.287173939050505854",
+        "usdValue": 874.9902748929863,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713616643,
+          "unitPriceUsd": 3046.9,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+          "symbol": "USDC.e"
+        },
+        "amount": "300",
+        "usdValue": 300,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1713616643,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x912ce59144191c1204e64559fe8253a0e49e6548",
+          "symbol": "ARB"
+        },
+        "amount": "463.799999999999737856",
+        "usdValue": 530.6610250031902,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713622503,
+          "unitPriceUsd": 1.1441591742199018,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+          "symbol": "WETH"
+        },
+        "amount": "0.0292589",
+        "usdValue": 89.569685392,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713622853,
+          "unitPriceUsd": 3061.28,
+          "sourceIds": [
+            "source-11"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "symbol": "USDC"
+        },
+        "amount": "5.06667",
+        "usdValue": 5.06667,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1713622399,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "symbol": "USDC"
+        },
+        "amount": "8738.062744",
+        "usdValue": 8738.062744,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1713626402,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-5"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 42161,
+          "tokenAddress": "0x5374ecc160a4bd68446b43b5a6b132f9c001c54c",
+          "symbol": "RICO"
+        },
+        "amount": "1.818",
+        "usdValue": 103.48585846,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1713626797,
+          "unitPriceUsd": 56.92291444444444,
+          "sourceIds": [
+            "source-12"
+          ]
+        },
+        "sourceIds": [
+          "source-5",
+          "source-12"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1713626797,
+    "notes": "Gross depletion of the bank and of addresses that had approved it, across every flash() call. A callTracer of each transaction isolates the transfer, transferFrom and NFT calls the bank made inside flash. ANCHOR (attacker 0xc91cb089 via 0x68d843d3). Bank balances: 10,375.584869 USDC (log 16), 2,478.235540754361715555 ARB (log 19), 69.669705859926416088 LINK (log 22), 0.266618989782460718 wstETH (log 25), 0.287173939050505854 WETH (log 28) and 300 USDC.e (log 31). Approvals: 0x512e07a0 4,048.895272 USDC (log 34), 0x83eccb05 1,000 USDC (log 37) and deployer 0x7b782a4d 0.325501656325727541 wstETH (log 40). The USDC component is 10,375.584869 + 4,048.895272 + 1,000. The attacker swapped everything to USDC and sent 22,456.465050 USDC to its EOA (log 67). SECOND ACTOR 0xb7025bd9, 28 flash transactions from 202980804 to 203003010 (source-5). transferFrom: 1.818 RICO from 0x7b782a4d. ARB 100 (0x08fb8805), 50 (0x42dbf634), 113.799999999999737856 (0x0d8761da) and 200 (0xd09222b1). WETH 0.0025 (0xe524d651), 0.0019101 (0xc64844d9), 0.01838 (0x7b782a4d) and 0.0064688 (0xc74a7357). USDC 1 (0x6c5db2b7) and 4.06667 (0x0d8761da). Each group is priced at its last drain. NFT 1214918 is a RICO/USDC 0.3% position owned by the bank, liquidity 8,963,816,779,597,268, equal to the whole pool's liquidity. The actor had the bank approve it to itself (202982806) and took it at 202983311. At 202983310 pool 0x20c871c2 held 8,740.796684 USDC and 0.00026 RICO. The actor first sold the stolen 1.818 RICO into that pool, its own position, for 3,941.517443 USDC (202984408). It then removed the liquidity and collected 4,796.545301 USDC plus 1.807489506990737819 RICO (203011966, 203012212). The position therefore yielded 8,738.062744 USDC. The stolen RICO had no external market (no DefiLlama price; its only real liquidity was this position). It is valued at the actor's realised sale of 1.8 RICO into the 0.05% pool for 102.461246 USDC (203013786, source-12), avoiding the circular sale into the stolen position. The 16 other position NFTs the actor took from 0x7b782a4d had zero liquidity and zero owed tokens at 202973712 and are not valued. ARB and LINK use DefiLlama arbitrum quotes. wstETH and WETH use DefiLlama's ethereum quotes for the same assets, because the arbitrum keys return no data. USDC and USDC.e are at par. No flash() call occurred after 203003010; the selector was removed at 203130215."
   },
   "targets": [
     {
@@ -41,7 +276,11 @@
         "codeHash": "0x5021527b906627a137f7aa94bf3c50c5b845be5bdc08107e4afacaf2b9815e18"
       },
       "deployment": {
-        "timestamp": 1706771012
+        "timestamp": 1706771012,
+        "blockNumber": 176310105,
+        "transactionHash": "0x0f6aa6cd86d25ded165326ba643085113ca067e538dfff374bbe9803084ddf0a",
+        "transactionIndex": 1,
+        "creatorAddress": "0x7b782a4d552a8ceb3924005a786a1a358ba63f71"
       },
       "ageReset": {
         "kind": "module-change",
@@ -49,30 +288,36 @@
         "blockNumber": 193149212,
         "transactionHash": "0x10c415ab45e3495c869d290a06b786b63b25ec25f3a3dc62c760f5bc852d0ccc",
         "transactionIndex": 2,
+        "logIndex": 8,
         "mechanism": {
-          "type": "documented"
+          "type": "event",
+          "address": "0x598c6c1cd9459f882530fc9d7da438cb74c6cb3b",
+          "eventTopic": "0x8faa70878671ccd212d20771b795c50af8fd3ff6cf27f4bde57e5d4de0aeb673",
+          "codeAddressLocation": "data-word-5-address"
         },
-        "description": "2024-03-22T21:18:40Z (block 193149212, tx 0x10c415ab45e3495c869d290a06b786b63b25ec25f3a3dc62c760f5bc852d0ccc): last DiamondCut on BankDiamond before the incident; it Replaced facet 0xc6d7b37fe18a3dd007f9b1c3b339b8c6043b3ccf, which serves flash(address,bytes) (0xa0a7930a), the function the exploit abused"
+        "description": "Diamond owner 0x85808ff7, executed by 0xa166cc75, ran three DiamondCuts in one transaction. Log 8 is a Replace routing 21 Vat selectors, including flash(address,bytes) 0xa0a7930a, to facet 0xc6d7b37f (data word 5). facetAddress(0xa0a7930a) is 0xf21e49ee at 193149211 and 0xc6d7b37f from 193149212 through 202973712. This is the only cut touching flash between the initial cut at 176310182 and the post-exploit removal at 203130215. flash() needs no other configuration: the RICO token pointer was set at deployment, and the bank's balances, users' approvals and NFT collateral only change exposure."
       },
       "codeAgeSeconds": 2474323,
-      "failureModeId": "provisional:eip155:42161:0x5d2a94785d95a740ec5f778e79ff014c880bcefec70d1a7c2440e611f84713d6:failure-1",
+      "failureModeId": "failure:rico-bankdiamond-flash-arbitrary-call",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
           "source-3",
-          "source-4"
+          "source-13"
         ],
         "ageSourceIds": [
           "source-3",
-          "source-4"
+          "source-4",
+          "source-13"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-13"
         ]
       }
     }
@@ -93,25 +338,107 @@
     },
     {
       "id": "source-3",
-      "type": "review-note",
-      "note": "onchain review: victim 0x598c6c1cd9459f882530fc9d7da438cb74c6cb3b is the Rico BankDiamond, an EIP-2535 diamond whose facet code changes via DiamondCut and never emits an EIP-1967 Upgraded event; eth_getLogs over creation block 176310105 (2024-02-01) to incident block 202973713 finds five DiamondCut logs: two at deployment (2024-02-01T07:03:32Z and 07:03:51Z) and three in one tx 0x10c415ab45e3495c869d290a06b786b63b25ec25f3a3dc62c760f5bc852d0ccc at block 193149212, 2024-03-22T21:18:40Z, which removed seven selectors, added facet 0x254834c73e3070a674ea8059be3c813694070f06 and Replaced facets 0xc6d7b37fe18a3dd007f9b1c3b339b8c6043b3ccf (21 selectors, including flash(address,bytes) 0xa0a7930a, the exploited entry point) and 0x8dfb233ef877dd5a260a52eced01a0f7e160b7b2 (5 selectors); the age is therefore measured from that cut rather than the diamond deployment"
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0x0f6aa6cd86d25ded165326ba643085113ca067e538dfff374bbe9803084ddf0a"
     },
     {
       "id": "source-4",
       "type": "onchain-transaction",
       "chainId": 42161,
       "transactionHash": "0x10c415ab45e3495c869d290a06b786b63b25ec25f3a3dc62c760f5bc852d0ccc"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction-set",
+      "chainId": 42161,
+      "transactionHashes": [
+        "0x1017444241a2efdb009eabeca85b356d89186f055aa35523885d8b3a407fdff8",
+        "0x525b7c483c5055e046261e965384047cd7e7b5f2d487fd99ed0e64f6e6cc2cc3",
+        "0x990f37712c203211c63e92934dcaaa78f5251c6022048535d6ede0e2ae90c63c",
+        "0x7d5ea1cec6e9ab6e96b9e66841063f4342714837368ccaca4b980cfc36193537",
+        "0x18252da1ce4fb3a012046bea04ce4d6ac9ea30e6fd30f58c25fb5f5edfdfedae",
+        "0x02f65ed2db2a004db6043dc46592702ab1142d6867febeae4a30423140388121",
+        "0x346918085e3945efa7195887b7d53f48c68729121a029d31d67c379ff3c90261",
+        "0xcf24cfede8907b00cc307267c3013d1d0e945b4fc239d034076b201e02b2d97a",
+        "0x5863303556fff020c6e38e6e6c8a1829ddfbc0a7d9dce4db690f8ca6071518ba",
+        "0xd859dde6e575ede450cead2e3e60225facd4586e352cafe7d3b2728acc18154b",
+        "0x61d48ff7c6d0835503db066bb440f08207ec322eac7d080d34a7f29741cf9fd2",
+        "0xcbc56e6b2444345f61c8b9f7cd4a07e58277c1e3eaf5a62983b0cf7fd578d0fa",
+        "0x4970fcdcf92a23144ca40ad5745978c4eaaca243002ab43d0ef2b21e7bb69739",
+        "0xabd28937da74479523fc77df32c00f9278e838a75b9954098cd74414f9f54420",
+        "0x76c5c65b253d85213195bd251987e929fd3d2f77b17a52f42cda2147607d2655",
+        "0xc62d68cf8e94b3dae5b2200798ef07d192c77062816d354fdd7a109363a070c6"
+      ]
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713616643/arbitrum:0x912ce59144191c1204e64559fe8253a0e49e6548",
+      "observedAt": 1796089528
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713616643/arbitrum:0xf97f4df75117a78c1a5a0dbb814af92458539fb4",
+      "observedAt": 1796089528
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713616643/ethereum:0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+      "observedAt": 1796089528
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713616643/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796089528
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713622503/arbitrum:0x912ce59144191c1204e64559fe8253a0e49e6548",
+      "observedAt": 1796089528
+    },
+    {
+      "id": "source-11",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713622853/ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "observedAt": 1796089528
+    },
+    {
+      "id": "source-12",
+      "type": "onchain-transaction",
+      "chainId": 42161,
+      "transactionHash": "0xcf28771422c9c5ad0481a892982fa46bcddcfb390e3c9b4b8184e200d816ddf4"
+    },
+    {
+      "id": "source-13",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:46:52Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history with Arbitrum RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_call, eth_getCode, eth_getBlockByNumber) and Etherscan v2 chainid 42161 (getsourcecode, getcontractcreation, txlist, tokentx, tokennfttx, getLogs). ANCHOR: block 202973713 index 5 (timestamp 1713616643, status 1, 53 logs). EOA 0xc91cb089 calls 0x68d843d3 (created by it at 202973341), selector 0xa558c55d. The callTracer shows nine BankDiamond.flash calls (0xa0a7930a), each delegating to Vat facet 0xc6d7b37f. Each does RICO.mint(token, 2^128), then token.transfer(0x68d843d3, bankBalance) or token.transferFrom(approver, 0x68d843d3, amount) issued by the bank, then RICO.burn. ROOT CAUSE (verified Vat source of 0xc6d7b37f, src/vat.sol): flash(address code, bytes data) checks only a reentrancy flag, mints, calls code.call(data) and burns. There is no restriction on code or data, so the bank's own token balances, standing ERC20 approvals to the bank, and NFTs the bank owns or operates can be moved by anyone. ARTIFACT: BankDiamond 0x598c6c1c was created by deployer 0x7b782a4d in source-3 (block 176310105 index 1, timestamp 1706771012). Its owner at 193149212 is 0x85808ff7. Facet 0xc6d7b37f was created by 0x7b782a4d at 189205870 (tx 0xec913d94). Its runtime keccak is 0x5021527b906627a137f7aa94bf3c50c5b845be5bdc08107e4afacaf2b9815e18 at 193149212 and at 202973712. AGE HISTORY: getLogs for DiamondCut (0x8faa7087) on the bank from 0 to latest returns 7 logs. 176310105 log 0 adds the cut facet. 176310182 log 12 adds four facets; flash goes to old Vat 0xf21e49ee at word 17. 193149212 (source-4, index 2) has three cuts. Log 7 removes 7 selectors and adds 0x254834c7. Log 8 replaces 21 selectors including flash with 0xc6d7b37f (word 5). Log 9 replaces 5 selectors with 0x8dfb233e. Then 203130215 log 11 removes flash and 203187641 log 29 removes one more selector, both after the campaign. facetAddress(0xa0a7930a) is 0xf21e49ee at 193149211 and 0xc6d7b37f at 193149212 and 202973712. The latest code activation for flash is source-4 log 8: codeAgeSeconds = 1713616643 - 1711142320 = 2,474,323. EARLIEST EXERCISE AND CAMPAIGN: getLogs for RICO 0x5374ecc1 Transfer from the zero address over the token's whole history returns 106 mints. Exactly 2^128 (flash) mints occur only in the anchor (9) and in 28 later transactions. Before the anchor, no transaction both mints and burns the same RICO amount to and from the same address, so no flash call preceded it. The 28 later transactions, from 202980804 to 203003010, were all sent by 0xb7025bd9 (an EOA, nonce 67, unrelated to the deployer). Their bank-issued calls: RICO transferFrom (1), ARB (4), WETH (4), USDC (2), NonfungiblePositionManager.approve of NFT 1214918 (1) and safeTransferFrom of 16 NFTs owned by 0x7b782a4d (16). One later transaction (202983311) moved NFT 1214918 to the actor using that approval. NFT positions() at 202973712: 1214918 has liquidity 8,963,816,779,597,268 and owner the bank. The 16 others have zero liquidity and zero tokensOwed. The actor then sold, collected and swapped the proceeds to ETH and kept them, so this is not a rescue. Loss: see loss notes. Seed corrections: added the second actor's 28-transaction campaign and the bank-held Uniswap position, and structured the loss (31.96k)."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-13"
     ]
   },
+  "discovery": [
+    "dfhl:src/test/2024-04/Rico_exp.sol",
+    "seed:rico:2024-04-20:rico"
+  ],
   "notes": [
-    "Seed-inventory flag: nonStandardUpgradeArchitecture=true.",
-    "Seed-inventory documentedLastChange: 2024-03-22T21:18:40Z (block 193149212, tx 0x10c415ab45e3495c869d290a06b786b63b25ec25f3a3dc62c760f5bc852d0ccc): last DiamondCut on BankDiamond before the incident; it Replaced facet 0xc6d7b37fe18a3dd007f9b1c3b339b8c6043b3ccf, which serves flash(address,bytes) (0xa0a7930a), the function the exploit abused"
+    "Seed-inventory flag: nonStandardUpgradeArchitecture=true."
   ]
 }

@@ -1,0 +1,168 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x5874209ca88a6279a8f6251571f8645405032fc73ad8cb6f532506f0a3234f83",
+  "protocol": {
+    "name": "SVT",
+    "slug": "svt"
+  },
+  "name": "SVTv2 taxed transfers to the pair burn the pair's SVT and sync, and skim hands the transfer back",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x5874209ca88a6279a8f6251571f8645405032fc73ad8cb6f532506f0a3234f83",
+      "blockNumber": 135822761,
+      "transactionIndex": 51,
+      "timestamp": 1795685317
+    },
+    "attackerAddresses": [
+      "0x66bc9f35ebd2baa8e24df0e3a86501bfff3499cf",
+      "0x3600183d08f9fc976a43640ab79b3dcfe8e6ded5"
+    ]
+  },
+  "summary": "SVTv2._transfer treats any transfer to its PancakeSwap SVT/WBNB pair from an address other than the router as a sell. While fewer than 90,000 SVT have been burned, _takeFeeAndBurn then calls _burnFromPool on the net amount. That function burns up to 3% of the pair's SVT balance straight out of the pair, with a 100 SVT floor, and calls pair.sync() before the transferred tokens are credited. Nothing requires an actual swap, so the credited tokens sit above the new reserve and pair.skim() returns them. The attacker contract flash-borrowed 112.50 WBNB from Moolah. It bought 39,100 SVT with the swap recipient set to PancakeRouter, so the token did not classify it as a buy and skipped the phase-1 quota and tax, then swept the router's SVT with a dust removeLiquidity call. It ran 185 transfer-to-pair and skim(router) rounds. These cut the pair's SVT reserve from 75,085 to about 125 SVT while the WBNB side stayed put. It then sold the preserved stock into the SVT-starved pair, draining 102.44 of its 103.17 WBNB.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 56553.6199882653,
+      "valuationTimestamp": 1795685317,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-5"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "102.437764914244662036",
+        "usdValue": 56553.6199882653,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1795685317,
+          "unitPriceUsd": 552.0778399998177,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross depletion of the SVT/WBNB pair 0x696827a935346a7448f2d6fef502f2e48be54962. WBNB balanceOf(pair) is 103.166156408138178983 at block 135822760 and 0.728391493893516947 at block 135822761, which equals the final Sync reserve in the anchor. Within the anchor the pair's WBNB Transfer logs show 112.376894718573404428 WBNB in (the attacker's flash-funded buy and LP seed) and 214.814659632818066464 WBNB out. That nets to the same 102.437764914244662036 WBNB, so attacker-supplied WBNB is not counted as victim loss. The attacker EOA received 102.436390926578912251 WBNB; the difference is a 0.001373987665749693 WBNB payment to dEaD and rounding. The burned SVT and the LPs' residual SVT position are not valued separately. WBNB is priced with DefiLlama's bsc:WBNB price at the anchor (552.08 USD), which agrees with the reported ~56.8k USD."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x8346de321d8a9984d047dbef7110a133f631a074",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x8346de321d8a9984d047dbef7110a133f631a074",
+        "codeHash": "0x148e835578caab1700d1a3bb1771cc9731cef5bd97925c3b7149ab28d4730862"
+      },
+      "deployment": {
+        "timestamp": 1787154825,
+        "blockNumber": 116875639,
+        "transactionHash": "0xab2e82b9dd85f07229e4a811e009a82ccc271f2e842f233a76c3d86471a3eaa6",
+        "transactionIndex": 4,
+        "creatorAddress": "0x83140a5a4470dd05cf8c6c4f3e9c1b4bc4bd6f75"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1787158841,
+        "blockNumber": 116884562,
+        "transactionHash": "0x136cb20a35f10a8dc4afc9c28bda928d026be778eba71d4901c8f0be0ee3dea5",
+        "transactionIndex": 44,
+        "logIndex": 245,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x8346de321d8a9984d047dbef7110a133f631a074",
+          "callData": "0x4ada218b",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "The then-owner 0xecc98914e0651596d283b8560b0e0224a4d109f7 called launch() (selector 0x01339c21), emitting TradingEnabled at log index 245 and switching tradingEnabled() from false to true. Before launch, _transfer reverts on every pair-involving transfer by a non-exempt address ('not launched'), so the taxed sell path and its _burnFromPool reserve burn were unreachable for the attacker. launch() can run only once, and tradingEnabled is true at every later sample through block 135822760."
+      },
+      "codeAgeSeconds": 8526476,
+      "failureModeId": "failure:svt-transfer-to-pair-burns-pair-reserve-and-skim-recycles",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-4",
+          "source-6"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-3",
+          "source-6"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-6"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x5874209ca88a6279a8f6251571f8645405032fc73ad8cb6f532506f0a3234f83"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xab2e82b9dd85f07229e4a811e009a82ccc271f2e842f233a76c3d86471a3eaa6"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x136cb20a35f10a8dc4afc9c28bda928d026be778eba71d4901c8f0be0ee3dea5"
+    },
+    {
+      "id": "source-4",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-11/SVT_exp.sol"
+    },
+    {
+      "id": "source-5",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1795685317/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796085331
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:44:38Z",
+      "note": "Reviewed the anchor, root cause, loss, artifact identity and complete age history. Sources were BSC RPC (eth_getTransactionByHash, eth_getBlockByNumber, eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_call, eth_getCode) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, getLogs). Every transaction hash used here was matched to its (blockNumber, transactionIndex) through eth_getBlockByNumber. Anchor: block 135822761 index 51, timestamp 1795685317, status 1, EOA 0x66bc9f35ebd2baa8e24df0e3a86501bfff3499cf calling selector 0xbe9a6555 on attack contract 0x3600183d08f9fc976a43640ab79b3dcfe8e6ded5. That contract was created by the same EOA earlier in the same block, at index 3 (0x58212e5c0460afde399f0b9cd6bf0df2e00012940db2f523df784e4bedcabb2c). The trace shows a Moolah (0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c, implementation 0x9321587e) flash loan of 112.499271613291967374 WBNB. Inside it: an LP seed and mint on the pair; PancakeRouter swapExactTokensForTokensSupportingFeeOnTransferTokens WBNB->SVT with to = the router itself; removeLiquidityETHSupportingFeeOnTransferTokens(SVT, 600, ...) to sweep the router's SVT to the attacker; 185 rounds of SVT.transfer(pair, x) followed by pair.skim(0x10ed43c718714eb63d5aa57b78b54704e256024e); then a final SVT->WBNB router sale and loan repayment. The receipt holds 187 PoolBurn events (logs 0x130..0x65d); the first and last two come from the seed and the dump. Artifact: SVTv2 0x8346de321d8a9984d047dbef7110a133f631a074, verified on Etherscan (solc 0.8.34, non-proxy, no delegatecall). Runtime keccak 0x148e835578caab1700d1a3bb1771cc9731cef5bd97925c3b7149ab28d4730862 at blocks 116875640 and 135822760. It was created by 0x83140a5a4470dd05cf8c6c4f3e9c1b4bc4bd6f75 in source-2 (block 116875639 index 4), and the constructor created the pair in the same tx. The verified _transfer sets isSell = (to == pair && from != router && from != pair). For non-exempt sells while totalSellBurned < 90,000e18, _takeFeeAndBurn takes 3% to the contract and calls _burnFromPool(received). That function burns min(received, 3% of pair balance, pairBal - minPoolReserve, remaining target) from _balances[pair] and calls pair.sync(). Only then does _transfer credit received to the pair, so the credit is skimmable excess. isBuy excludes to == router, so a router-recipient buy skips the quota and tax. This defect is in the token's own runtime; the TENDRIL and SKYDAO records concern unverified external controllers with different runtimes (0xac99b692.., 0x69e0f64e..), so this is a distinct incident and failure id. Pre-exploit state at 135822760: tradingEnabled true, phase2 false, quotaToken 0xae5f23c2f288889131a95d941e95b1d778d2d875, burnCapBP 300, minPoolReserve 100e18 (both constructor defaults), owner dEaD, totalSellBurned 1.881800000000033698e18. Age history: txlist for the token from deployment to 135822760 holds 1,969 external txs. Owner-only calls among them are two setFeeExempt calls (116876314, 116878841), transferOwnership at 116881285 to 0xecc98914e0651596d283b8560b0e0224a4d109f7, launch() in source-3 (block 116884562 index 44, TradingEnabled log 245, tradingEnabled() eth_call 0 at 116884561 and 1 at 116884562), and a later transferOwnership to dEaD. No setBurnCapBP, setMinPoolReserve or setQuotaToken call exists, and the values at the anchor equal the constructor defaults. launch() is the last change needed for the vulnerable path, so it is the age reset. Earliest exercise: totalSellBurned only increases. It was 1.8818 SVT before the anchor, and Etherscan getLogs for PoolBurn on the token over 116875639..135822760 returns one event, at block 119471583 index 29 (0x63d32a2df47d938b6a244d71bac0a927e6be40e2eff71763263bf1cabf36da56), burning 1.8818 SVT. No earlier transaction exercised the reserve-burn loop. After the anchor the pair holds 0.728 WBNB, under the 1,000 USD floor, so no later campaign can add material loss. Loss: balanceOf and WBNB Transfer-log arithmetic as in the loss notes. The DefiLlama bsc:WBNB historical price at 1795685317 is 552.0778399998177 (price timestamp 1795685335; coingecko:binancecoin 552.57)."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
+    ]
+  },
+  "discovery": [
+    "web:2026-11-26:svt"
+  ]
+}

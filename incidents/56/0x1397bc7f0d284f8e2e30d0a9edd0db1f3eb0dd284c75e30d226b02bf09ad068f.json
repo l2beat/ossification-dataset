@@ -5,7 +5,7 @@
     "name": "WXC",
     "slug": "wxc-token"
   },
-  "name": "WXC round-trip through its own pair returns more than it costs",
+  "name": "WXC sell path burns the sold amount from its own pair before the swap settles",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,23 +15,46 @@
       "timestamp": 1754881158
     },
     "attackerAddresses": [
-      "0x476954c752a6ee04b68382c97f7560040eda7309"
+      "0x476954c752a6ee04b68382c97f7560040eda7309",
+      "0x798465b25b68206370d99f541e11eea43288d297"
     ]
   },
-  "summary": "Inside a Moolah WBNB flash loan the attacker bought 7.4963e25 WXC out of the WXC/WBNB pair and sold the same amount straight back through the router for a 37.5 WBNB profit, because WXC's fee-on-transfer handling leaves the pair short of the balance it accounts for.",
+  "summary": "WXC 0x8087720e is an ERC1967 proxy, paired with WBNB in Pancake pair 0xda5c7ea4. Since block 57173904 its implementation is 0x4c100d30, which is unverified. In the anchor the attacker's contract 0x798465b2 flash-borrowed 49.15 WBNB from Moolah 0x8f73b65b and bought 74.96M WXC from the pair (log 6). It sold the same amount back through the router's fee-on-transfer swap. Inside transferFrom the token kept a fee, sold part of it for 4.348 WBNB paid to 0x27391d90 and sent part to helper proxy 0x17fe0d33. It then burned the sold amount net of fee (70.5M WXC) from the pair itself (Transfer pair -> 0, logs 23-24) and called pair.sync(). The pair was left with about 200,000 WXC against 86.8 WBNB (log 26). The attacker's WXC then arrived in that depleted pool and took 86.74 WBNB (log 28). After repaying the loan the attacker kept 37.55 WBNB. The pair's WBNB fell from 42.149 to 0.247. The seed's 'fee-on-transfer handling' description is imprecise: the drain comes from the sell-time burn from the pair followed by sync.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 30926,
+      "amount": 34666.51009534448,
       "valuationTimestamp": 1754881158,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-5"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "41.90268471956639884",
+        "usdValue": 34666.51009534448,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1754881144,
+          "unitPriceUsd": 827.31,
+          "sourceIds": [
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "medium",
+    "notes": "WBNB.balanceOf(pair 0xda5c7ea4) was 42.149274186936587003 at block 57177437 and 0.246589467370188163 at 57177438, a depletion of 41.902684719566398840 WBNB. Of that, the attacker kept 37.554715963191219441 WBNB (log 32, after repaying the 49.15 WBNB Moolah loan). The other 4.347968756375179399 WBNB went through the token's own fee sale to 0x27391d90 (logs 15-19); it is still pair depletion. Valued at DefiLlama WBNB 827.31 (point 1754881144). The seed's 30,926 USD counted only the attacker's 37.5 WBNB. Confidence stays medium because the campaign scan is incomplete. Over blocks 56030702-57177437 the pair's WBNB reserve never dropped by more than 3 WBNB in one Sync before the anchor, but post-anchor legs by other actors were not checked."
   },
   "targets": [
     {
@@ -49,31 +72,37 @@
       "ageReset": {
         "kind": "implementation-change",
         "timestamp": 1754878507,
+        "blockNumber": 57173904,
+        "transactionHash": "0x2ac8984aad08ebe38c26f3db162f7d97f4fc5453f50fcee3df5d81ee691535ce",
+        "transactionIndex": 16,
+        "logIndex": 83,
         "mechanism": {
           "type": "event",
           "address": "0x8087720eeea59f9f04787065447d52150c09643e",
           "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
           "codeAddressLocation": "topic1-address"
         },
-        "description": "Unreviewed seed-inventory basis: latest of 11 pre-incident Upgraded event(s)."
+        "description": "Latest of 11 Upgraded events on the WXC proxy before the anchor (block 57173904, index 16, log 83). It installed implementation 0x4c100d30 (keccak of the runtime 0xe3133719...). Whether this upgrade introduced the sell-time burn from the pair is unresolved."
       },
       "codeAgeSeconds": 2651,
       "failureModeId": "provisional:eip155:56:0x1397bc7f0d284f8e2e30d0a9edd0db1f3eb0dd284c75e30d226b02bf09ad068f:failure-1",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-3",
-          "source-4"
+          "source-6"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-6"
         ]
       },
       "verification": {
         "tier": "provisional",
         "curveEligible": false,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "UNRESOLVED (code identity): Etherscan has no verified source for any of the 11 WXC implementations (0x281107fc through 0x96250fa9, and 0x4c100d30) or for implementation 0x7f356c3a of helper proxy 0x17fe0d33. The defect-bearing logic is therefore established only from the anchor trace and logs. Next step: decompile 0x96250fa9 (active from block 56491421 to 57173903) and 0x4c100d30 and diff the sell branch that burns from the pair and calls pair.sync(). Alternatively, replay a sell against 0x96250fa9 state.",
+          "UNRESOLVED (age basis): before the last upgrade, eth_getLogs with a pair -> 0 topic filter over blocks 56030000-57177437 returns 684 WXC Transfers from the pair to the zero address, starting at block 56033183. They are scheduled burns of about 0.21-0.30M WXC each, not burns the size of a sale. In the same window the pair's WBNB reserve never fell by more than 3 WBNB in one step. This suggests that the 57173904 upgrade introduced the sale-sized burn, but does not prove it. If 0x96250fa9 already had that burn, the age basis is an earlier upgrade.",
+          "UNRESOLVED (campaign): exercises by other actors after the anchor have not been scanned. The pair's last Sync in the scan shows 0.0000467 WBNB."
         ]
       }
     }
@@ -98,16 +127,27 @@
       "path": "src/test/2025-08/WXC_Token_exp.sol"
     },
     {
-      "id": "source-4",
-      "type": "review-note",
-      "note": "onchain review: victim 0x8087720eeea59f9f04787065447d52150c09643e created 2025-08-01T03:59:53Z by 0x5ad3db2dca84d949edf5d769f48be9f548bbb358, which is not the attack-tx sender 0x476954c752a6ee04b68382c97f7560040eda7309; 11 EIP-1967 Upgraded events on the victim before the incident; code age measured from last of 11 upgrade events (onchain). 37.5 WBNB x $824.7/BNB at the incident timestamp 1754881158 (DefiLlama coingecko:binancecoin) = $30,926. The WXC proxy had been upgraded 2,651 seconds (44 minutes) before the incident, which is where the code age is measured from."
+      "id": "source-5",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1754881158/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796092086
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x2ac8984aad08ebe38c26f3db162f7d97f4fc5453f50fcee3df5d81ee691535ce"
     }
   ],
   "verification": {
     "tier": "provisional",
     "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+      "The anchor and the pair's WBNB depletion are established onchain (see the loss notes). The incident stays provisional until the target's age basis and the post-anchor campaign are resolved; see the target limitations."
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-08/WXC_Token_exp.sol",
+    "seed:wxc-token:2025-08-11:wxc-round-trip-through-its-own-pair-returns-more-than-it-costs"
+  ]
 }

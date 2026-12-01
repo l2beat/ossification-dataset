@@ -33,6 +33,13 @@ value must be anchored through a storage write or reproducible view call. Age
 resets at that change even when the code applies the value as designed. A safer
 parameter value or parameter-only mitigation does not decide attribution.
 
+The last necessary wiring or enablement step counts as such a change: a role or
+minter grant, a registry or relayer registration, a market listing or
+collateral-factor enablement, a pair's first liquidity, or a launch or trading
+gate opening, even when a public action flips the gate. An operator approving or
+delegating to its own contract is wiring of this kind. A victim's own approval
+or credit delegation to a third-party contract only sets exposure.
+
 Exclude losses caused only by compromised credentials, direct privileged
 transfers or drains, market conditions, or offchain/front-end behavior. A
 privileged action or credential compromise is not itself an incident; a
@@ -49,7 +56,10 @@ vulnerability, or to the transaction that makes a permanent loss final when
 there is no earlier successful exploit. The size of that first exercise does not
 matter: the 1,000 USD floor admits the episode's merged loss, it does not select
 the anchor, so establishing an incident includes scanning the artifact's history
-for earlier exercises of the same path. The incident owns the summary, one knot,
+for earlier exercises of the same path. A successful exercise moves victim
+assets: a white-hat rescue that does so anchors the incident, but an accidental
+use by an unaware party, or a probe or test that extracts nothing, does not.
+The unprotected-initializer rule below is the one exception. The incident owns the summary, one knot,
 and a loss not counted by another record.
 
 Repeated transactions, later actors repeating the exploit against the same

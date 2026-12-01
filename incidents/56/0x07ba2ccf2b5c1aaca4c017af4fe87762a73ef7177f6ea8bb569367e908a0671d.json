@@ -5,7 +5,7 @@
     "name": "DTXT",
     "slug": "dtxt"
   },
-  "name": "DTXT",
+  "name": "DTXT treats any pair transfer as liquidity addition once the pair's USDT balance exceeds its reserve, bypassing the unopened trading gate",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,93 @@
       "timestamp": 1780651686
     },
     "attackerAddresses": [
-      "0xd304ea1592f733e0a46436a01fe54bd504009526"
+      "0xd304ea1592f733e0a46436a01fe54bd504009526",
+      "0x3065bc8ed8bd53bdc3fd4633c3097c40726b5f5f"
     ]
   },
-  "summary": "A 1-wei USDT transfer made DTXT misclassify a large pair transfer as liquidity addition, bypassing sell fees before swapping DTXT out for USDT.",
+  "summary": "DTXT 0xac9bf7c3 never opened trading: startSwapTime stayed at its constructor value 2^256-1, so every ordinary sell to the DTXT/USDT pair 0x90bfc1db reverts with \"not start\". _transfer first asks _isLiquidity whether a transfer to the pair is a liquidity addition, and answers yes whenever the pair's USDT balance exceeds its stored reserve. That branch moves the tokens with no fee and returns before the trading-gate check. Any holder can satisfy it by donating 1 wei of USDT to the pair first. The attacker flash-borrowed 1,077,366 USDT from Moolah and called exc(359.12M, 0) on the project's launch helper 0xd2453ff8. On the same terms the helper had given 24 earlier depositors, it paired the USDT with 179.56M of its own DTXT, minted the LP to the caller, and paid the caller an equal 179.56M DTXT bonus. The attacker removed the LP straight away, which DTXT also allows before launch, and then held 350.14M DTXT against a pair reserve of 5.94M. It sent 1 wei USDT and all its DTXT to the pair and swapped out 35,041.11 USDT, 98.3% of the USDT the liquidity providers had deposited.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 35041,
+      "amount": 35041.106262669601832715,
       "valuationTimestamp": 1780651686,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-5"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "35041.106262669601832715",
+        "usdValue": 35041.106262669601832715,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1780651686,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-5"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The pair's net USDT depletion in the anchor. USDT.balanceOf(pair) was 35,637.000000000000000000 at block 102432239 and 595.893737330398167285 at 102432240. The Swap log (index 117) has amount0In = 1 wei and amount0Out = 35,041.106262669601832717. The attacker EOA received the same 35,041.106263 USDT (log 121). The flash-borrowed 1,077,366.001021 USDT went into the pair and came back out in the same transaction (logs 97 and 108), and Moolah charged no fee. That USDT belonged to the LP holders who had added liquidity through the helper in 24 deposits at blocks 102374890-102411875. The 359.12M DTXT the helper gave up, and the 8.98M DTXT removal fee paid to the token contract, are not valued: the drained pair was DTXT's only market, so their value is endogenous to the USDT counted here. Nothing happened after the anchor: an LP holder removed the last 595.66 USDT at block 102447264, and there were no further swaps up to block 136718840.",
+    "realizedAt": 1780651686
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xac9bf7c320d4ce2d0ac978b83955dd67351897d2",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xac9bf7c320d4ce2d0ac978b83955dd67351897d2",
+        "codeHash": "0xff592d2bac033b455c76a16ea6d22ad28b6661ad6e274b2e3e2585f1365e9621"
+      },
       "deployment": {
-        "timestamp": 1780590277
+        "transactionHash": "0x0bc8bb0b9ef1a05ce4205676bfa3317be1b4b630216a7720796748bc72e421f8",
+        "blockNumber": 102295942,
+        "transactionIndex": 90,
+        "timestamp": 1780590277,
+        "creatorAddress": "0xb009266e33c9d208beb98faec0d7c410cba8afe4"
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Immutable direct token, verified as DTXT (solc 0.8.18), with no proxy. Its runtime hash 0xff592d2b... is the same at the creation block and at 102432239. The constructor creates the pair, registers it as the AMM pair and sets startSwapTime = 2^256-1. startTrade() was never called (startSwapTime is still 2^256-1 at 102432239). The only DTXT events after the constructor are Transfer and Approval. The owner's first addLiquidity (0x138e1d62, block 102298243) and its 370.97M DTXT transfer to the helper (0x26fe0a75, block 102395353) only set how much USDT and DTXT were exposed."
       },
       "codeAgeSeconds": 61409,
-      "failureModeId": "provisional:eip155:56:0x07ba2ccf2b5c1aaca4c017af4fe87762a73ef7177f6ea8bb569367e908a0671d:failure-1",
+      "failureModeId": "failure:dtxt-pair-balance-add-liquidity-heuristic-bypasses-trading-gate",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-5"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-5"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternative: the owner's first addLiquidity, 0x138e1d62 (block 102298243, index 33, 1780591314), giving 60,372 s. It is not used because pair liquidity only sizes the exposure. The bypass needs no state that liquidity created.",
+          "The launch helper 0xd2453ff8 executed in the anchor but is not a separate target. It is unverified, direct and immutable, with runtime hash 0xa6bfa847228f3edc0e8f46db0676760b97f8522f3412f0dffdfb33edfff3a3c3; the DTXT deployer created it in 0x2889ebec (block 102298285, index 63, 1780591333). Its exc(uint256 amount, uint256) is reconstructed from bytecode. It sets half = amount * 50 / 100 and computes u = getUByAmount(half), i.e. half * USDT.balanceOf(pair) / DTXT.balanceOf(pair). It pulls u USDT from msg.sender, calls router.addLiquidity(USDT, DTXT, u, half, 0, 0, msg.sender, now), and transfers amount - half DTXT to msg.sender. The second argument is unused. There is no caller or amount check beyond the helper's DTXT balance. setRotio, setTokens and wToken are owner-only ('!o'). The anchor got exactly the terms of the 24 earlier depositors (exc(amount, 1); 5,938,500 DTXT of bonus in total). No evidenced invariant caps or locks the bonus, and every depositor could remove LP and hold DTXT that was meant to stay unsellable until startTrade. The USDT loss is the pair's, and it is reachable only through DTXT's gate bypass. Without the helper, the existing depositors' 5.94M bonus DTXT alone could have taken about 17,817 USDT of the 35,637 through the same bypass. The helper's flash-reachable inventory is exposure. Had it been aged as a second target, its deployment would make it the knot at 60,353 s, 1,056 s shorter than the age used here."
+        ],
+        "reviewSourceIds": [
+          "source-5"
         ]
       }
     }
@@ -75,13 +119,35 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2026-06/DTXT_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0bc8bb0b9ef1a05ce4205676bfa3317be1b4b630216a7720796748bc72e421f8"
+    },
+    {
+      "id": "source-4",
+      "type": "post-mortem",
+      "url": "https://x.com/audit_911/status/2063793931138347015"
+    },
+    {
+      "id": "source-5",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:50:28Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_call, eth_getLogs, eth_getBlockReceipts, eth_getTransactionByBlockNumberAndIndex) and Etherscan v2 getsourcecode (chainid 56).\n\nROOT CAUSE. DTXT 0xac9bf7c3 is verified (contract DTXT, solc 0.8.18, Ownable, not a proxy). startSwapTime is initialised to ~uint256(0) and only the owner's startTrade() lowers it. eth_call startSwapTime() returns 2^256-1 at both 102295942 and 102432239. In _transfer, for a sender and recipient that are both non-excluded, _isLiquidity(from, to) sets isAdd when `to` is the AMM pair and USDT.balanceOf(pair) > reserve0. USDT is token0, a check the constructor enforces. The isAdd branch does super._transfer(from, to, amount) and returns, so it skips swapFee/swapDelFee, the 5% sell fee and `require(block.timestamp >= startSwapTime, \"not start\")`. Sending 1 wei USDT to the pair beforehand makes any sell look like an addition. Removal is also open before launch: isDel (pair to user while balance0 < reserve0) only takes delFee 5%. isExcludedFromFees is false for the attacker contract 0x3065bc8e, the helper 0xd2453ff8 and the pair, and true for the owner 0x1afb9cd5.\n\nANCHOR. Source-1 (block 102432240, index 5): EOA 0xd304ea15 calls 0x3065bc8e (0xfe0d94c1). The contract borrows 1,077,366.001021 USDT from Moolah 0x8f73b65b (flashLoan 0xe0232b42, implementation 0x9321587e; log 93). It calls helper 0xd2453ff8 0x1f89d93b. The helper pulls 1,077,366.000021 USDT (log 95), calls router.addLiquidity with 179,561,000.0035 of its own DTXT (logs 97 and 99), mints 13,908,735.25 LP to the attacker (log 101; Mint log 103), and then transfers the attacker 179,560,820.4425 DTXT (log 104). The attacker removes the LP (Burn log 112), receiving 1,077,366.000021 USDT and 170,582,950.0033 DTXT, while 8,978,050.0002 DTXT of delFee goes to the token (logs 108-110). It transfers 1 wei USDT (log 113) and then 350,143,420.3021 DTXT (log 114) to the pair. That transfer is fee-free, and the full amount reaches the pair. The swap (log 117) pays out 35,041.106262669601832717 USDT. It repays Moolah (log 119) and sends 35,041.106263 USDT to the EOA (log 121). Pair reserves were 35,637 USDT and 5,939,500 DTXT at 102432239 (getReserves). LP totalSupply was 460,071.69.\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs over the DTXT token from creation block 102295942 to 102434240 returns 59 Transfer logs. Before the anchor, every transfer into the pair is a liquidity addition: the owner's addLiquidity (0x138e1d62, block 102298243: 6 USDT and 1,000 DTXT) and 24 helper deposits at 102374890-102411875 (7,000 to 1,659,000 DTXT each). Each one is paired with a pair Mint event (25 Mints). There is no pair Swap or Burn before the anchor. Pair logs from 102432241 to 136718840 show only one Burn: an LP holder removed 595.66 USDT and 355.94M DTXT at 102447264. There are no swaps, so there is no earlier or later exercise.\n\nLOSS. USDT.balanceOf(pair) was 35,637.000000000000000000 at 102432239 and 595.893737330398167285 at 102432240, a net change of -35,041.106262669601832715 USDT, valued at par. The helper's DTXT and the burned removal fee are endogenous to this pair and are not valued.\n\nTARGET IDENTITY AND AGE. Bisecting eth_getCode gives empty code at 102295941 and code at 102295942. Creation tx 0x0bc8bb0b (index 90, from 0xb009266e, to = null), from eth_getBlockReceipts contractAddress and confirmed by eth_getTransactionByBlockNumberAndIndex. keccak(runtime) is 0xff592d2bac033b455c76a16ea6d22ad28b6661ad6e274b2e3e2585f1365e9621 (9,571 bytes) at 102295942, 102432239 and 102432240. Its non-Transfer/Approval events, all in the creation tx (logs 306-318), are OwnershipTransferred to 0xb009266e and then to 0x1afb9cd5, SetAutomatedMarketMakerPair(pair, true) and five ExcludeFromFees. There are no later owner configuration events, and startSwapTime is unchanged. The helper 0xd2453ff8 was created by the same deployer in 0x2889ebec (block 102298285, index 63). The owner funded it with 1,000 + 13,000 + 15,000 DTXT and then 370,970,000 DTXT (0x26fe0a75, block 102395353). Its balance was 359,122,000.007 DTXT at 102432239. Age: 1780651686 - 1780590277 = 61,409 s.\n\nHELPER ANALYSIS. The question was whether helper 0xd2453ff8 is a second defect-bearing target. It is unverified and not a proxy: no DELEGATECALL, 2,809-byte runtime, keccak 0xa6bfa847228f3edc0e8f46db0676760b97f8522f3412f0dffdfb33edfff3a3c3, empty at 102298284 and identical at 102298285, 102432239 and 102432240. Its PUSH4 selectors resolve through 4byte to exc(uint256,uint256) 0x1f89d93b, getUByAmount(uint256), setTokens(address,address,address), setRotio(uint256,uint256), ratio1(), ratio2(), wToken(address), uniswapV2Router(), uniswapV2Pair(), owner(), renounceOwnership() and transferOwnership(). Storage is identical at the creation block and at 102432239: slot 0 owner 0xb009266e; slot 1 router 0x10ed43c7; slot 2 DTXT; slots 3-4 0xf8a2ad73 and 0xcd4ab72f; slot 5 USDT; slot 6 pair 0x90bfc1db; slots 7-8 ratio1 = ratio2 = 100. The pair, token and router wiring was therefore complete at deployment.\n\nDisassembly of exc (entry 0x02ac): half = arg0 * 0x32 / 0x64. u = getUByAmount(half), which at 0x01a9 is half * USDT.balanceOf(slot6) / DTXT.balanceOf(slot6). Then USDT.transferFrom(CALLER, this, u) with a required true return, router.addLiquidity(USDT, DTXT, u, half, 0, 0, CALLER, TIMESTAMP), and DTXT.transfer(CALLER, arg0 - half) (checked sub at 0x0a94). arg1 and ratio1/ratio2 are not read. The only CALLER == slot0 checks ('!o') guard setRotio (0x06e2), setTokens and wToken.\n\nCalldata of all 25 helper-to-pair transfers: 24 depositors (0x49c40b7a ... 0x3f90a771, blocks 102374890-102411875) called exc(amount, 1) for 14,000 to 3,318,000 DTXT and received LP plus amount/2 DTXT. The anchor called exc(359,122,000.007, 0) with the same arithmetic. The bonus is the helper's uniform, documented-by-behaviour launch term. No onchain evidence shows a cap, lock or whitelist being bypassed, so the helper is not treated as defective. The loss is the pair's USDT, and it was reachable only through DTXT's _isLiquidity trading-gate bypass. Selling the depositors' 5,938,500 bonus DTXT alone through that bypass would take 35,637 x 5,938,500 / (5,939,500 + 5,938,500) = about 17,817 USDT. The helper's inventory is therefore exposure. Alternative: as a target aged from its deployment, it would be the knot at 1780651686 - 1780591333 = 60,353 s."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-5"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2026-06/DTXT_exp.sol",
+    "seed:dtxt:2026-06-05:dtxt"
+  ]
 }

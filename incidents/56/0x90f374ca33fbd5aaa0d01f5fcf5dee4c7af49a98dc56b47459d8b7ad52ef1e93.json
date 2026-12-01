@@ -5,7 +5,7 @@
     "name": "DualPools",
     "slug": "dualpools"
   },
-  "name": "DualPools",
+  "name": "DualPools dLINK listed empty with a 40% collateral factor, so a donated exchange rate and redeemUnderlying truncation over-borrow the other markets",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,52 +15,187 @@
       "timestamp": 1707966375
     },
     "attackerAddresses": [
-      "0x4645863205b47a0a3344684489e8c446a437d66c"
+      "0x4645863205b47a0a3344684489e8c446a437d66c",
+      "0x38721b0d67dfdba1411bb277d95af3d53fa7200e"
     ]
   },
-  "summary": "Venus-fork market over-borrow via redeemUnderlying/collateral accounting flaw",
+  "summary": "DualPools is a Venus-derived lending market on BSC. Its dLINK market 0x8fbcc81e (a dBep20Delegator using the VBep20Delegate implementation 0xfffed596) was created, listed and given a 0.4 collateral factor on 2024-02-14 with no supply. The implementation computes the exchange rate from the market's own LINK balanceOf, so a direct LINK transfer inflates it, and redeemFresh computes redeemTokens = redeemAmount / exchangeRate with truncation. The attacker flash-borrowed USDT and WBNB, supplied them to Venus and borrowed 11,500 LINK there. It minted 2 wei of dLINK with 2 wei LINK, transferred the remaining 11,499.999999999999999998 LINK straight to dLINK, and used the two dLINK units (5,750 LINK each) as collateral to borrow 50.07 BNB, 0.1716 BTCB, 3.99 ETH, 6,378.8 ADA and 911.6 USDT from five other DualPools markets. It then called redeemUnderlying for 11,499.999999999999999898 LINK. The truncation burned only one of the two units, and the solvency check valued the remaining unit at the pre-redeem rate, so the attacker recovered the donation while the borrows stayed open against a unit now backed by 102 wei of LINK. It repaid Venus and the flash loans and kept the borrowed assets.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 42000,
+      "amount": 41911.61652793365,
       "valuationTimestamp": 1707966375,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-6",
+        "source-7"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": null,
+          "symbol": "BNB"
+        },
+        "amount": "50.074554968631063877",
+        "usdValue": 17192.0969573801,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707966375,
+          "unitPriceUsd": 343.33,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
+          "symbol": "ETH"
+        },
+        "amount": "3.992080348227829799",
+        "usdValue": 11156.246008273976,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707966375,
+          "unitPriceUsd": 2794.5945560004757,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+          "symbol": "BTCB"
+        },
+        "amount": "0.171600491149762551",
+        "usdValue": 8940.728789884928,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707966375,
+          "unitPriceUsd": 52102,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x3ee2200efb3400fabb9aacf31297cbdd1d435d47",
+          "symbol": "ADA"
+        },
+        "amount": "6378.808120780430189153",
+        "usdValue": 3710.9673063858268,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707966375,
+          "unitPriceUsd": 0.581765,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "911.577466008813446041",
+        "usdValue": 911.5774660088134,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1707966375,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross depletion of five DualPools markets by the over-collateralised borrows in the anchor, which are never repaid. dBNB 0xb5aaaccf sent 50.074554968631063877 native BNB to the attack contract (callTracer CALL value 0x2b6ec8e700706b545). dBTCB 0xb51f589b sent 0.171600491149762551 BTCB (log 41), dETH 0x5f4a5252 sent 3.992080348227829799 ETH (log 45), dADA 0xb2cf43e1 sent 6378.808120780430189153 ADA (log 49), and dUSDT 0x514e2a29 sent 911.577466008813446041 USDT (log 53). dLINK itself ends 102 wei of LINK up (in: logs 30 and 34, 11,500 LINK; out: log 56, 11,499.999999999999999898 LINK), so LINK is not a loss. The attacker EOA received the BNB as 50.074554968410551270 WBNB, plus the ETH, BTCB and ADA in full and 904.577 USDT (log 84). The 7.001 USDT difference paid flash-loan fees and does not reduce gross depletion. The Venus legs (vUSDT, vBNB, vLINK) were fully repaid within the transaction and are not counted. Prices are DefiLlama historical prices at the anchor: bsc:WBNB 343.33 for native BNB, bsc:BTCB 52,102, bsc:ADA 0.581765, bsc:USDT 1.00, and coingecko:ethereum 2,794.59 for Binance-Peg ETH, which DefiLlama does not price under its BSC address. The total of 41,912 USD matches the reported ~42k. No DualPools market recorded a Borrow event after the anchor, so no later campaign adds loss."
   },
   "targets": [
     {
       "id": "target-1",
-      "executionAddress": "0x5e5e28029ef37fc97ffb763c4ac1f532bbd4c7a2",
-      "relationship": "unknown",
+      "executionAddress": "0x8fbcc81e5983d8347495468122c65e2dc274eed9",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xfffed596edcc9c557f67222c9aff0fd1a27c5b66",
+        "codeHash": "0xee8273f07f8893b2afb41b6cee32b11b2009f48aabe3dc54ba45cf0bc52a8510"
+      },
       "deployment": {
-        "timestamp": 1675560077
+        "timestamp": 1707944727,
+        "blockNumber": 36138570,
+        "transactionHash": "0x9b72188c023fea7bc5d23d91d8f98d9af171994a1e9a1711f42b097257328430",
+        "transactionIndex": 34,
+        "creatorAddress": "0x8988f6901e2e7b221ffea7f137abb11481fe67a6"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1707945087,
+        "blockNumber": 36138690,
+        "transactionHash": "0xa98aa61aa77c8529fba84ab79b08af31fb655660cb8ac71d9af3b679c0c0a201",
+        "transactionIndex": 28,
+        "logIndex": 74,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x5e5e28029ef37fc97ffb763c4ac1f532bbd4c7a2",
+          "callData": "0x8e8f294b0000000000000000000000008fbcc81e5983d8347495468122c65e2dc274eed9",
+          "valueBefore": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000058d15e1762800000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "description": "The DualPools admin 0x8988f690 called _setCollateralFactor(dLINK, 0.4e18) on the Unitroller, emitting NewCollateralFactor (old 0, new 0.4e18) at log 74. markets(dLINK) goes from (listed, 0, false) to (listed, 0.4e18, false). With a zero factor the donated dLINK units carry no borrowing power and the over-borrow is impossible; this is the last wiring step of the exploited market, after the delegator deployment at 36138570 and _supportMarket at 36138675. The oracle already returned a nonzero LINK price at the dLINK deployment block. No later dLINK event, external dLINK transaction, comptroller implementation change or dLINK factor change precedes the anchor."
       },
-      "codeAgeSeconds": 32406298,
-      "failureModeId": "provisional:eip155:56:0x90f374ca33fbd5aaa0d01f5fcf5dee4c7af49a98dc56b47459d8b7ad52ef1e93:failure-1",
+      "codeAgeSeconds": 21288,
+      "failureModeId": "failure:empty-market-donation-rounding",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-3"
+          "source-3",
+          "source-8"
         ],
         "ageSourceIds": [
-          "source-3"
+          "source-3",
+          "source-4",
+          "source-5",
+          "source-8"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
-        "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-8"
         ]
       }
     }
@@ -81,18 +216,53 @@
     },
     {
       "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x9b72188c023fea7bc5d23d91d8f98d9af171994a1e9a1711f42b097257328430"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa98aa61aa77c8529fba84ab79b08af31fb655660cb8ac71d9af3b679c0c0a201"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x71b346bc705d80a4c2d8c21d61ed64d4c35037a80b61aa688831298ec09acaef"
+    },
+    {
+      "id": "source-6",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1707966375/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c,bsc:0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c,bsc:0x3ee2200efb3400fabb9aacf31297cbdd1d435d47,bsc:0x55d398326f99059ff775485246999027b3197955",
+      "observedAt": 1796087391
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1707966375/coingecko:ethereum",
+      "observedAt": 1796087395
+    },
+    {
+      "id": "source-8",
       "type": "review-note",
-      "note": "re-check 2026 (deployment-basis rows with a DELEGATECALL in the runtime): CONFIRMED deployment basis. The victim is a Compound Unitroller; comptrollerImplementation is storage slot 2 (named layout via `cast storage`). Exactly one NewImplementation(address,address) fires, at block 25390597 (2023-02-05T01:25:23Z), 246 s after the Unitroller's own creation at block 25390515 (1675560077) - it is the initial wiring of the same deployment session, preceded by the matching NewPendingImplementation pair. Slot 2 is constant at 0x55decf1b592b1b3ff8af3fe801b0780276d222bc from that block to the incident (25-point probe) and callTracer on the exploit tx shows the Unitroller delegatecalling only that address (zero DELEGATECALL opcodes of its own). The 246 s is 0.0008% of the 375-day age, so the measurement is left on the deployment basis."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:10:40Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history with BSC RPC (eth_getTransactionByHash, eth_getBlockByNumber, eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_call, eth_getCode) and Etherscan v2 chainid 56 (getcontractcreation, getsourcecode, txlist, getLogs). Every hash used was matched to (blockNumber, transactionIndex) via eth_getBlockByNumber. Correction to the seed: the provisional record targeted the Unitroller 0x5e5e2802 with a deployment basis; the defect is in the dLINK market's CToken implementation, and the age is set by dLINK's collateral-factor wiring. ANCHOR: block 36145772 index 0 (timestamp 1707966375, status 1), EOA 0x4645863205b47a0a3344684489e8c446a437d66c calling generic executor 0x38721b0d (selector 0x3c9c2087), 89 logs. The trace shows flash liquidity (7.001 USDT from 0x1b525b09, 1000 wei LINK from pair 0x824eb9fa, 312.497 WBNB and 154,451.7 USDT from 0x81917eb9, 70,000 USDT from 0x172fcd41). The attacker minted Venus vUSDT and vBNB, borrowed 11,500 LINK from Venus vLINK 0x650b940a (log 25), minted dLINK with 2 wei LINK (log 30, dLINK Mint/Transfer log 33: 2 units), transferred 11,499.999999999999999998 LINK directly to dLINK (log 34), and borrowed from dBNB 0xb5aaaccf (50.074554968631063877 BNB, CALL value), dBTCB 0xb51f589b (log 41), dETH 0x5f4a5252 (log 45), dADA 0xb2cf43e1 (log 49) and dUSDT 0x514e2a29 (log 53). It then called dLINK.redeemUnderlying(11499.999999999999999898e18) (selector 0x852a12e3): Redeem log 58 shows redeemTokens = 1, LINK out log 56. It then repaid Venus and the flash sources and sent the borrowed assets to the EOA (logs 84-88). ROOT CAUSE: dLINK 0x8fbcc81e is a verified dBep20Delegator (solc 0.5.16) whose implementation() is 0xfffed596 at 36138570 and 36145771; that implementation is a verified VBep20Delegate. exchangeRateStoredInternal returns (getExchangeCash + totalBorrows - totalReserves) / totalSupply, where getExchangeCash uses getCashPrior = underlying.balanceOf(this), so a direct transfer raises the rate. redeemFresh computes redeemTokens with divScalarByExpTruncate(redeemAmountIn, exchangeRate) and passes that truncated count to comptroller.redeemAllowed. With totalSupply 2 and cash 11,500 LINK, 11,499.999999999999999898 LINK truncates to one unit, which leaves the remaining unit valued at 5,750 LINK in the liquidity check. Pre-exploit state at 36145771: dLINK totalSupply 0, getCash 0, comptroller 0x5e5e2802, underlying LINK 0xf8a0bf9c, markets(dLINK) = (true, 0.4e18, false). ARTIFACT: 0xfffed596 was created by 0x8988f690 in 0x220758a9 (block 25421143) and its runtime keccak is 0xee8273f07f8893b2afb41b6cee32b11b2009f48aabe3dc54ba45cf0bc52a8510 at 36138570 and 36145771. The dLINK delegator was created by the same admin in source-3 (block 36138570 index 34, timestamp 1707944727); its runtime keccak is 0xaf545210b89ac3e62c5d494a3783c7bca428fe225ece3488e854d6e0f37f98a9 at both blocks. Its creation receipt emits NewComptroller (log 59), NewMarketInterestRateModel (log 60) and NewImplementation(0 -> 0xfffed596) (log 61). getLogs on dLINK from 36138570 to the anchor returns only those three, and txlist on dLINK returns only the creation, so the market had never been supplied. AGE HISTORY: Unitroller getLogs 0..36145772 (333 logs) gives dLINK MarketListed at 36138675 index 55 (source-5, _supportMarket) and NewCollateralFactor(dLINK, 0, 0.4e18) at 36138690 index 28 log 74 (source-4, _setCollateralFactor). The eth_call markets(dLINK) result is (false,0,false) at 36138674, (true,0,false) at 36138675 and 36138689, and (true,0.4e18,false) at 36138690 and 36145771. The Unitroller's only NewImplementation is the 2023 wiring to 0x55decf1b at 25390597. Its later pre-anchor transactions (36138698 to 36138721) list dDOT and set factors for dDOT, dADA and dSOL, and none touches dLINK or the borrowed markets' borrowability. oracle() is 0xcfa47d91 throughout, and getUnderlyingPrice(dLINK) is nonzero from the dLINK deployment block (20.21e18 at 36138570, 20.14e18 at 36145771). So the oracle price came before the factor; the verified CompDP implementation 0x55decf1b also makes _setCollateralFactor fail with SET_COLLATERAL_FACTOR_WITHOUT_PRICE for a nonzero factor while the price is zero. The 0 -> 0.4 factor is the last necessary change and the age reset: codeAgeSeconds 1707966375 - 1707945087 = 21,288. The instance is preferred over the 2023 shared implementation because the defect became reachable only through this newly listed, empty, collateral-enabled market. EARLIEST EXERCISE: dLINK had no activity before the anchor. Among the other markets on 0xfffed596 or the sibling delegate 0x631fe150, every Redeem event over 0..36145771 (dBNB, dBTCB x2, dBUSD, dETH, dUSDT, dUSDC, dADA, dSOL; dDOT none) has redeemAmount/redeemTokens between 0.97 and 1.03, with no inflated-rate redemption. The attacker's earlier tx 0x77f32ca9 at 36111184 failed and predates dLINK. FULL CAMPAIGN: Borrow getLogs on all twelve getAllMarkets() markets from 36145773 onward return nothing. The attacker's later successful executor txs (0x4d32cab2, 0x1415cdd7, 0xa8dafd2c, 0xc8788a86, 0xace04b8c) emit no DualPools logs. dDOT, also empty with a 0.4 factor, was never used. No other incident file or adjudication references the Unitroller, dLINK or 0xfffed596. Loss: see loss notes; DefiLlama historical prices retrieved at the observedAt times have price timestamps 1707966199-1707966310, all before the anchor."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-8"
     ]
   },
-  "notes": [
-    "Seed-inventory flag: nonStandardUpgradeArchitecture=true."
+  "discovery": [
+    "dfhl:src/test/2024-02/DualPools_exp.sol",
+    "seed:dualpools:2024-02-15:dualpools"
   ]
 }

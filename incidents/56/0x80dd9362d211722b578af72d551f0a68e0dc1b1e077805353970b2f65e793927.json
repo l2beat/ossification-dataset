@@ -5,7 +5,7 @@
     "name": "Ast",
     "slug": "ast"
   },
-  "name": "Ast",
+  "name": "AST liquidity-removal heuristic double-debits the AST/USDT pair on skim",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,104 @@
       "timestamp": 1737475212
     },
     "attackerAddresses": [
-      "0x56f77adc522bffebb3af0669564122933ab5ea4f"
+      "0x56f77adc522bffebb3af0669564122933ab5ea4f",
+      "0xaa0cee271f7c1a14cd0777283cb5741e46a2c732",
+      "0xaae196b6e3f3ee34405e857e7bfb05d74c5cf775"
     ]
   },
-  "summary": "Faulty AST transfer logic causes the LP's skim to withdraw the added liquidity twice, draining the pair.",
+  "summary": "The AST token 0xc10e0319 tries to detect liquidity adds and removals from balances. checkLiquidityAdd credits lastBalance[sender] with LP units whenever AST is sent to the AST/USDT pair 0x5ffec852 while the pair's USDT balance exceeds the cached pool_usdt, even though no LP token is minted. On a transfer out of the pair, checkLiquidityRm treats any recipient whose LP balance is below lastBalance as removing liquidity. It then burns the amount from the pair a second time, after already debiting it, and credits the recipient nothing. The attacker flash-borrowed 30,000,000 USDT and bought 2,497.33 AST into a whitelisted staking proxy, which left the pair 6.69 AST. It sent 0.1 USDT and 6.69 AST to the pair and skimmed them back. The skim burned the 6.69 AST from the pair a second time, and sync() set the AST reserve to 1 wei. The attacker then sold 0.26 AST for the pair's entire 30,080,145.20 USDT. It repaid 30,015,000 USDT, kept 65,315.60 USDT and swapped that for 94.23 BNB. The pair's net USDT loss was 80,145.20.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 65000,
+      "amount": 80145.19785278966,
       "valuationTimestamp": 1737475212,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "80145.197852789656133646",
+        "usdValue": 80145.19785278966,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1737475212,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Net USDT outflow of the AST/USDT PancakeSwap pair 0x5ffec852 in the anchor transaction, from receipt Transfer logs. In: 30,000,000.1 USDT (log 7, the flash-loaned buy; log 13, the 0.1 USDT donation). Out: 30,080,145.297852789656133646 USDT (log 16, the 0.1 USDT skim; log 25, the final sale). This equals the pair's whole pre-exploit USDT reserve of 80,145.197852789777147003 less the 121,013,357 wei left. The 15,000 USDT PancakeV3 flash fee is financing and does not reduce victim depletion. The attacker's 65,315.60 USDT profit is gross loss less that fee. The pair also lost 2,503.77 AST, which is not counted separately. Of it, 2,497.33 AST was bought with the attacker's own flash-loaned USDT and delivered to the project's whitelisted proxy 0xc8b9817e, not the attacker, and 6.69 AST was burned. AST has had no USDT liquidity since. No other transaction exercised the defect (see source-8)."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xc10e0319337c7f83342424df72e73a70a29579b2",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xc10e0319337c7f83342424df72e73a70a29579b2",
+        "codeHash": "0x08f3dc1124c120467d9071fb10b1e9df0e4560f2b57c26895e82bbf9ef3121f8"
+      },
       "deployment": {
-        "timestamp": 1737113482
+        "transactionHash": "0x22f1e2bce669def6885b4621b69aeb1eab72742e29b6b8e05d7f08b7fea5764a",
+        "blockNumber": 45844065,
+        "transactionIndex": 147,
+        "timestamp": 1737113482,
+        "creatorAddress": "0x055c5245ae54100f0f416ce2febb90116c836b56"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1737203209,
+        "blockNumber": 45873974,
+        "transactionHash": "0xd98e1c7092008e6906312deaa6a1ababc32cf24790c79f4e9c1a9e9aaaced44f",
+        "transactionIndex": 105,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0xc10e0319337c7f83342424df72e73a70a29579b2",
+          "callData": "0x271fff7f000000000000000000000000c8b9817eb65b7d7e85325f23a60d5839d14f9ce4",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "description": "Owner 0x055c5245 called setWList(0xc8b9817e, true), so wList(staking proxy 0xc8b9817e) went from false to true. buyFeeRate had been set to an address-sized value at 45844149, so every pair payout to a non-whitelisted recipient reverts. Before this write only project wallets and 0xdead could receive AST from the pair, and no outside account had a permissionless route to the AST the exploit donates. The whitelisted proxy is that route: the anchor withdrew its 6.95 AST from it and bought into it. This is the last trading-enablement step of the exploited path. The sale-fee cut 100 -> 4 at 45936392 is not necessary, because the donate-USDT-first path waives the sale fee, and LP seeding at 45867981 is exposure. wList(proxy) is still true at block 45964639."
       },
-      "codeAgeSeconds": 361730,
-      "failureModeId": "provisional:eip155:56:0x80dd9362d211722b578af72d551f0a68e0dc1b1e077805353970b2f65e793927:failure-1",
+      "codeAgeSeconds": 272003,
+      "failureModeId": "failure:ast-liquidity-removal-heuristic-double-debits-pair",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-5",
+          "source-8",
+          "source-10"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-5",
+          "source-6",
+          "source-8",
+          "source-9",
+          "source-10"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternatives: deployment (block 45844065, 361,730 s), if 0xdead's fee-free buy route is taken as enough; or the saleFeeRate 100 -> 4 cut (45936392, idx 96, 84,747 s), if the 100% sale fee is treated as gating, although the donate-USDT-first path waives it. The proxy whitelist is used for consistency with the dataset's trading-enablement convention."
+        ],
+        "reviewSourceIds": [
+          "source-8",
+          "source-10"
         ]
       }
     }
@@ -75,13 +130,68 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2025-01/Ast_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://blog.solidityscan.com/ast-token-hack-analysis-7a2f0400436a"
+    },
+    {
+      "id": "source-4",
+      "type": "post-mortem",
+      "url": "https://medium.com/@joichiro.sai/ast-token-hack-how-a-faulty-transfer-logic-led-to-a-65k-exploit-da75aed59a43"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x22f1e2bce669def6885b4621b69aeb1eab72742e29b6b8e05d7f08b7fea5764a"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0xd98e1c7092008e6906312deaa6a1ababc32cf24790c79f4e9c1a9e9aaaced44f",
+        "0xb715f382b9003105191936856b5ba67691fb1b9d1fed02f3e0fc32cc383035a2"
+      ]
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x78867f7126ccbb81dfc7351221b6ab571a7899332cb1c72adfa4767822b10f62"
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:39:43Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history on a BSC archive RPC (eth_getTransactionReceipt, eth_getCode, eth_call, debug_traceTransaction and debug_traceBlockByNumber with callTracer) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx, getLogs). AST 0xc10e0319 is verified (contract AST, solc 0.8.28, not a proxy). Note on the seed: the DeFiHackLabs PoC names attack contract 0xaae196b6. That is only the logic contract; the EOA called proxy 0xaa0cee27, which delegatecalls into 0xaae196b6. Both were created in 0x6d81a584 at block 45964336. The seed's 65k is the attacker's profit after the flash fee, not the victim's depletion.\n\nROOT CAUSE. AST._transfer, for a transfer touching the pair uniswapV2Pair = 0x5ffec852 when neither side is whitelisted, works as follows. If to == pair, checkLiquidityAdd(from) runs. When USDT.balanceOf(pair) > pool_usdt, it adds lp.totalSupply() * (delta/current) to lastBalance[from] and waives the sale fee, but it mints no LP token. If from == pair, checkLiquidityRm(to) runs. When LP.balanceOf(to) < lastBalance[to], the code takes the removal branch and calls _burn(pair, amount), after _balances[pair] has already been reduced by amount, and then sets amount = 0, so the recipient gets nothing. As a result, any account that donated USDT and AST to the pair and then has the pair pay it AST (skim or swap) removes the amount from the pair's AST balance twice. _afterTokenTransfer resyncs pool_usdt to the pair's USDT balance on every non-mint, non-burn transfer.\n\nANCHOR. The callTracer and receipt (36 logs) of source-1 (block 45964640, index 1, from 0x56f77adc to 0xaa0cee27, selector 0x1dbc4eeb) show these steps. (a) withdraw() on the project's staking proxy 0xc8b9817e (implementation 0x7ee798bd) pays the attacker contract 6.948 AST (log 1). The attacker had deposited USDT in 0x78867f71 at block 45964522, funded with 9 BNB. (b) PancakeV3 pool 0x36696169 flashes 30,000,000 USDT (log 3). (c) The router swaps 30,000,000 USDT for 2,497.328339685695 AST with recipient 0xc8b9817e (logs 7, 9). The proxy was whitelisted on 45873974 and receives it fee-free. A non-whitelisted recipient would revert, because buyFeeRate is 5.92e47. Sync log 11 shows reserves of 30,080,145.19785 USDT and 6.68835 AST. (d) The attacker sends 0.1 USDT (log 13), then 6.688350004594453500 AST (log 15) to the pair. checkLiquidityAdd waives the fee and credits lastBalance (LiquidityAdded 0xc17cea59, log 14). (e) pair.skim(attacker) returns the 0.1 USDT (log 16). The AST leg emits LiquidityRemoved 0xc2c3f06e (log 17, 4.667e-5 LP), Transfer pair -> 0x0 of 6.688350004594453500 AST (log 18) and Transfer pair -> attacker of 0 (log 19). (f) sync() sets reserves to 30,080,145.19785279 USDT and 1 wei AST (log 21). (g) The attacker sells its whole balance of 0.259674773558486705 AST. The full-balance rule keeps back 1e14 wei, 4% (0.010382990942339469, log 23) goes to the sellfee address 0x8f013818, and 0.249191782616147238 goes to the pair (log 24), which pays out 30,080,145.197852789656133646 USDT (log 25). (h) The attacker repays 30,015,000 USDT, including the 15,000 fee (log 28). It swaps 65,315.596644040451821159 USDT for 94.227985316293948336 WBNB on 0x16b9a828 (logs 30 and 32), unwraps it and sends it to the EOA. At block 45964759 the EOA deposited 100 BNB into Tornado 0x0d5550d5.\n\nEARLIEST EXERCISE AND CAMPAIGN. The removal branch is the only way to burn from the pair. Etherscan tokentx for AST from 45844065 to 45964640 (352 rows) contains exactly one Transfer pair -> 0x0, in the anchor. getLogs for topic0 0xc2c3f06e (LiquidityRemoved) over AST from 45844065 to the latest block returns one log, the anchor's. After the exploit, tokentx from 45964641 to the latest block (15 rows) has no pair -> 0x0 burn. The pair held 121,013,357 wei USDT at 45964640 and 16,820,421 wei at 46500000, so no USDT remained to extract. This is a single-transaction episode.\n\nLOSS. Pair-wide net USDT is computed from source-1 Transfer logs with the pair as sender or recipient. It is -80,145.197852789656133646 USDT. The pre-exploit USDT balance (and reserve0, since token0 is USDT) at block 45964639 was 80,145.197852789777147003. It was 121,013,357 wei at 45964640. The 30M flash principal and 0.1 USDT donation are attacker inputs, netted in this sum; the 15,000 USDT flash fee is financing and is not deducted. USDT is valued at par. The pair's net AST outflow (2,497.079147903078838751) is the attacker-funded purchase delivered to proxy 0xc8b9817e plus the burned 6.688 AST, so it is not valued separately.\n\nTARGET IDENTITY AND AGE. Deployment 0x22f1e2bc (block 45844065, index 147, to = null, creator EOA 0x055c5245; contractAddress 0xc10e0319). keccak(eth_getCode) is empty (0xc5d24601) at 45844064 and 0x08f3dc11... at 45844065, 45964639 and 45964640. There is no proxy, delegatecall or selfdestruct path. The constructor creates the pair (getcontractcreation: pair created in the same tx by factory 0xca143ce3) and whitelists the receiver/deployer, the deployer and 0xdead. wList(0xdead) is true at 45844065. Owner and supervisor history comes from the AST txlist (32 direct txs) plus getters read with eth_call at blocks 45844065, 45844148, 45844149, 45873974 and 45964639. It is: setsellFeeReciver(0x8f013818) at 45844118; setBuyFee(0x67b25748..., an address passed as the rate) at 45844149, so buyFeeRate goes 100 -> 5.92e47 (makes every pair payout to a non-whitelisted recipient underflow and revert); setWList(0xeae5fa67) at 45844167 and setWList(0xb9360432) at 45844176; LP seeding (0xeae5fa67 sends 9,999.9999 AST to the pair) at 45867981; setWList(proxy 0xc8b9817e) at 45873974, so wList goes false -> true; and saleFeeRate 100 -> 4 at 45936392, index 96. The last is tx 0xb715f382 from 0xb9360432 through contract 0x4161c9cf, internal call 0x8b4cee08(4). It was located by bisecting saleFeeRate() and then running debug_traceBlockByNumber. None of these is necessary to the exploited path. Fee-free buy recipients existed from deployment (0xdead), so the proxy whitelist is not necessary. The sale fee is waived whenever the sender first donates USDT, which is the same checkLiquidityAdd path the anchor used for its 6.69 AST donation, so neither the original 100% sale fee nor its reduction gated the drain. Liquidity and whitelists only set exposure. The age basis is therefore deployment: 1737475212 - 1737113482 = 361,730 s. Had the proxy whitelisting (the first route by which non-project accounts could buy AST) been treated as causal, the age would be 272,003 s; with the sale-fee cut it would be 84,747 s."
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xd98e1c7092008e6906312deaa6a1ababc32cf24790c79f4e9c1a9e9aaaced44f"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:57:08Z",
+      "note": "AGE-BASIS REVISION. This changes the target's age basis from deployment to the proxy whitelist, in line with the dataset convention that the last necessary trading-enablement or wiring step is the causal reset (BurnsDefi 0x1d0af3a9, MARS 0x25e2af0a, TINU 0x6200bf5c). AST source: _transfer from the pair to a non-whitelisted recipient that is not taking the removal branch charges buyFeeRate. setBuyFee(0x67b25748...) at block 45844149 made buyFeeRate 5.92e47, so such payouts underflow and revert. Whitelisted recipients are exempt. The exploit needs the attacker to hold AST, both to donate it to the pair and to sell 0.26 AST at the end. Before block 45873974 the only fee-free recipients were the constructor whitelist (receiver, deployer, 0xdead) and the project wallets 0xeae5fa67 and 0xb9360432 (whitelisted at 45844167 and 45844176). Outside accounts therefore had no permissionless route to obtain AST. Before the whitelist, AST tokentx shows only deployer distributions to 0xeae5fa67, 0x40799357 and 0x4161c9cf->0x60171f4d, plus the LP seeding; no pair payout to a non-project account. Tx 0xd98e1c70 (block 45873974, idx 105, from owner 0x055c5245, setWList 0x7c67a43d(0xc8b9817e, true), status 1, no logs) whitelisted the staking proxy 0xc8b9817e. eth_call wList(0xc8b9817e) (calldata 0x271fff7f...c8b9817e) on 0xc10e0319 returns 0 at block 45873973 and 1 at 45873974 and at 45964639. The anchor's AST came through that proxy: withdraw() paid 6.948 AST (log 1), and the 2,497.33 AST buy was sent to it fee-free (logs 7 and 9). Age 1737475212 - 1737203209 = 272,003 s. Deployment (361,730 s) and the sale-fee cut (84,747 s) are kept as documented alternatives in the target limitation. Loss, anchor and root cause in source-8 are unchanged."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-8"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-01/Ast_exp.sol",
+    "seed:ast:2025-01-21:ast"
+  ]
 }

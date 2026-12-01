@@ -77,20 +77,20 @@
       },
       "ageReset": {
         "kind": "configuration-change",
-        "timestamp": 1707370463,
-        "blockNumber": 35947489,
-        "transactionHash": "0xed95d1ae848c07e07275cda33040c21baa3d93fee4df5a48be0374c7a459d0d6",
-        "transactionIndex": 96,
+        "timestamp": 1711355145,
+        "blockNumber": 37272888,
+        "transactionHash": "0x4caf0a2200ceb31f43cbaf769d1493e37d6bee9edee60ee2dad80708a641d677",
+        "transactionIndex": 10,
         "mechanism": {
           "type": "storage-write",
-          "address": "0xb7a254237e05ccca0a756f75fb78ab2df222911b",
-          "storageSlot": "0x000000000000000000000000000000000000000000000000000000000000001f",
-          "valueBefore": "0x0000000000000000000000001daf898c0b491bb9b4fde487e6384c3b3213ee63",
-          "valueAfter": "0x000000000000000000000000bb652d0f1ebbc2c16632076b1592d45db61a7a68"
+          "address": "0xbb652d0f1ebbc2c16632076b1592d45db61a7a68",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000012",
+          "valueBefore": "0x00000000000000000000e516c9c7924efa19532bf0e95ecd2647c5a163990100",
+          "valueAfter": "0x00000000000000000000e516c9c7924efa19532bf0e95ecd2647c5a163990101"
         },
-        "description": "setMainToken pointed ZZF's _burnToken at the ZongZi token, whose BNB pool it prices and pays from."
+        "description": "A 0.002-BNB airdrop claim by fresh EOA 0x4df2e2d3 at index 10 of the exploit block was the 1,250,000th drop. It made zongziAirdrop 0xbba75fb6 call ZongZi.setLaunch(true), writing launch (byte 0 of token slot 0x12) from 0 to 1, and forward its 1,296.55 BNB to the token. ZongZi.zongziToholder, and therefore ZZF.burnToHolder, as well as every non-exempt ZongZi transfer including buys from the pair, revert 'unlaunch' until then. This write armed ZZF's spot-quoted payout, and the BNB funding only set its size. ZZF had been wired to the token by setMainToken at block 35947489 and the token to ZZF by setzongziHolder at 35947477."
       },
-      "codeAgeSeconds": 3984682,
+      "codeAgeSeconds": 0,
       "failureModeId": "failure:zzf-burntoholder-spot-quote-payout",
       "evidence": {
         "identitySourceIds": [
@@ -100,15 +100,20 @@
         "ageSourceIds": [
           "source-2",
           "source-3",
-          "source-7"
+          "source-7",
+          "source-8",
+          "source-9"
         ]
       },
       "verification": {
         "tier": "reviewed",
         "curveEligible": true,
-        "limitations": [],
+        "limitations": [
+          "The launch write was made by a public airdrop claim rather than an owner setter, ten transactions before the exploit in the same block. It is treated as the causal configuration change because it is the latest persistent write without which neither burnToHolder nor buying ZongZi from the pair was possible, the same treatment as the BurnsDefi and MARS records. Measured from setMainToken (block 35947489), the previous basis of this record, the age would be 3,984,682 s; measured from deployment it would be 3,991,668 s."
+        ],
         "reviewSourceIds": [
-          "source-7"
+          "source-7",
+          "source-9"
         ]
       }
     }
@@ -158,6 +163,19 @@
       "reviewer": "Claude Opus 5.5",
       "reviewedAt": "2026-09-28T17:58:18Z",
       "note": "Root cause, anchor and age. Verified ZZF source (Etherscan V2 getsourcecode; SHA-256 of SourceCode a5388b32ac9f5fe6a0b189ba6ccce2630dce297314c14f72f7f4a61a871abbf3): burnToHolder sets deserved = uniswapRouter.getAmountsOut(amount, [_burnToken, WETH]) and calls _burnToken.zongziToholder(sender, amount, deserved), which sends that many BNB from the ZongZi pool to ZZF; receiveRewards transfers the credited amount to the caller. Source-1 first swaps flash-loaned WBNB into the WBNB/ZongZi pair 0xd695c08a4c3b9fc646457ad6b0dc0a3b8f1219fe, then burns, then sells. Earliest exercise: the payouts noted in source-5 are the only ZongZi-to-ZZF transfers, and source-1 is the first. Age: eth_getCode of ZZF is empty at block 35945160 and keccak256 of its runtime is the recorded hash at blocks 35945161 and 37272887; source-2 is a top-level creation by deployer 0x95bf53764944fe19629f0e38f0edb02762cfff7c. ZZF predates the ZongZi token (created block 35947416); its storage slot 31 (_burnToken) holds 0x1daf898c0b491bb9b4fde487e6384c3b3213ee63 until owner setMainToken in source-3 (block 35947489) sets the ZongZi token, unchanged through block 37272887. ZongZi's setzongziHolder(ZZF) at block 35947477 precedes it. The owner's later transaction to ZongZi (excludedFromFees, block 36349771) does not bear on the payout path."
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x4caf0a2200ceb31f43cbaf769d1493e37d6bee9edee60ee2dad80708a641d677"
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T23:02:27Z",
+      "note": "Consistency re-review of the age basis only; the anchor, root cause, loss and artifact identity reviewed in source-5 and source-7 are unchanged. The BurnsDefi record (same burnToHolder/xToholder design) ages from its token's launch write, so the ZongZi token was checked for the same gate. ZongZi 0xbb652d0f (verified, contract ZONGZI, solc 0.8.0) declares bool public launch = false. setLaunch(flag) is callable only by airdropAddr (0xbba75fb6 at block 37272888), and EmergeLaunch(flag) is owner-only. _transfer requires launch for every transfer where neither side is fee-excluded, and zongziToholder (called by ZZF.burnToHolder) requires launch. zongziAirdrop._drop calls _zongzi.setLaunch(true) and forwards its BNB balance to the token once totalDroped >= 1,250,000.\n\neth_call launch() returns false at block 37272887 (and at 35947416, the token's creation) and true at 37272888. Within block 37272888, the prestateTracer diff of source-8 (0x4caf0a22, index 10, EOA 0x4df2e2d3 -> airdrop 0xbba75fb6 with 0.002 BNB) writes token slot 0x12 from 0x...e516c9c7924efa19532bf0e95ecd2647c5a163990100 to ...990101 (byte 0 = launch). The same diff raises the token's BNB balance from 0.406 to 1,296.955539645 BNB. eth_getStorageAt of slot 0x12 is ...0100 at 37272887 and ...0101 at 37272888.\n\nNecessity: eth_call of ZZF.burnToHolder(1e27, 0x0) from ZongZi holder 0xecbf3e46 (balance 1.5e29) at block 37272887 reverts 'unlaunch'. The same call with only slot 0x12 overridden to ...0101 succeeds, because the 0.406-BNB pool covers the quote. So the launch write, not the BNB top-up, is the gate. It is later than setMainToken (block 35947489) and strictly precedes source-1 (index 20 of the same block). By the latest-change rule the age resets there: 1711355145 - 1711355145 = 0 s."
     }
   ],
   "verification": {

@@ -1,0 +1,254 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0xecac1563bbb76fb8fefb4a7da4592260a8c1ddde21d7da62b78a9e3769808e6b",
+  "protocol": {
+    "name": "MCN Labs (MSN LPBonus)",
+    "slug": "mcn-labs-lpbonus"
+  },
+  "name": "MSN LPBonus reward index divided by a manipulable spot reserve",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0xecac1563bbb76fb8fefb4a7da4592260a8c1ddde21d7da62b78a9e3769808e6b",
+      "blockNumber": 124759921,
+      "transactionIndex": 1,
+      "timestamp": 1790704381
+    },
+    "attackerAddresses": [
+      "0xb6fff29dd2b5423a159e50877fc4af7a54e76f7a",
+      "0xa8607269686b6c15fc2eb84f4044f9ade2b143c7"
+    ]
+  },
+  "summary": "MSN token transfers into or out of its FIST/MSN pair call the LPBonus reward contract, passing the pair's current spot MSN reserve. LPBonus adds swapped FIST fees to its per-share index as fistIn * 1e18 / reserve, and pays each LP (index delta) x min(userAddAmount, lpBalance * reserve / lpSupply), using whatever reserve the triggering transfer saw. Inside a FIST flash swap, the attacker contract registered a 140 MSN LP position. It then dumped 12.2M FIST into the pair to cut the MSN reserve to about 89.3, and sold MSN so that an MSN fee swap credited 940,041.61 FIST to the index against that depressed reserve. It then removed liquidity at a restored reserve of about 491 MSN, and LPBonus paid it 1,442,165.71 FIST. That drained LPBonus from 564,901.42 to 94.65 FIST, and the attacker exited with 92,607.32 USDT.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 105203.36871459839,
+      "valuationTimestamp": 1790704381,
+      "method": "realised-proceeds",
+      "sourceIds": [
+        "source-1",
+        "source-10"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xc9882def23bc42d53895b8361d0b1edc7570bc6a",
+          "symbol": "FIST"
+        },
+        "amount": "491231.077105",
+        "usdValue": 105203.36871459839,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1790704381,
+          "unitPriceUsd": 0.21416268965432597,
+          "sourceIds": [
+            "source-1",
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-10"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "LPBonus 0x52272524a22f941f5489c1233732797314bb054b held 564901.421354 FIST and 0 MSN at block 124759920, and 94.648085 FIST and 11.749593388112065927 MSN after the attack block. Within the anchor it received 950934.635906 FIST from two MSN-fee swaps through the attacker-manipulated FIST/MSN pair (940041.612768 + 10893.023138). It paid out 1442165.713011 FIST to the attacker contract and 73575.696164 FIST to 145 other registered LPs. The measured loss is the attacker's payout beyond the FIST its own manipulation injected: 1442165.713011 - 950934.635906 = 491231.077105 FIST. Equivalently, the contract's net FIST depletion of 564806.773269 minus the 73575.696164 paid to other LPs. Those inflated early payouts are a misallocation among the pool's own beneficiaries and are excluded. The 11.7496 MSN fee income LPBonus kept is not netted. Valuation uses the attacker's realised disposal: its net 432415.736765 FIST sold to the USDT/FIST pair 0xb4ec801aed8c92f2e69589518aaa127afb37d8c9 for 92607.317234 USDT, 0.21416269 USD/FIST with USDT at par. That sale moved the pair from 0.2444 to about 0.2317 USDT/FIST. DefiLlama's pre-attack 0.24149 USD would give 118627 USD, and valuing the full 564806.77 FIST depletion at the realised price would give 120961 USD. The reported loss of 92.6k is the attacker's realised profit."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xd8b3ef86afce18edba91fed481abe22f173597c1",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xd8b3ef86afce18edba91fed481abe22f173597c1",
+        "codeHash": "0xb6a68b003ed9a7efc26c4b3145eee918901d1b77ec2bda75701f6600194087a2"
+      },
+      "deployment": {
+        "timestamp": 1758689201,
+        "blockNumber": 62253725,
+        "transactionHash": "0x0c07f523347e6b7fd3a1e69bd3e2fead3a4c301445d2aebb4d65bd045778c8e4",
+        "transactionIndex": 96,
+        "creatorAddress": "0x1a868b70ed049919a5fe405fa93b7f049e473756"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1758719826,
+        "blockNumber": 62294553,
+        "transactionHash": "0x9b51d8d58ebefd7fd75e43827c21c9cfa3f16d7c86d699b10510a0166e3bb9ae",
+        "transactionIndex": 132,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xd8b3ef86afce18edba91fed481abe22f173597c1",
+          "storageSlot": "0x000000000000000000000000000000000000000000000000000000000000000b",
+          "valueBefore": "0x0000000000000000000000000000001d6329f1c35ca4bfabb9f5610000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000068d3fb40"
+        },
+        "description": "The owner's setStartTradeTime changed MSN startTradeTime (slot 11) from the constructor's 1e40 sentinel to 1758731072 (2025-09-24 16:24:32 UTC). Until then, every transfer by a non-whitelisted account reverted with TradeNotStarted, so the reserve-dependent LPBonus hooks could not be driven by an outsider. This is the latest causal configuration change. The pair wiring (CreatePair, block 62253907) came earlier, the owner renounced at block 62639159, and no later setNoTradeLp call targeted the FIST/MSN pair."
+      },
+      "codeAgeSeconds": 31984555,
+      "failureModeId": "failure:mcn-msn-lpbonus-spot-reserve-reward-index",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-5",
+          "source-6",
+          "source-11"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-11"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x52272524a22f941f5489c1233732797314bb054b",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x52272524a22f941f5489c1233732797314bb054b",
+        "codeHash": "0x6c1b63a55b360df46c83e411b93b6fcbf7dc791b74bc4859ccc847e99e364d8e"
+      },
+      "deployment": {
+        "timestamp": 1758689315,
+        "blockNumber": 62253876,
+        "transactionHash": "0x54ac009b6f0b597e34a68069e7c8ccfb3e2b58fe7a9687460694dcf0f333adf1",
+        "transactionIndex": 129,
+        "creatorAddress": "0xd8b3ef86afce18edba91fed481abe22f173597c1"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1758689338,
+        "blockNumber": 62253907,
+        "transactionHash": "0xc43ede58cfb8bdce0d4862449b17b015940bd0a1845d3302b9222e8ff23efc90",
+        "transactionIndex": 39,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x52272524a22f941f5489c1233732797314bb054b",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000004",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000dd95c8a545e98d2c6de4d20abcc44b104da1e6e5"
+        },
+        "description": "MSN.CreatePair(FIST) created the PancakeSwap FIST/MSN pair 0xdd95c8a545e98d2c6de4d20abcc44b104da1e6e5. It set MSN.tradeLpAddr to that pair and called LPBonus.setLPADDR, writing the pair into LPBonus.lpaddress (slot 4). From then on, LPBonus measured LP shares against that pair's spot reserve."
+      },
+      "codeAgeSeconds": 32015043,
+      "failureModeId": "failure:mcn-msn-lpbonus-spot-reserve-reward-index",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-9"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-4",
+          "source-11"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "This is not the knot. LPBonus's code and lpaddress wiring were in place at block 62253907. The later MSN setStartTradeTime change (target-1, block 62294553) is what made the reserve-dependent hooks reachable by non-whitelisted accounts."
+        ],
+        "reviewSourceIds": [
+          "source-11"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xecac1563bbb76fb8fefb4a7da4592260a8c1ddde21d7da62b78a9e3769808e6b"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x54ac009b6f0b597e34a68069e7c8ccfb3e2b58fe7a9687460694dcf0f333adf1"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0c07f523347e6b7fd3a1e69bd3e2fead3a4c301445d2aebb4d65bd045778c8e4"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc43ede58cfb8bdce0d4862449b17b015940bd0a1845d3302b9222e8ff23efc90"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x9b51d8d58ebefd7fd75e43827c21c9cfa3f16d7c86d699b10510a0166e3bb9ae"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x5e85394af8cf424cb3284f66847c0d3f800d0059cb410755dee6c78c9b8ca601"
+    },
+    {
+      "id": "source-7",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-09/LPBonus_exp.sol"
+    },
+    {
+      "id": "source-8",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0xd8b3ef86afce18edba91fed481abe22f173597c1#code"
+    },
+    {
+      "id": "source-9",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0x52272524a22f941f5489c1233732797314bb054b#code"
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1790704321/bsc:0xc9882def23bc42d53895b8361d0b1edc7570bc6a?searchWidth=2h",
+      "observedAt": 1796072850
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:24:08Z",
+      "note": "BSC archive RPC with debug tracing, plus the Etherscan v2 API (chainid 56). Anchor: 0xecac1563bbb76fb8fefb4a7da4592260a8c1ddde21d7da62b78a9e3769808e6b, block 124759921, tx index 1, timestamp 1790704381 (2026-09-29 17:53:01 UTC), status 1, 220 logs. EOA 0xb6fff29dd2b5423a159e50877fc4af7a54e76f7a calls contract 0xa8607269686b6c15fc2eb84f4044f9ade2b143c7.\n\nSource: BscScan-verified source (solc 0.8.17, 200 runs) for MSNToken 0xd8b3ef86afce18edba91fed481abe22f173597c1 and LPBonus 0x52272524a22f941f5489c1233732797314bb054b. MSN._transfer reads the FIST/MSN pair's spot reserves (__getReserves) before every transfer and passes rThis to LPBonus: userAddLP on add-liquidity transfers into the pair, UserRemoveLp on remove-liquidity transfers out, AddFistFee(cutfee, rThis) on sells, and BonusSEND(rThis, istrade) after every transfer. LPBonus does oneshareFIST += fistGained * 1e18 / reserve. CalcPendingUser pays (oneshareFIST - takedFIST[user]) * min(userAddAmount, lpBalance * reserve / lpTotalSupply) / 1e18. Both the index increment and the payout share use the caller-supplied spot reserve at different moments, so dividing accrual by a crushed reserve inflates every position's pending FIST.\n\nAnchor callTracer sequence (all LPBonus calls are from MSN). userAddLP(0xa860..., 140 MSN, reserve 361.373). The attacker dumps FIST, then AddFistFee(6.057064918535116 MSN, reserve 89.32778889975998) swaps to 940041.612768 FIST credited against reserve 89.33. BonusSEND distributions follow. The attacker contract's view call CalcPendingUser is followed by UserRemoveLp(0xa860..., 5.58e-10 MSN dust, reserve 491.11309516258933), which transfers 1442165.713011 FIST to 0xa860.... A second UserRemoveLp (137.04 MSN) and AddFistFee(1.994 MSN, reserve 354.07, +10893.023138 FIST) follow. Totals over the anchor's FIST Transfer logs touching LPBonus: in 950934.635906; out 1442165.713011 to the attacker contract plus 73575.696164 to 145 other registered LPs across BonusSEND batches. eth_call balanceOf at 124759920 vs 124759921 gives LPBonus FIST 564901.421354 -> 94.648085 and MSN 0 -> 11.749593388112065927. The block has 106 txs, but the in-trace net change of -564806.773269 FIST matches the balance difference. The USDT/FIST FstSwap pair 0xb4ec801aed8c92f2e69589518aaa127afb37d8c9 nets +432415.736765 FIST and -92607.317234449411917494 USDT, paid to the EOA; its reserves went from 3379143.46 USDT / 13824053.66 FIST at 124759920 to 3294924.12 / 14220285.02 after the block. The FIST/MSN pair 0xdd95c8a545e98d2c6de4d20abcc44b104da1e6e5 nets +58815.340340 FIST and -17.892993660916322768 MSN.\n\nLoss = attacker payout minus the FIST its manipulation injected = 491231.077105 FIST, valued at the attacker's realised 0.2141626896543 USDT/FIST (USDT at par) = 105203.37 USD. DefiLlama bsc:FIST was 0.24148973 at 1790700580. SlowMist and DeFiHackLabs LPBonus_exp.sol (source-7) report the attacker's 92.6k realised profit.\n\nAge history. MSN was created by EOA 0x1a868b70ed049919a5fe405fa93b7f049e473756 in 0x0c07f523... at block 62253725 index 96; runtime keccak 0xb6a68b00...87a2 is the same at 62253725 and 124759920, and the contract is not a proxy. LPBonus was created inside MSN.createLPBonus(), 0x54ac009b... at block 62253876 index 129, as a CREATE from MSN. Code is absent at 62253875; runtime keccak 0x6c1b63a5...4d8e is the same at 62253876 and 124759920, with no proxy and no selfdestruct. CreatePair(FIST), 0xc43ede58... at block 62253907 index 39, created pair 0xdd95..., set MSN slot 5 tradeLpAddr, and called LPBonus.setLPADDR: LPBonus slot 4 read 0 at 62253906 and the pair at 62253907. Two more CreatePair calls (USDT, WBNB) at 62253935 and 62253952 only set noTradeLp. setWhiteList(LPBonus, true) at 62264680 and OpenAddLiquidity(true) at 62271586 came next. setStartTradeTime, 0x9b51d8d5... at block 62294553 index 132, changed MSN slot 0xb from 1e40 to 0x68d3fb40 (1758731072); eth_getStorageAt was read at 62294552 and 62294553. renounceOwnership at 62639159 (0x5e85394a...) left owner() = 0 at 124759920. A complete paginated Etherscan txlist of MSN through block 124754152 (46815 txs) contains no other owner config selectors. The 335 setNoTradeLp calls (last at 62633466) never target the FIST/MSN pair. LPBonus's only direct tx is a tm WithDrawBurnedFee(10000 FIST) at 62939864, which changes no configuration. The attacker is not whitelisted, so before startTradeTime its swaps would have reverted with TradeNotStarted. That makes setStartTradeTime the latest causal configuration change and the knot: age = 1790704381 - 1758719826 = 31984555 s.\n\nEarliest-exercise scan: eth_call of LPBonus.oneshareFIST() (0x0b153f4e) and FIST.balanceOf(LPBonus) at 627 blocks, every 100000 blocks from 62253876 to 124759920. The anchor alone raised the index from 6180425157 to 16734697268 (+10554272111). Over the contract's whole prior life the index reached only 6180425157, and no 100000-block interval after launch rose by more than 207773485. The launch interval rose 1263877197 while the balance was 315 FIST. The LPBonus balance peaked at its pre-attack 564901.421354, and the largest drop in any interval was 14448.43 FIST (69153876-69253876). Re-sampling that interval every 1000 blocks splits it into many drops of at most 2469 FIST, consistent with ordinary BonusSEND and remove payouts. So no earlier index-inflation exercise exists. A sub-2.5k-FIST payout-side exercise cannot be excluded by sampling alone. Per-transaction FIST Transfer enumeration from LPBonus was infeasible: Etherscan returned 10000 transfers per ~35000 blocks."
+    }
+  ],
+  "discovery": [
+    "web:2026-09-30:mcn-labs-lpbonus"
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [
+      "The earliest-exercise scan sampled LPBonus.oneshareFIST and its FIST balance every 100000 blocks over the contract's life, not every transaction. It excludes any earlier index-inflation exercise: no interval rose by more than 2% of the anchor's single-transaction jump. It cannot exclude an earlier payout-side exercise worth under about 2.5k FIST, since the largest interval drop decomposed at 1000-block resolution into many drops of at most 2469 FIST. Per-transaction enumeration of LPBonus FIST transfers (about 10000 per 35000 blocks) would settle it."
+    ],
+    "reviewSourceIds": [
+      "source-11"
+    ]
+  }
+}

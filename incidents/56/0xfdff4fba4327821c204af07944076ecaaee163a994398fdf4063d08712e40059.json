@@ -1,0 +1,234 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0xfdff4fba4327821c204af07944076ecaaee163a994398fdf4063d08712e40059",
+  "protocol": {
+    "name": "TENDRIL",
+    "slug": "tendril"
+  },
+  "name": "TENDRIL taxed sell triggers unbounded controller burn of the pair reserve",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0xfdff4fba4327821c204af07944076ecaaee163a994398fdf4063d08712e40059",
+      "blockNumber": 131653427,
+      "transactionIndex": 2,
+      "timestamp": 1793808165
+    },
+    "attackerAddresses": [
+      "0xb81e4aafa347b27112b7f6f5de6cf7cd516021ff",
+      "0xc8cb6a2aa825a576e1470479046056fe414ee0f8",
+      "0xb87cf5ab84d0ab9545358cd30229627305331373"
+    ]
+  },
+  "summary": "Every taxed sell of TENDRIL into its USDT pair makes the token call its pool controller's sellToken(), which sells the tax into the pair, has the token controlburn() TENDRIL out of the pair reserve and syncs, with no bound relative to the reserve or a reference price. After a flash-loaned buy skewed the pair, one attacker sell made the controller burn the pair's entire TENDRIL reserve, and the untaxed remainder of the sell then took essentially all of the pair's USDT.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 555670.538752929,
+      "valuationTimestamp": 1793808165,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-8"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "BSC-USD"
+        },
+        "amount": "555670.538752928908475139",
+        "usdValue": 555670.538752929,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1793808165,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross USDT depletion of TENDRIL/USDT PancakeSwap pair 0x5de082471f2a9f01a61e467a32837dee830d99e0: its 555,670.538752928908475141 USDT reserve fell to 2 wei in the single exploit transaction, net of the attacker's own 4,097,517.64 USDT buy into the same pair. The attacker kept 308,959.367543173232679069 USDT after repaying a 30,641,402.47 USDT Infinity Vault flash loan and spending 14,546.35 USDT on TENDRIL in a sibling pool; the controller's own logic routed 232,164.822272998694974336 USDT of the pair's USDT to protocol recipients 0xc1617cb1, 0x8137128b and 0xad8f1c95. That routing does not reduce the pair's loss. The pair's LP supply is held by the zero address, so the reserve was locked liquidity backing TENDRIL holders. Burned or sold TENDRIL is not valued."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xd00be871eb7a5cb8a69aea41e4c95affc92e54fe",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xd00be871eb7a5cb8a69aea41e4c95affc92e54fe",
+        "codeHash": "0xac99b692caedde49eb938e5fb80c430f2bed420696a7af37622d6029df57ead4"
+      },
+      "deployment": {
+        "timestamp": 1781076732,
+        "blockNumber": 103375541,
+        "transactionHash": "0x0f418e22f04337ff81ac43d36fcc1917b68a97eba95edce44a68c993aaae98d4",
+        "transactionIndex": 28,
+        "creatorAddress": "0x13f19544a291e5beef58768410c6fc814cb1d02a"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1781080053,
+        "blockNumber": 103382905,
+        "transactionHash": "0xbba96ce2f3e12e684353cc60bd14ddf1bd0995199604d074f0252ace766c46d7",
+        "transactionIndex": 85,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xb1afdfd850da168f2cc9f742e11cdda5273973d2",
+          "storageSlot": "0x000000000000000000000000000000000000000000000000000000000000000b",
+          "valueBefore": "0x000000000000000000000000a1e94ccc4fb203ca31a80be28f35a98549958b0e",
+          "valueAfter": "0x000000000000000000000000d00be871eb7a5cb8a69aea41e4c95affc92e54fe"
+        },
+        "description": "TENDRIL owner setContract(controller, 2) wrote this controller into the token's _poolControl (slot 11), replacing 0xa1e94ccc4fb203ca31a80be28f35a98549958b0e. From this write every taxed sell into the pair calls this controller's sellToken() and the token honours its controlburn() of the pair reserve, creating the exploited combination 7,364 blocks after the controller's deployment. No later setContract preceded the owner's renounceOwnership at block 104727711."
+      },
+      "codeAgeSeconds": 12728112,
+      "failureModeId": "failure:tendril-taxed-sell-unbounded-pair-controlburn",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-3",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-5",
+          "source-7",
+          "source-8"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The controller is unverified; sellToken semantics are reconstructed from the anchor call trace, logs and prestate, not from source."
+        ],
+        "reviewSourceIds": [
+          "source-8"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0xb1afdfd850da168f2cc9f742e11cdda5273973d2",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xb1afdfd850da168f2cc9f742e11cdda5273973d2",
+        "codeHash": "0x0831a15c64d3ca773251468c8c7640b786df764ac598cd66418a7552153d6f56"
+      },
+      "deployment": {
+        "timestamp": 1777272299,
+        "blockNumber": 94933134,
+        "transactionHash": "0x9cebacccdbc0f345dbda619a3f41a0d65cbe6c87a4bc36514c3a543d13c5b33f",
+        "transactionIndex": 2,
+        "creatorAddress": "0x5514e563ef3ec6e1f387026327e87857a2e83c87"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "The immutable token runtime has called _poolControl.sellToken() on every taxed sell and exposed controlburn() to _poolControl since deployment."
+      },
+      "codeAgeSeconds": 16535866,
+      "failureModeId": "failure:tendril-taxed-sell-unbounded-pair-controlburn",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-6",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-4",
+          "source-7",
+          "source-8"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "The token hands the unprivileged seller the sellToken() trigger and the controller the controlburn() power, but the exploited combination came into existence when source-4 pointed _poolControl at target-1, so the later controller-activation reset on target-1 is the knot."
+        ],
+        "reviewSourceIds": [
+          "source-8"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xfdff4fba4327821c204af07944076ecaaee163a994398fdf4063d08712e40059"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x9cebacccdbc0f345dbda619a3f41a0d65cbe6c87a4bc36514c3a543d13c5b33f"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0f418e22f04337ff81ac43d36fcc1917b68a97eba95edce44a68c993aaae98d4"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xbba96ce2f3e12e684353cc60bd14ddf1bd0995199604d074f0252ace766c46d7"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x15551fb4bd3ac1e23234dbd4298f2933e0bf530c6463968f056312f7fa0ace27"
+    },
+    {
+      "id": "source-6",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-11/TENDRIL_exp.sol"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x326a9d5496c046b761c5d672fa91fd92e03e36068fa5287830312d945f96574a"
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:15:55Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history from BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer and prestateTracer, eth_getCode, eth_getStorageAt, eth_call), Etherscan v2 (chainid 56) getsourcecode/getcontractcreation/txlist/tokentx, the verified TENDRIL source and DFHL TENDRIL_exp.sol (source-6). MECHANISM. TENDRIL._transfer taxes any transfer into _uniswapV2Pair from a non-control sender 30%, sends the tax to _poolControl and calls IPancakeFactory(_poolControl).sellToken(amount) on every such sell; controlburn(amount) lets _poolControl move any amount of TENDRIL from the pair to 0x...dEaD. Buys from the pair may only be delivered to _poolControl or _markControl. In source-1 (block 131653427, index 2) attacker contract 0xc8cb6a2aa825a576e1470479046056fe414ee0f8 flash-takes 30,641,402.47 USDT from the PancakeSwap Infinity Vault (log 2), buys TENDRIL through the USDT/FLAP and FLAP/TENDRIL pools, then buys 4,097,517.64 USDT of TENDRIL from pair 0x5de082471f2a9f01a61e467a32837dee830d99e0 with the output delivered to controller 0xd00be871eb7a5cb8a69aea41e4c95affc92e54fe (logs 15, 17; Sync log 18: 4,653,188.18 USDT / 66,390,406,210.90 TENDRIL). Its 39,053,180,124 TENDRIL sell (11,715,954,037.22 tax to the controller, log 20) triggers sellToken (selector 0x2397e4d7): the controller reads its address list from registry 0xae42f20f58b1d2c6a91f4c7cf468b88eacf8c980 (0x5794cd37), quotes the pair with router getAmountsOut, sells the tax into the pair for 696,494.47 USDT (logs 22, 24), returns 464,329.64 USDT (log 27), calls TENDRIL.controlburn (0xa94485a3) which burns 78,106,360,248.12 TENDRIL, the pair's whole reserve except 6678 wei (log 28), syncs (Sync log 29: 4,421,023.36 USDT / 6.678e-15 TENDRIL) and pays 232,164.82 USDT to registry-listed recipients 0xc1617cb1 (markControl), 0x8137128b (stakeControl) and 0xad8f1c95 (logs 30-32). The untaxed 27,337,226,086.84 TENDRIL then swaps for 4,421,023.36 USDT, leaving 2 wei (logs 33, 35, Sync 36). The flash loan is repaid (log 38) and 308,959.367543173232679069 USDT goes to 0xb87cf5ab (log 39). Nothing bounds the burn against the reserve or a price reference, and an unprivileged seller chooses when sellToken runs. LOSS. getReserves at block 131653426 is 555,670.538752928908475141 USDT / 554,729,722,524.16 TENDRIL; Transfer logs net the pair's USDT by -555,670.538752928908475139 across the transaction, already netting the attacker's 4,097,517.64 USDT skew input. The pair LP supply 63,245,553.20 is held entirely by the zero address, so the reserve was permanently locked liquidity backing TENDRIL holders. The 232,164.82 USDT that the controller routed to protocol recipients is still pair depletion caused by the defect and is not deducted, nor is the attacker's earlier 7.4 thousand USDT of TENDRIL accumulation in another pool. BSC-USD is valued at parity. EARLIEST USE. Etherscan tokentx for USDT and the pair from pair creation block 98564857 to 131653427 (paged by start block, 45,725 transactions) shows no pre-exploit transaction with a net pair USDT outflow above 2,581.39 (0xfb20e690c5d35e470b24b0eafff37d1cc7951e088ab8ef785d1afdeae0190f1a); USDT balanceOf(pair) sampled at 151 evenly spaced blocks over the same range never falls more than 20% between samples (20,000 at creation, 591,426 peak, 555,671 at 131653426). The pair holds 2 wei afterwards, so no later exercise exists. AGE. Token: creation receipt source-2 (block 94933134, index 2, creator 0x5514e563ef3ec6e1f387026327e87857a2e83c87, empty code at 94933133), runtime hash 0x0831a15c... unchanged at 131653426; no proxy. Storage layout from the verified source: slot 9 _uniswapV2Pair, slot 11 _poolControl. Slot 11 moved 0xb35445478b25... (setContract tx 0x6592f70a, block 98553704) -> 0x57e9b182... (98660967) -> 0xa1e94ccc... (99188165) -> 0xd00be871... in source-4 (block 103382905, index 85: valueBefore/valueAfter read at 103382904/103382905; setContract emits no event). Owner calls to the token (Etherscan txlist 98660967-104727711) show no later setContract; ownership passed to 0xe7469e7e at 103387000 and was renounced in source-7 (block 104727711); slot 0 is zero and slot 11 still 0xd00be871 at 110000000, 120000000 and 131653426. Slot 9 has held the pair since before 98660966. Controller: creation receipt source-3 (block 103375541, index 28, creator 0x13f19544a291e5beef58768410c6fc814cb1d02a), empty code at 103375540, runtime hash 0xac99b692... (35,712 bytes) at deployment and 131653426; the anchor trace shows no DELEGATECALL from it, so it is not a proxy. prestateTracer on source-1 shows sellToken reading only controller slots 5 (router) and 6 (registry), not slot 0x14 that the operator's 324 setApplyLock toggles write (diffMode on 0xee3557d9...), so those toggles and the 148 scheduled burn() calls do not gate this path. The registry's 0x5794cd37 output last changed in setter tx 0x15551fb4bd3ac1e23234dbd4298f2933e0bf530c6463968f056312f7fa0ace27 (block 103381777, a recipient entry 0x13f19544 -> 0x6db6a923) and hashes identically at 103381777, 103382905 and 131653426; registry ownership then moved to itself. The latest pre-exploit change is therefore source-4, which pointed the token's taxed-sell hook and controlburn authority at this controller 7,364 blocks after its deployment: age 1793808165 - 1781080053 = 12728112 s."
+    },
+    {
+      "id": "source-9",
+      "type": "post-mortem",
+      "url": "https://x.com/CertiKAlert/status/2118242639212658985"
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-8"
+    ]
+  },
+  "discovery": [
+    "web:2026-11-04:tendril"
+  ]
+}

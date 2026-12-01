@@ -5,7 +5,7 @@
     "name": "JB",
     "slug": "jb"
   },
-  "name": "JB",
+  "name": "JBTradeRouter sell burns 80% of the sold JB from the JB/USDT pair and syncs",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,49 +15,107 @@
       "timestamp": 1781799357
     },
     "attackerAddresses": [
-      "0xd99e1abfc5dd5034d7ff63828d16c5e945d1b856"
+      "0xd99e1abfc5dd5034d7ff63828d16c5e945d1b856",
+      "0xcc21c75f9e13054667663f9ed37f41e65b52dee7",
+      "0xfae000a93a3aba2fa854448b2181568e709f05e8"
     ]
   },
-  "summary": "JB's gateway cycle used the live JB balance to sell/burn/sync through the JB/USDT pair, releasing pair USDT via flawed token/reward mechanics.",
+  "summary": "JB is a referral-gated token whose only trading route is the unverified JBTradeRouter 0x1b5732eb. Its revert strings and calls show the following. Any address bound to a referrer can call buy (selector d680aabd) and sell (selector 53a9fcbc). After a sell has fee-split the JB and swapped the remaining s JB for USDT on the JB/USDT PancakeSwap pair 0x43932cbb, it calls JBToken.b1faeac6(0.8 x s). That JBToken function may be called only by the trade router ('JBToken: not trade router'). It burns 0.8 x s JB straight out of the pair's balance and calls pair.sync(). Each sell therefore pays USDT for s JB, but the pair keeps only 0.2 x s of it. The reserve invariant shrinks with every sale, and a holder who sells in chunks gets back more USDT than its JB was worth. The pair was seeded with 50,000 USDT and 120,000,000 JB at block 104928456 and had never been traded. In the anchor, 6.5 hours later, attack contract 0xcc21c75f (EOA 0xd99e1abf) had bound itself under the root referrer with bindReferrer. It flash-borrowed WBNB, posted it on Venus, borrowed 70,000,000 USDT and bought JB through the router. It then sold the JB back in 16 router sells, each burning 80% of the sold amount from the pair. It repaid Venus and kept 49,958.06 USDT, leaving 41.94 USDT in the pair. MEV bot 0xfae000a9 repeated the sells in the next block for 41.92 USDT, and 0x78ca22bb took 0.23 USDT of later inflows in August 2026.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 49958,
-      "valuationTimestamp": 1781799357,
-      "method": "unspecified",
-      "sourceIds": []
+      "amount": 50000.204620727274,
+      "valuationTimestamp": 1786274983,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-6",
+        "source-9"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "50000.204620727274699008",
+        "usdValue": 50000.204620727274,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1786274983,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-6",
+          "source-9"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1786274983,
+    "notes": "Gross USDT depletion of the JB/USDT PancakeSwap pair 0x43932cbb, whose liquidity was supplied by JB's launch liquidity wallet 0x09303b6a (LP holder). USDT.balanceOf(pair) was 0 before block 104928456 and 50,000 at blocks 104928456 through 104980466, with no swap in between. Four router-sell transactions took the USDT out (source-6). The anchor 0x54e120b8 (104980467/57) moved 49,958.056380441202939144 USDT net from the pair to EOA 0xd99e1abf; the attacker's own 70,000,000 USDT round trip nets out within the transaction. 0xfb86175c (104980468/3, bot 0xfae000a9 via 0xf440e1ff) took 41.919724645708749628. That left 0.023894913088311228 USDT in the pair at block 104980468. 0xa3323b63 (114920472/48) took 0.023881305152744242 and 0x171fbc94 (114921043/57) took 0.204634335210265994, both by 0x78ca22bb via 0x246a093c. The last of these drained USDT that later buyers had sent to the pair. Total 50,000.204620727274699008 USDT, valued at par. The JB taken out of the pair (100,832,309.97 JB in the anchor, mostly burned) is not valued. The DeFiHackLabs figure of 49,958.06 USDT covers the anchor only."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x1b5732eb98911c25acf7bdfaffb9409782cae6d7",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x1b5732eb98911c25acf7bdfaffb9409782cae6d7",
+        "codeHash": "0x443b9e4ead3ba1b0b46e76b508c99dfd82a0909da3cc3329336c1f2de4b9dfa4"
+      },
       "deployment": {
-        "timestamp": 1781773716
+        "timestamp": 1781773716,
+        "blockNumber": 104923509,
+        "transactionHash": "0xc97092ddfbcf012259d5f086e941ce9b726fcddbe04641f55c612965e660f0d1",
+        "transactionIndex": 40,
+        "creatorAddress": "0xe95f3bba0c1033ee1fee23862c5e2897151f9635"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1781775943,
+        "blockNumber": 104928456,
+        "transactionHash": "0x3a7a0e4bd4c44f191a89a8c597c4ddc119402ee006738ba4e953443bdb09601a",
+        "transactionIndex": 58,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x43932cbb49c363f68655b5ad2950ed4630cb49f8",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x6a33be470000006342fd08f00f6378000000000000000a968163f0a57b400000"
+        },
+        "description": "This is the first liquidity of the JB/USDT PancakeSwap pair 0x43932cbb, the pool the router trades against and burns from. JB's launch liquidity wallet 0x09303b6a received 120,000,000 JB in JB's constructor at block 104922918. It called the router's addLiquidity(USDT, JB, 50,000e18, 120,000,000e18), which wrote the pair's packed reserves (slot 8) from zero (Mint log 260). Before it, every router buy reverted in PancakeLibrary with INSUFFICIENT_LIQUIDITY. JBToken.b1faeac6 called by the router reverted with 'JBToken: burn balance' at blocks 104923534 through 104928455, and succeeded (burn plus pair.sync) at 104928456 and 104980466. All other wiring the path needs came earlier. The router was deployed at 104923509. JBToken.7110e140(router) at 104923534 made it the trade router: before that block b1faeac6 from the router reverts with 'JBToken: not trade router'. The router and helper settings were made at 104923551-104923601. Later owner calls do not change the exploited path: startMining() on 0x06f6935d at 104929256, setAdmin calls at 104930613-104930665, helper setRewardRates at 104944457-104944493 and rescueToken at 104944876. debug_traceCall of a 1,000,000-JB router sell from a referred holder (JB balance slot 14 and allowance slot 15 overridden) returns the same USDT output at 104944456, 104944493 and 104944876, and runs the 800,000-JB burn at every probed block from 104928456. The 50,000 USDT of liquidity is also the exposure."
       },
-      "codeAgeSeconds": 25641,
-      "failureModeId": "provisional:eip155:56:0x54e120b8d62a9d7cef94bf51f1f5b8aa13565d76d8797a79afeeb25ed0e1dc25:failure-1",
+      "codeAgeSeconds": 23414,
+      "failureModeId": "failure:jb-traderouter-sell-burns-sold-jb-from-pair-and-syncs",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-9"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-5",
+          "source-9"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "JBTradeRouter and JBToken are unverified. The mechanism comes from call traces, revert strings and debug_traceCall probes, not from source code, and the PoC's description (source-2) is consistent with it. JBToken 0xcf92e7ef holds the router-only burn-from-pair hook the router misuses. It shares this target's reset: it was deployed at block 104922918, its trade-router wiring was at 104923534, and the same first liquidity enabled the burn. It is described here rather than as a second target. Measured from the router's deployment, the age would be 25,641 s."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
       }
     }
@@ -75,13 +133,64 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2026-06/JB_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc97092ddfbcf012259d5f086e941ce9b726fcddbe04641f55c612965e660f0d1"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x3a7a0e4bd4c44f191a89a8c597c4ddc119402ee006738ba4e953443bdb09601a"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x638d883bcd592ddcfd99768d8faf1cecfe95057d9d6111792daebe0b99a77607"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x54e120b8d62a9d7cef94bf51f1f5b8aa13565d76d8797a79afeeb25ed0e1dc25",
+        "0xfb86175c9b05c87973086b03c48214ba3164333ca7ba212fa03c62fc132add73",
+        "0xa3323b633b922be85b401d1ed766739f1ab6fd8d27ad21156aff8fcf753dbf64",
+        "0x171fbc9465c82d10599f661b1df33a3824da9fa4469e320f3a8f85182e317cd3"
+      ]
+    },
+    {
+      "id": "source-7",
+      "type": "post-mortem",
+      "url": "https://x.com/audit_911/status/2067943961327763788"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x998449ca3512c8011f3af054713f5b30bdf29e43ef2a36d1e99d8de417ef7e8f"
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:15:13Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age. Data came from a BSC archive RPC (eth_getTransactionByBlockNumberAndIndex, eth_getTransactionReceipt, debug_traceTransaction and debug_traceCall with callTracer and stateOverrides, eth_getCode, eth_getStorageAt, eth_call) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist, tokentx, getLogs). Etherscan log transaction coordinates were re-resolved by (blockNumber, transactionIndex). None of the JB contracts are verified on Etherscan.\n\nCONTRACTS. Owner/deployer EOA 0xe95f3bba deployed JBToken 0xcf92e7ef (104922918), the referral helper 0x94741df7 (104922922), the price/mining contract 0x06f6935d (104922926) and JBTradeRouter 0x1b5732eb (block 104923509, index 40, tx 0xc97092dd, source-3). It created the JB/USDT pair 0x43932cbb (token0 USDT) at 104923503. The router's runtime hash is the empty hash at 104923508 and 0x443b9e4e... at 104923509, 104928456, 104980466, 104980467 and latest. The EIP-1967 implementation slot is zero and the anchor trace shows no DELEGATECALL from the router, so it is direct and immutable. JBToken's runtime hash 0xa2082f84... is likewise unchanged.\n\nROOT CAUSE (trace). Anchor (source-1): block 104980467, index 57, status 1, 517 logs. EOA 0xd99e1abf called 0x725f497f on attack contract 0xcc21c75f, created at 104979934. The contract flash-borrowed 417,464.10 WBNB from 0x8f73b65b, minted vWBNB, borrowed 70,000,000 USDT from vUSDT, and called router.d680aabd(70,000,000e18, 0, 1e18) once. That call checked helper.parent(caller) (the revert otherwise is 'JBTradeRouter: must bind parent'), pulled the USDT and bought JB from the pair, took fees to the helper and 0x28301fe4, and sent the JB to the caller. The contract then called router.53a9fcbc(amount, 0, 1e18) 16 times. Each sell pulls the JB, routes fee parts to the helper (727ebe6d, 0e2aa265) and 0x28301fe4, and swaps the remaining s JB for USDT (swapExactTokensForTokensSupportingFeeOnTransferTokens). It forwards the USDT to the caller and then calls JBToken.b1faeac6(x). JBToken burns x JB from the pair and calls pair.sync() (fff6cae9). In the first sell, s = 1,907,482.74 and x = 1,525,986.19 = 0.8 x s, and the pair JB balance drops from 1,993,345.35 after the swap to 467,359.16 after the burn. debug_traceCall of a 1,000,000-JB sell gives x = 800,000 exactly. b1faeac6 from any other caller reverts with 'JBToken: not trade router'. Burning most of each sold amount out of the pool after the swap breaks the constant-product invariant in the seller's favour, so repeated sells drain the USDT side. This is a code defect in the router's sell path: it removes LP-owned tokens on every sale. failure:jb-traderouter-sell-burns-sold-jb-from-pair-and-syncs. The attack contract had joined the referral tree in 0x998449ca (source-8, block 104980178): helper.bindReferrer(0xe95f3bba, the root). Anyone may do this, so the path is permissionless. The PoC's ownership transfer (source-2) is only a harness shortcut. The contract repaid 70,000,000 USDT and the WBNB, then sent 49,958.056380441202939144 USDT to the EOA (log 707).\n\nCAMPAIGN AND EARLIEST EXERCISE. Router logs (Etherscan getLogs, 148 logs from block 104900000) hold only owner configuration and setAdmin events until the anchor. The anchor is the first router trade (17 pairs of events 0x4b749c71/0x0037e9e7). The pair's logs (334) show the Mint at 104928456 and then only Sync events from the mining burns (104933600-104964413), with no Swap before the anchor. The later router trades are 0xfb86175c (104980468/3, 16 pair burns), 0xa3323b63 (114920472/48) and 0x171fbc94 (114921043/57). Each has 16-17 Transfers from the pair to address 0 and a USDT outflow from the pair (source-6). The other later pair transactions (105036521-115389472) have no router events.\n\nAGE. See ageReset.description. Router buy probes with debug_traceCall: owner 0xe95f3bba as a referred caller, USDT balance slot 1 and allowance slot 2 overridden, d680aabd(1,000e18, 0, 1e18). They revert with 'PancakeLibrary: INSUFFICIENT_LIQUIDITY' at blocks 104923596, 104923597, 104923600, 104923601, 104924726, 104924727 and 104928455, and succeed at 104928456, 104929255, 104929256, 104944875, 104944876 and 104980466. The pair's slot 8 (eth_getStorageAt) is 0 at 104928455 and 0x6a33be47 | 120,000,000e18 | 50,000e18 at 104928456. Owner transactions after 104928456 and before the anchor (txlist of 0xe95f3bba and of the router, JBToken, helper, 0x06f6935d, 0xf1fdff42, 0x8e4d1d30 and 0xa8ece744): startMining, six setAdmin(0x55dff5f2, true), three setRewardRates on the helper, and rescueToken. Sell probes show the same output and the same 800,000-JB burn before and after them. JBToken.7110e140(router) (source-5, 104923534/37) changed b1faeac6 from 'not trade router' to 'burn balance'. Code age 1781799357 - 1781775943 = 23,414 s.\n\nLOSS. See loss.notes. Per-transaction USDT net flows come from receipt Transfer logs, and pair balances from eth_call balanceOf at 104928455, 104928456, 104980466, 104980467, 104980468, 114920471, 114920472, 114921042 and 114921043. USDT at par."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2026-06/JB_exp.sol",
+    "seed:jb:2026-06-18:jb"
+  ]
 }

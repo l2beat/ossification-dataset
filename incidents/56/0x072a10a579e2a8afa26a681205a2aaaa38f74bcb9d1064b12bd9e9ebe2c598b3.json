@@ -1,0 +1,183 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x072a10a579e2a8afa26a681205a2aaaa38f74bcb9d1064b12bd9e9ebe2c598b3",
+  "protocol": {
+    "name": "CoreVault / InsurancePool (BNIX farming)",
+    "slug": "corevault-insurancepool-bnix"
+  },
+  "name": "CoreVault prices principal redemptions with a WBNB average that admits the current block's spot sample",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x072a10a579e2a8afa26a681205a2aaaa38f74bcb9d1064b12bd9e9ebe2c598b3",
+      "blockNumber": 131507810,
+      "transactionIndex": 1,
+      "timestamp": 1793742620
+    },
+    "attackerAddresses": [
+      "0xd3565b191b28b49cc517189b984dacdb1ff05304",
+      "0xc28cfeee046e1421e9dbfb2cf689074bf9f387e2",
+      "0x92f521a7fb4bc7eb5b3951667ce58c261e52f542",
+      "0xd9c2e4f19746b4617ad658152adaa306c47ef86b"
+    ]
+  },
+  "summary": "CoreVault (BNB farming, delegating to an immutable logic facet linked to the OracleLib library) pays a redeemed first-position principal in BNB. It converts redeemableUsd at the wbnbPerUsd from OracleLib.getAccountingPrices(). With no manual override set, that function first calls _updateAccountingSnapshots(). If 3 minutes have passed since the last sample, this pushes the current PancakeSwap USDT/WBNB spot ratio into a 3-sample window. It then returns the plain mean of the window, with no median, TWAP or deviation check. A spot price skewed inside the same transaction is therefore a full third of the price used. Treasury.payoutBnb covers any shortfall from the InsurancePool. The attacker deposited 8 BNB through a helper contract on 2026-11-02 to open a position, then waited out the lockup. In the exploit, its constructor-run contract flash-borrowed 207,358 WBNB and sold 195,000 WBNB into the USDT/WBNB pair, moving it from 700 to about 7.16 USD per BNB. It topped up the InsurancePool with 1.13 BNB and called redeemPrincipal(0) through the helper. The window mean became 0.04748 WBNB per USD (21.06 USD per BNB), so the 5,480.47 USD redemption paid 260.22 BNB instead of about 7.8 BNB. The InsurancePool's 259.16 BNB reserve was emptied. The attacker then unwound the swap and kept 160.26 BNB.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 175451.04,
+      "valuationTimestamp": 1793742620,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-5",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": null,
+          "symbol": "BNB"
+        },
+        "amount": "251.092783959966824034",
+        "usdValue": 175451.04,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1793742620,
+          "unitPriceUsd": 698.7498442230203,
+          "sourceIds": [
+            "source-5",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3",
+          "source-7"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The figure is the InsurancePool's (0xf40e0d52) BNB depletion, net of every identifiable attacker input to the protocol. eth_getBalance is 259.161848142881256144 BNB at block 131507809 and 0.069064182914432110 at 131507810: a 259.092783959966824034 drop, which already nets the attacker's same-transaction 1.1262 BNB top-up. From that I subtract the attacker's whole 8 BNB position deposit of 2026-11-02 (source-3): 1.6 BNB went straight to the InsurancePool and 6.4 BNB to protocol buy-backs. That leaves 251.092783959966824034 BNB, a conservative figure. Treasury 0xfc1b8abb held 0 BNB before and after. Reports cite 112.3k USD (160.26 BNB). That is the attacker's in-transaction profit, net of the 98.84 WBNB it lost to the PancakeSwap pair on its own swap round trip. The methodology does not deduct that financing cost from victim depletion. The redemption also paid the attacker's helper 3,414.53 BNIX of pending yield and referrers 0.9 to 1,078 BNIX each. BNIX is not valued: the attacker sold its 3,414.53 BNIX for 0.0619 BNB (tx 0x70ea9a09…, block 131510161). BNB is valued at DefiLlama's WBNB price of 698.75 USD at the exploit time (source-5)."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x302f5084ba0e4a2d4de5e6bc5dd5247028f5d674",
+      "relationship": "library",
+      "codeArtifact": {
+        "address": "0xb5ecba5212b0298de25537b817de9da870ab77de",
+        "codeHash": "0x1bf4cfcc81a314ebe9fc15aac242cd4a019ca9f4b3e18acef11b2482676894d3"
+      },
+      "deployment": {
+        "timestamp": 1790512679,
+        "blockNumber": 124334096,
+        "transactionHash": "0x7dc13c04388ce3ddee60ca4ded2fec8058afca46340e13434b12360ff95a8b0f",
+        "transactionIndex": 88,
+        "creatorAddress": "0x3f26b150734179afcfb49c5908ed2ea4f72e4e54"
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1790513371,
+        "blockNumber": 124335632,
+        "transactionHash": "0xca238234ff94858c82e81440395af888741f0e7e3cf92a528d1b8959d6c313de",
+        "transactionIndex": 91,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0xfc1b8abb7414b68daf2b64604f0ac3b8ef159ef5",
+          "callData": "0x34da3788",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000302f5084ba0e4a2d4de5e6bc5dd5247028f5d674"
+        },
+        "description": "Treasury.setFarmVault(CoreVault) is the last deploy-day write without which the BNB redemption cannot execute. Treasury.payoutBnb, which pays every redemption and draws on the InsurancePool, reverts unless msg.sender == farmVault, and farmVault() is zero at block 124335631. The other writes needed for the mispriced payout come earlier: setWbnbUsdtPair(0x16b9a828) on CoreVault at block 124334188, which installs the manipulable feed, and InsurancePool.setTreasury at 124334125. CoreVault (block 124334096), its constructor-deployed immutable facets, and the CREATE2 OracleLib library (block 124334035) are unchanged since. Later wiring writes read by this transaction only feed the BNIX yield leg or the optional fee wallet: Treasury setAStaking 124335638, setOskFistPair 124335652, setFistStakingPool 124335661, and CoreVault setFeewallet1 124336648. They do not create the mispricing. No setWbnbPerUsd override was ever written. Ownership passed to Safe 0x2631207e at 124336664, and the Safe's only CoreVault and Treasury calls were renounceOwnership at 128689023 and 128672874."
+      },
+      "codeAgeSeconds": 3229249,
+      "failureModeId": "failure:corevault-redemption-spot-inclusive-wbnb-average",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-6",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-2",
+          "source-4",
+          "source-8"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [],
+        "reviewSourceIds": [
+          "source-8"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x072a10a579e2a8afa26a681205a2aaaa38f74bcb9d1064b12bd9e9ebe2c598b3"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x7dc13c04388ce3ddee60ca4ded2fec8058afca46340e13434b12360ff95a8b0f"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x6c81cd42315a3a67cf9359d8f90626d83da371463c283b0ff0adfd94d411c452"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xca238234ff94858c82e81440395af888741f0e7e3cf92a528d1b8959d6c313de"
+    },
+    {
+      "id": "source-5",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1793742620/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796075669
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "note": "Verified sources from Etherscan V2 contract.getsourcecode, chainid=56, all standard-JSON, v0.8.24+commit.e11b9ed9, 200 runs. SHA-256 of each SourceCode string: CoreVault 0x302f5084 a0fa4a5a9d72c750b24fff598fbf619cf6b0a3cf5ab07cd2b05f0a5bd589b61a; CoreVaultLogicFacet 0x11d9df62 fd7260e0bf55a04cca24a7cf71b88300f0f970e4f64804b4fc9561994f3d368b; InsurancePool 0xf40e0d52 1eebb3eaecbef7aff8e293f0b4be955d806b930e8c3303f11e19547e2ff3745b; Treasury 0xfc1b8abb 6a8c0f514f1e5dd51a64838643315defb283dfaa0de3de696caa8ef0b867ebaa. The facet's settings.libraries link OracleLib to 0xb5ecba5212b0298de25537b817de9da870ab77de and YieldMath to 0x0ac180b9…, and the bundle contains src/core/OracleLib.sol. CoreVault stores logicFacet and viewFacet as immutables set in its constructor; logicFacet() returns 0x11d9df62 at block 131507809. Relevant code. Contracts/CoreVaultFarming.sol _redeemPrincipalCore: first position only, after LOCKUP_MIN; it pays pending yield, computes redeemableUsd via YieldMath.redeemablePrincipal, then reads (,,wbnbPerUsd) = OracleLib.getAccountingPrices(_oracle), takes bnbAmount = redeemableUsd*wbnbPerUsd/1e18 and calls treasury.payoutBnb(user, bnbAmount). OracleLib.getAccountingPrices: if s.wbnbPerUsd == 0 it calls _updateAccountingSnapshots, whose _pushTimeSample(wbnbAvgWindow, spotWbnbPerUsd) pushes the live getReserves ratio of wbnbUsdtPair when at least WBNB_SNAPSHOT_INTERVAL (3 minutes) has passed. It then returns _avgWbnbPerUsdView = (sample0+sample1+sample2)/filled. The median/TWAP selection (_selectWbnbPerUsd) is used only by the swap and display path, not by accounting. Treasury.payoutBnb requires msg.sender == farmVault and pulls any deficit from insurancePool.withdrawReserve, which requires msg.sender == treasury."
+    },
+    {
+      "id": "source-7",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:56:46Z",
+      "note": "Reviewed loss. eth_getBalance(InsurancePool 0xf40e0d52) is 259161848142881256144 wei at block 131507809 and 69064182914432110 at 131507810. Treasury 0xfc1b8abb is 0 at both. In source-1 (callTracer): the attacker contract 0x92f521a7 sends 1.1262 BNB to the InsurancePool. The pool's balance was below the payout, so this top-up let payoutBnb fill the whole amount. InsurancePool log 0x51 (ReserveWithdrawn, token 0, to Treasury) is 260.218939088949900412 BNB. Treasury TreasuryPayout pays it to helper 0xd9c2e4f1, which forwards 260.2189 BNB to 0x92f521a7, and CoreVault PrincipalRedeemed(0xd9c2e4f1, 0, 5480.473616513366 USD). The flash loan (207358.410468 WBNB from 0x8f73b65b) is repaid exactly. 195000 WBNB in returns 194901.165115 WBNB, so the attacker loses 98.83 WBNB to the pair, and 160.257898629710 BNB reaches EOA 0xd3565b19 (internal transfer). Source-3 (block 131313520, index 64, EOA to helper 0xd9c2e4f1 with value 8 BNB, helper to CoreVault 0x684a5843) opened the position: 1.6 BNB went to the InsurancePool and 0.8 + 2.8 + 2.8 BNB into treasury buy-backs. Both the top-up and the full 8 BNB are attacker inputs and are deducted: 259.092783959966824034 − 8 = 251.092783959966824034 BNB. The BNIX yield legs (helper 3414.528577 BNIX, log 65) are left unvalued; the helper's 3414.53 BNIX later sold for 0.0619 BNB. DefiLlama WBNB at 1793742620 is 698.7498442230203 (timestamp 1793742600; source-5). Later legs: PrincipalRedeemed/TreasuryPayout logs over 131507811..136687731 are 18 redemptions, all at implied 685.9-702.5 USD/BNB and all at most 0.1 BNB. The pool now holds about 0.35 BNB."
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:56:46Z",
+      "note": "Reviewed anchor, root cause, first exercise, artifact identity and age. Source-1 is a contract-creation transaction by 0xd3565b19 (block 131507810, index 1, status 1). Its constructor creates 0x92f521a7 and calls it. Trace (callTracer): 0x92f521a7 flash-borrows 207358.410468 WBNB from 0x8f73b65b. It swaps 195000 WBNB to 13791474.303 USDT through PancakeRouter on pair 0x16b9a828, whose reserves at block 131507809 are 15345479.37 USDT and 21917.41 WBNB (700.2 USD/BNB). After the swap the pair holds about 1554005 USDT and 216917 WBNB: spot 0.13959 WBNB per USD (7.16 USD/BNB). It calls CoreVault getWbnbPerUsd (0x89de9476) and sends 1.1262 BNB to the InsurancePool. Then helper 0xd9c2e4f1 (created by the attacker EOA at block 131313520) calls CoreVault.redeemPrincipal(0) (0x4bf18369). That call delegates to logicFacet 0x11d9df62, which delegates to OracleLib 0xb5ecba52 (0x0098884e, 0x500f63f0, 0x06afeff9). PrincipalRedeemed has redeemableUsd 5480.473616513366, and the payout is 260.2189390889499 BNB: wbnbPerUsd = 0.047481. That equals (2 × 0.001428 + 0.13959)/3, the mean of two market samples and the manipulated sample, i.e. the 3-sample time window with the current spot pushed in. The fair conversion at 700 USD is about 7.8 BNB (33x). The swap is then reversed, the flash loan repaid and 160.2579 BNB sent to the EOA. First exercise: eth_getLogs over CoreVault's life to the exploit (124334096..131507810, 1M-block chunks) returns 49 PrincipalRedeemed and 49 TreasuryPayout logs. The 48 before source-1 imply 693.4-751.3 USD per BNB; the largest is 8.93 BNB for 6224.32 USD, at block 131357417. Source-1 is the first and only mispriced redemption. Admission: an unprivileged caller exploited a manipulable accounting price in executed EVM code; no key or privileged role was used. Identity: eth_getCode is empty at the block before each deployment. OracleLib 0xb5ecba52 was created through CREATE2 factory 0x4e59b448 by 0x3f26b150 (tx 0x350571a9…, block 124334035, index 66), with runtime keccak 0x1bf4cfcc… equal at 124334035 and 131507809. CoreVault 0x302f5084 came from source-2 (block 124334096, index 88, receipt contractAddress, creator 0x3f26b150); its runtime keccak 0xf0dceb1a… is unchanged, and it constructor-created the facets 0x11d9df62 (keccak 0xfa29fb35…) and 0x5a6a00a0. No proxy slot or facet setter exists. Configuration history: Etherscan txlist of deployer 0x3f26b150 over 124334000..131507810 (111 txs) and of owner Safe 0x2631207e from 124336664 (18 txs). debug_traceTransaction prestateTracer diffMode on every deployer call to CoreVault, Treasury and InsurancePool gives the written slot. A prestateTracer on source-1 gives the slots read: CoreVault 209, Treasury 9, InsurancePool 2. Writes read by source-1, in order: InsurancePool.setTreasury slot 5 (124334125); CoreVault.setWbnbUsdtPair slot 0x20 (124334188); setFeewallet1 slot 0x32 (124334201, rewritten 124336648); setNodePoolDistributor slot 0x40 (124334208); Treasury.setFist slot 0xc (124334213); setFarmVault slot 9 (source-4, 124335632); setAStaking slot 0xa (124335638); setOskFistPair slot 0x10 (124335652); setFistStakingPool slot 0x11 (124335661). Of these, the mispriced BNB payout needs the feed (slot 0x20) and the two payout authorisations (Treasury slot 9, InsurancePool slot 5). eth_call Treasury.farmVault() (0x34da3788) is zero at 124335631 and CoreVault at 124335632 and 131507809. So source-4 completes the vulnerable redemption path, and the age resets there. The later yield-leg and fee-wallet writes would move the reset by at most 1016 blocks (about 8 minutes, <0.02% of the age). No setWbnbPerUsd/setAPerUsd/setBPerUsd override was ever sent. Both Safe calls were renounceOwnership (0x715018a6): on Treasury at 128672874 and on CoreVault at 128689023. The logic facet 0x11d9df62, which consumes the price, shares CoreVault's deployment and this reset. Age: 1793742620 − 1790513371 = 3229249 s. Discovery: TenArmor alert https://x.com/TenArmorAlert/status/2117794176079376390 (SlowMist relay)."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-7",
+      "source-8"
+    ]
+  },
+  "discovery": [
+    "web:2026-11-03:insurancepool-corevault"
+  ]
+}

@@ -5,7 +5,7 @@
     "name": "3913 Token",
     "slug": "token-3913"
   },
-  "name": "3913 pair surplus skim",
+  "name": "3913 v2 invite bonus paid on self-funded pair skims",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,53 +15,122 @@
       "timestamp": 1698901636
     },
     "attackerAddresses": [
-      "0xb29f18b89e56cc0151c7c17de0625a21018d8ae7"
+      "0xb29f18b89e56cc0151c7c17de0625a21018d8ae7",
+      "0x783fbea45b32eaaa596b44412041dd1208025e83"
     ]
   },
-  "summary": "3913's transfer logic leaves surplus 3913 in the PancakeSwap pair above its recorded reserves, so the attacker repeatedly harvested the surplus with pair.skim() into helper contracts and sold it for BUSD.",
+  "summary": "The redeployed 3913 token (0xd74f28c6) pays an invite bonus from its invite SmartVault 0x570c1933 on every transfer out of a registered pair. The recipient's bound inviter receives 6% of the gross amount. The token cannot tell a real buy from a pair.skim() of tokens the caller has just donated to the pair. In one transaction, EOA 0xb29f18b8's contract 0x783fbea4 chained five DODO flash loans (358,652.96 USDT). It bought 3913 and bound a fresh helper 0xde163f9f to itself as inviter with two transfers. It then ran ten rounds of the same steps. It sent 1 wei USDT to the 3913/USDT pair 0x71576290, so its 3913 deposit counted as a liquidity add, with no sell fee and no burnPairs. It sent its whole 3913 balance to the pair and called skim(helper), and the helper returned the tokens. Each skim paid the attack contract 6% of the skimmed amount from the invite vault: 446,501,628,997.63 3913 over the ten rounds. The attacker also called the public burnPairs(), which moved nothing. It sold the farmed 3913 directly into the 3913/USDT pair and the 3913/9419 pair 0xd6d66e19 and sold the 9419 for USDT. After repaying the loans it kept 31,354.82 USDT. No earlier or later transaction exercised the skim path.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 31354,
+      "amount": 31354.821282527587,
       "valuationTimestamp": 1698901636,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "other",
+      "sourceIds": [
+        "source-1"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "28225.562015247788381107",
+        "usdValue": 28225.562015247788,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1698901636,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x86335cb69e4e28fad231dae3e206ce90849a5477",
+          "symbol": "9419"
+        },
+        "amount": "278798044220.1138650395893612",
+        "usdValue": 3129.2592672797987,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1698901636,
+          "unitPriceUsd": 1.1224108e-8,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1698901636,
+    "notes": "Victim depletion in the anchor receipt. The 3913/USDT pair 0x71576290 lost a net 28,225.562015247788381107 USDT (386,867.52 out to the attacker against 358,641.96 in). The 3913/9419 pair 0xd6d66e19 lost 278,798,044,220.11 9419 to the attacker's direct swap. The attacker sold that 9419, less the 9419 token's transfer tax and together with the 9419 it had bought for 10 USDT, into the 9419/USDT pair 0x5b4d39f3. That pair paid a net 3,129.259267279798711259 USDT, which values the 9419 component at realised proceeds (unitPriceUsd = 3,129.26 / 278.80bn). The two components sum to the 31,354.821282527587092356 USDT sent to EOA 0xb29f18b8, plus 1e-17 USDT left with the helper. The five DODO pools (0x81917eb9, 0x26d0c625, 0xfeafe253, 0x9ad32e30, 0x6098a563) were repaid exactly and took no fee. The invite vault's 446,501,628,997.63 3913 is the drained protocol reserve, but its value was realised through these two pairs and is not counted again. The aggregate combines par and realised-proceeds valuation, so its method is other. The seed figure of approximately $31,354 (DeFiHackLabs) matches."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xd74f28c6e0e2c09881ef2d9445f158833c174775",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xd74f28c6e0e2c09881ef2d9445f158833c174775",
+        "codeHash": "0xd49893eec6fb7029fe62cddbeed631b4c47b76ce5ac6805f3183a0f3315dd20b"
+      },
       "deployment": {
         "timestamp": 1698826942,
+        "blockNumber": 33107687,
+        "transactionHash": "0xf2220c5b66a935de0fd88198e9aedcc1e2e541b0c416b1a59834a48e03f6135e",
+        "transactionIndex": 70,
         "creatorAddress": "0x40aef5550b3e23cbc8cd6575598efddd9489854b"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1698833889,
+        "blockNumber": 33109992,
+        "transactionHash": "0xb91e778b61ff36b8efddc90ac592e85bf4e5be41bce61f92641f714b2d9488c8",
+        "transactionIndex": 189,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xd74f28c6e0e2c09881ef2d9445f158833c174775",
+          "storageSlot": "0xb5549940ac0a5e64747277897a7615c139558bd2754912c6d176fe81087b35b2",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "description": "The owner called unsetRobot(0x71576290), clearing _robots[3913/USDT pair] (mapping slot 12; key keccak256(pair . 12)) from 1 to 0. _transfer starts with require(!_robots[from]), so while the pair was flagged, every transfer out of it reverted. That blocked buys, and pair.skim() of 3913, the path the anchor uses ten times. The flag was set at block 33109430 by the token's own launch rule (_robots[to] = true for a buy within 20 s of _swapTime). Transaction 0xaaf26f36, 3 s after trading opened, routed 3913 from the 3913/9419 pair into the 3913/USDT pair. In [33109430, 33109991] the only 3913 Transfer logs from the pair are burnPairs() bookkeeping. Ordinary transfers out of the pair resume at 33109992 index 191. The other preconditions came earlier: deployment at 33107687; first liquidity of the 3913/USDT pair at 33108757 and of the 3913/9419 pair at 33108822; the invite vault's first funding of 500bn 3913 from 0x347062da at 33108862; and the final setSwapTime(1698832200) at 33109118. The later owner calls do not create the condition. setBurnRate(50) at 33130963 sets the holder balance decay, and the attacker held tokens only within one transaction. setBurnRateLP(150) at 33130966 and setBurnRateLP(75) at 33131915 change only how much pair 3913 later burnPairs() calls move into the vaults, which is exposure; the anchor's own burnPairs() call moved nothing."
       },
-      "codeAgeSeconds": 74694,
-      "failureModeId": "provisional:eip155:56:0x8163738d6610ca32f048ee9d30f4aa1ffdb3ca1eddf95c0eba086c3e936199ed:failure-1",
+      "codeAgeSeconds": 67747,
+      "failureModeId": "failure:3913-v2-pair-skim-invite-bonus-farming",
       "evidence": {
         "identitySourceIds": [
-          "source-3",
-          "source-4"
+          "source-1",
+          "source-5",
+          "source-9"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-5",
+          "source-6",
+          "source-7",
+          "source-8"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The reset is the owner's unsetRobot on the 3913/USDT pair. It is treated as causal because it re-enabled transfers out of that pair, which the anchor's skims need; the defect itself has been in the code since deployment. Measured from deployment, the age would be 74,694 s. Measured from the final setSwapTime at block 33109118 (ts 1698831266), it would be 70,370 s.",
+          "The public burnPairs() also lets anyone move pair 3913 into the dividend, pool and invite vaults and refill the invite vault. The DeFiHackLabs PoC uses it for that, but in the anchor it moved nothing. It is therefore described as part of the mechanism, not a separate target."
+        ],
+        "reviewSourceIds": [
+          "source-10"
         ]
       }
     }
@@ -89,13 +158,53 @@
       "id": "source-4",
       "type": "review-note",
       "note": "onchain review: victim 0xd74F28c6E0E2c09881Ef2d9445F158833c174775 created 2023-11-01T08:22:22Z by 0x40aef5550b3e23cbc8cd6575598efddd9489854b, which is not the attack-tx sender 0xb29f18b89e56cc0151c7c17de0625a21018d8ae7; 0 EIP-1967 Upgraded events on the victim before the incident; code age measured from deployment (onchain)."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xf2220c5b66a935de0fd88198e9aedcc1e2e541b0c416b1a59834a48e03f6135e"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xb91e778b61ff36b8efddc90ac592e85bf4e5be41bce61f92641f714b2d9488c8"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xaaf26f367dfdefb2926fb56aeae9c719c440ed0821101b9227b2eb27f4311bba"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xb51911ca4eb472821063ebc41cbd0140515c9bda2a818d936d1a8f6471ee124d"
+    },
+    {
+      "id": "source-9",
+      "type": "post-mortem",
+      "url": "https://bscscan.com/address/0xd74f28c6e0e2c09881ef2d9445f158833c174775#code"
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:17:46Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history using BSC archive RPC (eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex, eth_getTransactionReceipt, debug_traceTransaction callTracer) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist). Logs were resolved to transactions by (blockNumber, transactionIndex), because this RPC sometimes mislabels log transactionHash. Source-4 is the earlier unattributed seed note and is superseded by this one.\n\nROOT CAUSE. The 3913 v2 source is verified. transfer() calls _bindInvite. Once A has sent to B and B has sent back to A, _users[A] gets pid B. _transfer calls _inviteBonus(to, amount) whenever from is a registered pair and the transfer is not a liquidity removal. That moves amount * _inviteRate (600) / 10000 from _smartVault_invite to _users[to].pid, capped at the vault balance, with no check that the transfer came from a swap. _isLiquidity treats a transfer to the pair as an add when the pair's USDT balance exceeds its reserve0. So a 1 wei USDT donation lets the attacker push 3913 into the pair with no sell fee and no burnPairs(). The pair's skim() then sends the surplus to a recipient whose inviter is the attacker. The recipient pays a 3% buy fee, while 6% of the gross amount comes from the invite vault.\n\nANCHOR. callTracer of source-1 (block 33132468, index 2): EOA 0xb29f18b8 calls 0x783fbea4 (created by the same EOA at 33132467, index 2) with selector 0x3ac2fee7. It nests DODO flashLoan (0xd0a494e4) calls to 0x81917eb9, 0x26d0c625, 0xfeafe253, 0x9ad32e30 and 0x6098a563 (98,795.12, 61,959.85, 10,674.73, 107,501.61 and 79,721.66 USDT). It buys 3913 and 9419 through the router. Then it makes ten pair 0x71576290 skim(0xde163f9f) calls (0xbc25cf77), each followed by the token's SmartVault.transfer (0xbeabacc8) on the invite vault 0x570c1933. The vault's ten 3913 Transfer logs to 0x783fbea4 total 446,501,628,997.63. Next come one burnPairs() call (no Transfer from either pair), pair.swap for 386,867.52 USDT, pair 0xd6d66e19 swap for 278,798,044,220.11 9419, and a router sale of the 9419 on 0x5b4d39f3 for 3,139.26 USDT. It repays every lender exactly and sends 31,354.82 USDT to the EOA. getUser(0xde163f9f) at the anchor block returns pid 0x783fbea4 with time 1698901636, so the binding was made in this transaction. getMarketing() and the trace identify 0x570c1933 as the invite vault.\n\nEARLIEST USE AND CAMPAIGN. eth_getLogs for v2 3913 Transfer(from = 0x570c1933) over blocks 33107687-33400000 returns 153 logs in 144 transactions. Only the anchor has more than one (10). The other 135 before the anchor and 8 after it were all traced with callTracer. None calls skim() on either pair. Of the 135 before the anchor, 77 went through the router 0x10ed43c7, 31 through the smart router 0x13f4ea83 and the rest through aggregators; all are ordinary buys, plus the owner's own vault call at 33253724. EOA 0xb29f18b8's txlist over blocks 32500000-33400000 contains the nine T3913 v1 pullOffer legs at 32618019-32618055 (a different contract and defect, recorded in eip155:56:0x327d17e2). It also contains attacks on other tokens through 0x1a894208 and 0x68d53903 at 32677065-32677758, before v2 existed, and on token 0xe82d35f1 through 0x36b2f782 at 33257805; that receipt has no v2 log. Its only v2 transaction is the anchor. The token's txlist (1,816 entries to block 33400000) shows no other burnPairs/skim pattern; the non-transfer calls are pledge, withdraw, dividend and owner setters.\n\nAGE. getcontractcreation and the receipt place the creation at block 33107687, index 70 (source-5), by 0x40aef555, which also deployed v1 and is not an attacker. keccak256(eth_getCode) is empty at 33107686 and 0xd49893ee... at 33107687 and 33132467. Owner calls before the anchor: setBurnNot at 33107711 and 33107713; setSwapTime(1698830220) at 33107717, setSwapTime(1701423000) at 33108724 and setSwapTime(1698832200) at 33109118 (source-8; swapTime() reads 0, then 1701423000 at 33109117, then 1698832200 from 33109118 on); unsetRobot(0x71576290) at 33109992 index 189 (source-6); setBurnRate(50) at 33130963; setBurnRateLP(150) at 33130966 and setBurnRateLP(75) at 33131915. Then setSwapTime(1701484920) at 33132838 after the attack. isRobot(0x71576290) reads false at 33107687 and 33109118 and true at 33109574 and 33109991. A binary search puts the first true at block 33109430 (ts 1698832203). There, transaction 0xaaf26f36 (index 1, source-7) moves 3913 from the 3913/9419 pair into the 3913/USDT pair (log 10). isRobot is false from 33109992 through 33132467. Storage key 0xb5549940... = keccak256(pair, 12) is 1 at 33109991 and 0 at 33109992 and 33132467. Scanning mapping slots 0-59 for that key finds only slot 12 flipping. 3913 Transfer logs from the pair: 1 in [33109118, 33109429], 3 in [33109430, 33109991] (all burnPairs bookkeeping at 33109574/0, to the USDT pool vault, dividend vault and invite vault), and 223 in [33109992, 33110100]. First Mint on 0x71576290: 33108757, index 16 (150,000 USDT and 1.5T 3913). On 0xd6d66e19: 33108822, index 16. First invite vault inflow: 500bn 3913 from 0x347062da at 33108862, index 35. Age = 1698901636 - 1698833889 = 67,747 s.\n\nLOSS. As in the loss notes; nets from the anchor receipt's USDT and 9419 Transfer logs."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-11/3913_exp.sol",
+    "seed:token-3913:2023-11-02:3913-pair-surplus-skim"
+  ]
 }

@@ -5,7 +5,7 @@
     "name": "Unverified_6077",
     "slug": "unverified-6077"
   },
-  "name": "Unverified_6077",
+  "name": "Unverified swap helper 0x607742a2 unauthenticated V3 callback pulls approver funds",
   "incident": {
     "chainId": 8453,
     "exploit": {
@@ -15,49 +15,188 @@
       "timestamp": 1744371527
     },
     "attackerAddresses": [
-      "0x780e5cb8de79846f35541b700637057c9ddded68"
+      "0xcfad03a6f9dc4007eb3716fee51f108b00d6736d",
+      "0x780e5cb8de79846f35541b700637057c9ddded68",
+      "0x287c4b62bbd87b95f4c14ef2d8e8764674d47bb6",
+      "0xfafd9462b059e775a2b42780d8812e31367ef059"
     ]
   },
-  "summary": "Victim's uniswapV3SwapCallback has no caller validation, so directly invoking it with crafted deltas makes it transfer out its own tokens.",
+  "summary": "The unverified, stateless swap helper 0x607742a2 (created by 0x06a4af9c) exposes uniswapV3SwapCallback (0xfa461e33) without checking that msg.sender is a Uniswap V3 pool. It decodes (payer, minOut) from caller-supplied data, checks only that the negative delta is at least minOut, and runs msg.sender.token0()/token1().transferFrom(payer, msg.sender, positiveDelta). The operator wallet 0xddddf3d8 had approved the helper for 100 WETH and 1e14 USDC. Attacker contract 0x780e5cb8, created by 0xcfad03a6, posed as a pool whose token1() returned WETH and then USDC, named 0xddddf3d8 as payer, and pulled 22.51 WETH and 27,260 USDC in two callback calls. A second actor (0x287c4b62 via 0xfafd9462) later swept 0.0082 WETH and 17.74 USDC of residue from 0xddddf3d8 and the creator's wallet the same way. Both wallets then revoked their allowances.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 62300,
+      "amount": 62571.437983936026,
       "valuationTimestamp": 1744371527,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-6",
+        "source-7",
+        "source-8",
+        "source-9"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH"
+        },
+        "amount": "22.51",
+        "usdValue": 35280.8234,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1744371300,
+          "unitPriceUsd": 1567.34,
+          "sourceIds": [
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "symbol": "USDC"
+        },
+        "amount": "27260",
+        "usdValue": 27260,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1744371527,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "symbol": "USDC"
+        },
+        "amount": "17.743546",
+        "usdValue": 17.743546,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1744373411,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-6"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH"
+        },
+        "amount": "0.007012217948887448",
+        "usdValue": 10.955678956803283,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1744372862,
+          "unitPriceUsd": 1562.37,
+          "sourceIds": [
+            "source-8"
+          ]
+        },
+        "sourceIds": [
+          "source-6"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 8453,
+          "tokenAddress": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH"
+        },
+        "amount": "0.001228897073801118",
+        "usdValue": 1.9153589792264225,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1744374942,
+          "unitPriceUsd": 1558.6,
+          "sourceIds": [
+            "source-9"
+          ]
+        },
+        "sourceIds": [
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1744375129,
+    "notes": "Gross depletion of the two wallets that had approved the helper, from receipt Transfer logs. (1) Anchor source-1, attacker 0xcfad03a6 via 0x780e5cb8: WETH log 103 moves 22.51 WETH and USDC log 104 moves 27,260 USDC from operator 0xddddf3d8 to 0x780e5cb8. (2) source-6, second actor 0x287c4b62 via 0xfafd9462, each through the same callback: 17.743546 USDC from creator 0x06a4af9c (block 28792032, log 398), 0.007012217948887448 WETH from 0xddddf3d8 (28792072, log 579) and 0.001228897073801118 WETH from 0x06a4af9c (28792891, log 426). WETH is valued at the latest DefiLlama Base WETH point at or before each leg; USDC at par. The attacker had no swap or flash input, so nothing is netted. 0.506734 USDC left in 0xddddf3d8 was never taken."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x607742a2adea4037020e11bb67cb98e289e3ec7d",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x607742a2adea4037020e11bb67cb98e289e3ec7d",
+        "codeHash": "0x37f5f4152632fdcf5f2137537f25c8fe575d7ad6fbf52e8979f2901542731d16"
+      },
       "deployment": {
-        "timestamp": 1744282845
+        "timestamp": 1744282845,
+        "blockNumber": 28746749,
+        "transactionHash": "0x6ff1e5a16b5f430a38378e957fb3ac696a97494169d4dc539f86abca3dcb21e9",
+        "transactionIndex": 174,
+        "creatorAddress": "0x06a4af9cd6528707a370977132b66eaf7daae9a1"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1744285471,
+        "blockNumber": 28748062,
+        "transactionHash": "0xbc95a35a9decb8082c0229fe312137d302406068af8d86c9b7d18f3a5f60b59c",
+        "transactionIndex": 2,
+        "logIndex": 0,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "callData": "0xdd62ed3e000000000000000000000000ddddf3d84a1e94036138cab7ff35d003c1207a77000000000000000000000000607742a2adea4037020e11bb67cb98e289e3ec7d",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x0000000000000000000000000000000000000000000000056bc75e2d63100000"
+        },
+        "description": "Operator wallet 0xddddf3d8 approved the helper for USDC, so allowance(0xddddf3d8, helper) went from 0 to 1e20 units. It is the later of the two standing allowances the anchor draws on; the WETH allowance (0 -> 100 WETH) came at block 28748050, index 4. Each is necessary for its part of the drain, and the helper holds no funds itself. The creator's own earlier allowances guarded only about $20 at the exploit. The approval came before the operator's first swap through the helper (block 28748654)."
       },
-      "codeAgeSeconds": 88682,
-      "failureModeId": "provisional:eip155:8453:0x1a6002d8aee205dff67cb2cdaf60569721655857d49ffe2ce81e10fde8c45946:failure-1",
+      "codeAgeSeconds": 86056,
+      "failureModeId": "failure:unverified-6077-unauthenticated-v3-callback-payer",
       "evidence": {
         "identitySourceIds": [
-          "source-2"
+          "source-1",
+          "source-3",
+          "source-10"
         ],
-        "ageSourceIds": []
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-5",
+          "source-10"
+        ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "The helper is unverified; the callback logic is established from bytecode and the exploit traces, not from source."
+        ],
+        "reviewSourceIds": [
+          "source-10"
         ]
       }
     }
@@ -75,13 +214,73 @@
       "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
       "commit": "ad353ba25fbb897c56d64c28ce92ee10ac68cad2",
       "path": "src/test/2025-04/Unverified_6077_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0x6ff1e5a16b5f430a38378e957fb3ac696a97494169d4dc539f86abca3dcb21e9"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0xc8ee6e6c6694a0894c097e0c6e09f802b956ac7a71db29b497a2bb6ac45b59f6"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 8453,
+      "transactionHash": "0xbc95a35a9decb8082c0229fe312137d302406068af8d86c9b7d18f3a5f60b59c"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction-set",
+      "chainId": 8453,
+      "transactionHashes": [
+        "0x7ac02633bbf0b8c21e7ad822bbf4182a3a1f9acfe42529aeeceba005f0d182d5",
+        "0x366c2ff400a174306dcdda46640753cbbd1ad23c08e02285ae7a7c0bf229b0db",
+        "0xcf7d2751336cfb410c23afa729c2119b34c4beb65395bd3695c70fa2cbdac42d"
+      ]
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1744371300/base:0x4200000000000000000000000000000000000006?searchWidth=300",
+      "observedAt": 1796085413
+    },
+    {
+      "id": "source-8",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1744373200/base:0x4200000000000000000000000000000000000006?searchWidth=600",
+      "observedAt": 1796085413
+    },
+    {
+      "id": "source-9",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1744374900/base:0x4200000000000000000000000000000000000006?searchWidth=300",
+      "observedAt": 1796085413
+    },
+    {
+      "id": "source-10",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T00:38:06Z",
+      "note": "Reviewed anchor, root cause, campaign, loss, artifact identity and age history on a Base archive RPC (eth_getTransactionReceipt, eth_getCode, eth_call, debug_traceTransaction callTracer) and Etherscan v2 chainid 8453 (getcontractcreation, getsourcecode, txlist, txlistinternal, getLogs). The helper 0x607742a2 is unverified, so it was read from bytecode (cast disassemble).\n\nROOT CAUSE. The runtime (keccak 0x37f5f415...) has two entries. 0x3f1caa96(pool, zeroForOne, amount, minOut, deadlineBlock) requires block.number <= deadline ('E45') and calls pool.swap(CALLER, zeroForOne, amount, priceLimit, abi.encode(CALLER, minOut)). uniswapV3SwapCallback 0xfa461e33(int256 d0, int256 d1, bytes data) requires d0 > 0 or d1 > 0 and decodes (payer, minOut) from data. It requires the negated negative delta to be >= minOut ('E1'). If d0 > 0 it runs IERC20(CALLER.token0()).transferFrom(payer, CALLER, d0) ('E6'); otherwise, if d1 > 0, it does the same with token1() ('E7'). Nothing checks that CALLER is a factory pool or that the callback follows a swap the helper started. Any caller can therefore name any address that approved the helper as payer and supply its own token address and amount. The bytecode has no SLOAD, SSTORE, DELEGATECALL or SELFDESTRUCT. It is a stateless direct runtime with no owner or upgrade path.\n\nANCHOR. In source-1 (block 28791090, idx 57, status 1), EOA 0xcfad03a6 calls 0x2248371a(helper) on 0x780e5cb8. 0xcfad03a6 created that contract at 28790960 (tx 0x303460cf, nonce 0), after receiving gas funds at 28789955. The callTracer shows two calls from 0x780e5cb8 to helper.fa461e33. Each has d0 = -125859570852398 and data = (0xddddf3d8, 99850000000000): first d1 = 22.51e18, then d1 = 27,260e6. Each time the helper staticcalls 0x780e5cb8.token1(), which returns WETH and then USDC, and calls transferFrom(0xddddf3d8, 0x780e5cb8, d1). Receipt logs 103 (WETH, 22.51) and 104 (USDC, 27,260) confirm the transfers. Afterwards 0xcfad03a6 called 0x780e5cb8 with 0x6b784107 (28791152, 28791350), then sent WETH withdraw (28791392) and a USDC approval and Universal Router call (28791420, 28791546).\n\nEARLIEST EXERCISE AND CAMPAIGN. Etherscan getLogs for Approval (topic0 0x8c5be1e5) with topic2 = helper, over blocks 28746749-99999999 and any token, returns 9 rows, only WETH and USDC. The creator 0x06a4af9c approved WETH at 28747345 and USDC at 28747356/28747418, each 100e18 units. The operator 0xddddf3d8 approved WETH at 28748050 (idx 4, log 19) and USDC at 28748062 (idx 2, log 0), each 100e18 units. Both revoked after the exploit: 0xddddf3d8 at 28794276/28794289 and 0x06a4af9c at 28794500/28794525. No later approvals appear. Transfer logs with topic1 = each approver, for WETH and USDC over 28746749-28794600, number 8. Before the anchor there are only the approvers' own swaps into the WETH/USDC V3 pool 0xd0b53d92, in their own direct transactions: 0x06a4af9c at 28747428, and 0xddddf3d8 at 28749244 and 28749414. Helper txlist: 13 direct transactions, all from 0x06a4af9c (deployment plus 3f1caa96 swaps) or 0xddddf3d8 (3f1caa96 swaps). txlistinternal is empty. So source-1 is the first transfer from an approver that its owner did not initiate. After it, three source-6 transactions by 0x287c4b62 go through its contract 0xfafd9462 (created at 28792032), each a direct fa461e33 call with 0xfafd9462.token1() as the token. They take 17.743546 USDC from 0x06a4af9c (28792032, idx 143, log 398), 0.007012217948887448 WETH from 0xddddf3d8 (28792072, idx 184, log 579) and 0.001228897073801118 WETH from 0x06a4af9c (28792891, idx 190, log 426). These are the only other outgoing transfers before the revocations. Balances by eth_call: at block 28791089, 0xddddf3d8 held 22.517012217948887448 WETH and 27,260.506734 USDC, and 0x06a4af9c held 0.001228897073801118 WETH and 17.743546 USDC; at 28791090 0xddddf3d8 held 0.007012217948887448 WETH and 0.506734 USDC. Allowances of 0xddddf3d8 to the helper: WETH 100e18 at 28791089 and 77.49e18 at 28791090; USDC 1e20 down to 99999999952167661066; both 0 at 28794289.\n\nAGE. Etherscan getcontractcreation and the receipt of source-3 (0x6ff1e5a1, block 28746749, idx 174, status 1, contractAddress = helper) show creation by EOA 0x06a4af9c. keccak(eth_getCode) is empty at 28746748 and 0x37f5f415... at 28746749, 28791089 and 28794600, so the code did not change. The helper has no storage, so it has no internal configuration. Its only exploitable state is the token allowances granted to it. allowance(0xddddf3d8, helper) by eth_call: WETH 0 at 28748049 and 1e20 at 28748050 (source-4). USDC 0 at 28748061 and 1e20 at 28748062 (source-5, Approval log 0). The anchor drains 0xddddf3d8 through exactly these two allowances, and without them the defect yields nothing. The creator's allowances, from 28747345, guarded about 0.0012 WETH and 17.74 USDC at the exploit. The USDC approval, the later of the two the anchor uses, is the last necessary wiring and so the age reset. This follows the dataset's SwapGuard and AFX allowance resets. Age: 1744371527 - 1744285471 = 86,056 s. Deployment-based age would be 88,682 s, the seed value.\n\nLOSS. Gross depletion of the approving wallets: 22.51 WETH + 27,260 USDC (anchor), plus 17.743546 USDC, 0.007012217948887448 WETH and 0.001228897073801118 WETH (source-6). There was no attacker input to net. WETH is valued at the latest DefiLlama base:WETH point at or before each leg, none later than realizedAt 1744375129: 1567.34 at 1744371300, 1562.37 at 1744372862 and 1558.6 at 1744374942. USDC is valued at par. The 22.51 WETH was unwrapped and the USDC swapped on deep markets, so the disposal did not move the reference price. Total: 62,571.437983936026 USD. The seed's 62.3k is close."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-10"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2025-04/Unverified_6077_exp.sol",
+    "seed:unverified-6077:2025-04-11:unverified-6077"
+  ]
 }

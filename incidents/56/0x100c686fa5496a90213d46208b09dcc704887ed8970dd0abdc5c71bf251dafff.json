@@ -1,0 +1,225 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:56:0x100c686fa5496a90213d46208b09dcc704887ed8970dd0abdc5c71bf251dafff",
+  "protocol": {
+    "name": "HPAY",
+    "slug": "hpay"
+  },
+  "name": "HPAY MintableAutoCompundRelockBonus vault exposes an unauthenticated setToken, so a worthless token can be staked and HPAY withdrawn against it",
+  "incident": {
+    "chainId": 56,
+    "exploit": {
+      "transactionHash": "0x100c686fa5496a90213d46208b09dcc704887ed8970dd0abdc5c71bf251dafff",
+      "blockNumber": 22280902,
+      "transactionIndex": 124,
+      "timestamp": 1666090984
+    },
+    "attackerAddresses": [
+      "0xab74fbd735cd2ed826b64e0f850a890930a91094",
+      "0x10fc0476a67c84d8b8ddb143a0fe9ee207b71d2c",
+      "0x25889321b095f591c7fe926b84dfa79321eff916",
+      "0xb1545b1c660e40b5115a426501fea70288255d2c"
+    ]
+  },
+  "summary": "HPAY's bonus staking vault, proxy 0xf8bc1434 running MintableAutoCompundRelockBonus 0xe9bc03ef, has setToken(address) with no access modifier. It overwrites both configuration.stakingToken and configuration.rewardsToken. stake() pulls the configured token and credits _balances[msg.sender] in raw units, and withdraw() pays out whatever token is configured at that moment. In the anchor, attack contract 0x10fc0476 called setToken with its own 100M-supply token 0xe3ea6e35, staked it (98M credited after the 2% stake tax) and set the token back to HPAY in the same transaction. Its later withdraw() calls paid real HPAY from the other stakers' deposits against the fake balance. The attacker EOA 0xab74fbd7 repeated the pattern with two more contracts and fake tokens. Over 30 successful withdrawals it took 29,767,500 HPAY, nearly all of the vault's 30.40M HPAY, and sold it into the HPAY/WBNB pair for 115.16 WBNB. The seed's anchor 0x62e959fe was only the attacker's transfer of its fake token to its own contract. The project removed setToken in an upgrade at block 22282118.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 31456.64015151594,
+      "valuationTimestamp": 1666091644,
+      "method": "realised-proceeds",
+      "sourceIds": [
+        "source-1",
+        "source-4",
+        "source-7"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xc75aa1fa199eac5adabc832ea4522cff6dfd521a",
+          "symbol": "HPAY"
+        },
+        "amount": "29767500",
+        "usdValue": 31456.64015151594,
+        "valuation": {
+          "method": "realised-proceeds",
+          "timestamp": 1666091644,
+          "unitPriceUsd": 0.001056744441136002,
+          "sourceIds": [
+            "source-4",
+            "source-7"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-4"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "HPAY that the vault paid to the three attack contracts across 30 successful withdraw() transactions (source-4). Each withdrawal sent 98% of the requested amount to the attack contract and the 2% unstake tax to the configured fee address 0x50720e10. Leg 1, contract 0x10fc0476 (fake token 0xe3ea6e35), made 21 withdrawals at blocks 22280953-22281159 for 24,990,980 HPAY. Leg 2, 0x25889321 (fake token 0xf73bfe09, staked in 0xf506a70c at block 22281246), made 5 withdrawals at 22281268-22281334 for 4,460,960 HPAY. Leg 3, 0xb1545b1c (fake token 0x2e9a99c0, staked in 0x0df08779 at 22281440), made 4 withdrawals at 22281449-22281557 for 315,560 HPAY. The total is 29,767,500 HPAY. HPAY.balanceOf(vault) fell from 30,404,629.833794213789798633 at block 22280901 to 29,629.833794213789798633 at 22281557, a fall of 30,375,000. That is the 29,767,500 to the attacker plus 607,500 of unstake tax. The tax went to the project's own fee address and is not counted as stolen. The fee address also received 457.653806665563082147 HPAY that the vault freshly minted as compounded rewards, which is likewise not counted. Each contract sold everything it received through the PancakeSwap router. HPAY's 4% transfer tax sent 1,190,700 HPAY to the token contract, and 28,576,800 HPAY reached pair 0xa0a1e757. The pair's WBNB Transfer logs to the router total 115.16251199529907595 WBNB (103.837596, 10.618533 and 0.706383 by leg). The dump moved the pair's reserves from 270.01 WBNB / 38.28M HPAY at 22280901 to 155.19 WBNB / 66.69M HPAY at 22281557, so the stolen quantity is valued by those realised proceeds. They are priced at DefiLlama WBNB 273.15 (point 1666091834, queried for the largest disposal at 1666091644). DefiLlama quotes over the window from 1666090939 to 1666092746 range from 272.98 to 273.43, about 0.16%. The attacker's later 10 BNB and 105.98 BNB outflows (0x4b21293d, 0x6c778227) match the seed's ~115 BNB. No other actor used setToken before the fix (see the review note).",
+    "realizedAt": 1666092949
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xf8bc1434f3c5a7af0be18c00c675f7b034a002f0",
+      "relationship": "proxy",
+      "codeArtifact": {
+        "address": "0xe9bc03ef08e991a99f1bd095a8590499931dcc30",
+        "codeHash": "0x0d404dfcbaa903b1118aec064ce33614101bc662d7a0dff3b9f7703b94e4acbb"
+      },
+      "deployment": {
+        "timestamp": 1653461556,
+        "blockNumber": 18102591,
+        "transactionHash": "0xf25cde0dc7524b80b8ea415ec37cbb8179c493c0a6cef02c727a7b7eaebba2c7",
+        "transactionIndex": 37,
+        "creatorAddress": "0x346abb57cfb43ad3bb8210e3dd1db12353160a0b"
+      },
+      "ageReset": {
+        "kind": "implementation-change",
+        "timestamp": 1666002768,
+        "blockNumber": 22251810,
+        "transactionHash": "0x0fab65990fadf633bf179e972db0cc432e008e5fe0df41998f0acfc5e6b22866",
+        "transactionIndex": 128,
+        "logIndex": 363,
+        "mechanism": {
+          "type": "event",
+          "address": "0xf8bc1434f3c5a7af0be18c00c675f7b034a002f0",
+          "eventTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "codeAddressLocation": "topic1-address"
+        },
+        "description": "ProxyAdmin 0xb329fc0d upgrade(proxy, 0xe9bc03ef), sent by the deployer 0x346abb57, is the last of 8 pre-exploit Upgraded events. The EIP-1967 implementation slot reads 0xe9bc03ef from 22251810 through 22281557, the attacker's last withdrawal. setToken (0x144fa6d7) first appeared in implementation 0xef1ab436 (Upgraded at 22230896). The three intermediate implementations, 0xc968f0da, 0x31d0fff3 and 0xff47f9a8, all contain the selector, and the two verified ones have the same unguarded body. The age is measured from the latest code activation. No later configuration is needed: stakingToken and rewardsToken (slots 161 and 162) hold HPAY at every sampled block, and the vault's HPAY balance only sets the exposure."
+      },
+      "codeAgeSeconds": 88216,
+      "failureModeId": "failure:hpay-bonus-vault-unauthenticated-settoken",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-4",
+          "source-8"
+        ],
+        "ageSourceIds": [
+          "source-5",
+          "source-6",
+          "source-8"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "Age-basis alternative: setToken was first activated with implementation 0xef1ab436 (Upgraded at block 22230896, index 79, log 95, tx 0xa5d5a590, 1665939456), giving 151,528 s. Three further upgrades on 2022-10-17 replaced the implementation without adding an access check, so the measured artifact is the one that executed, activated at 22251810."
+        ],
+        "reviewSourceIds": [
+          "source-8"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x100c686fa5496a90213d46208b09dcc704887ed8970dd0abdc5c71bf251dafff"
+    },
+    {
+      "id": "source-2",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "b3719ce7fb93ee6f743853ede9471e1a8bed1de0",
+      "path": "src/test/2022-10/HPAY_exp.sol"
+    },
+    {
+      "id": "source-3",
+      "type": "post-mortem",
+      "url": "https://twitter.com/Supremacy_CA/status/1582345448190140417"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction-set",
+      "chainId": 56,
+      "transactionHashes": [
+        "0x100c686fa5496a90213d46208b09dcc704887ed8970dd0abdc5c71bf251dafff",
+        "0xf506a70cdd65597ab68039e60d4886176da18c08b5f2ec86626b4e888f2aa228",
+        "0x0df08779d91f8af1ada16ef79d305445c3a1f8e761f189cf637a5945a52cb39c",
+        "0x35898208bd8a4bf1d7c8fd69aef47263fca827d77937a6feed4bcc4e62e97cc4",
+        "0x00a8dc1a421507ad5f75a391873d02793a2afa67026992a0caeffd09094d2ccd",
+        "0x4c2a6585aee578919414349169102aef9d03654d634fcf2c90421dee082e630f",
+        "0xb1bb62801f068c7b2fe64d079656228b781990358c1c7aa415fa3e4cba509c03",
+        "0xb4aeaae24abcad2b810161213d31c234f2117f0064f32c193c9aa9d8281d912f",
+        "0x2662723099bdb80aff85b79b0138cd9912cd4dd2e7cba9f16460ace5d7b2b61b",
+        "0x4e2932f330edd6815f6cd1c068ef8f3cf6053723258f1dd0fb668b6a0aee2e43",
+        "0xd87e4a354b36feb9aa2f90b07255dd253dfaa6deeba7caeb9626cb14b57d866d",
+        "0x758c3795baaabcc30da9d8d8be294e3b5c13db551fc48e68df6c46d2c5e83810",
+        "0x732e62430e1e3cd50cb570e1904b95096fb4cefffc15e0ab38ee63884764d5d8",
+        "0xcb7db3ae47be294288960fb6bd260828b742917ca05044bc9caeb019a2c278d7",
+        "0x5e4ebaeeea877458b53c1af8bb3284e324d9666de6e11afa16a2d40f019002fb",
+        "0xba7dcb4201031801de174b2c72b972faa1baa1c6b4b4777884a872270ea264c8",
+        "0x9096e0af9bffdcda39b85cbb76c872566643a1f8b82307a0b5081dda1fbb4caf",
+        "0xba8b4b5d02e735093b15565ed47b98da1a529b56236ff70e0d7f593028ec5230",
+        "0x6e7738ba9260069eaeea962e879f9f8b5d9bc9c851eb0495bc4b31f8d8634f1e",
+        "0x30327915fd400b288136df4c7c34cd36b9b50f560e90b5e00597c74588ab6876",
+        "0x4422be2fd8dd3c2668e308992b410bfbcc1c989e26c593a13b6a970a3926890e",
+        "0xe3c6c92506ac609151d0ca559dda2c2f29603acb7614a3425f324b899f17dcf5",
+        "0x8c2e261f949696b00f98bb5382466396eed98b3d33d52a6cc76b0bfed97b2972",
+        "0x6a3a667e07f422a6cba196a22f34ae532b98aaa67b2bb0f696a0eafb3922307d",
+        "0xe992892c31da55788d81b44fd30e9bb7e5bdeeb2f4ff3aa5cf1edbba789438bd",
+        "0xfccfe03b602208b6cd6400efaced5679869fb10bb94f7d3622f47113bcd53eb8",
+        "0x09f5a2e18010f30c8a0e5a87807912d2d1f8eae496d837dc189963983809053d",
+        "0x942f13c790127ce19114185678f671be565917a241d17eeada6844649a3e3810",
+        "0x2cf903ba3f6a793107b898744010ec89dbf7a47cf7754a033aa9ed244bb7083e",
+        "0xe3b40813185d1539195b657d66f5f09a9d2466512943621e8b18fda9a4697fb6",
+        "0x36b28590c1f10f6fc64044d560c5ccab219ea62146a2a20488246560eacca1bb",
+        "0x9e4c12c519a7523cfda37b49f03ea1a62664f6c2f9b901d4106617bf134a1d49",
+        "0x0a9d4cc6166e47070f4bd721b9cf09578179afce9545f432cb57d6af1b1f11b0"
+      ]
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x0fab65990fadf633bf179e972db0cc432e008e5fe0df41998f0acfc5e6b22866"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xf25cde0dc7524b80b8ea415ec37cbb8179c493c0a6cef02c727a7b7eaebba2c7"
+    },
+    {
+      "id": "source-7",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1666091644/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796090258
+    },
+    {
+      "id": "source-8",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:58:33Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs with tx hashes re-resolved by (blockNumber, transactionIndex) through eth_getTransactionByBlockNumberAndIndex), and Etherscan v2 (chainid 56) getsourcecode, getcontractcreation and txlist.\n\nROOT CAUSE. Proxy 0xf8bc1434 is a verified TransparentUpgradeableProxy (solc 0.7.6). Its admin slot holds ProxyAdmin 0xb329fc0d. Implementation 0xe9bc03ef is verified as MintableAutoCompundRelockBonus (solc 0.8.9). setToken(address _addr) is public with no modifier and sets configuration.stakingToken = configuration.rewardsToken = _addr. Every other setter (setRewardRate, setStartTime and the others) is onlyRole(DEFAULT_ADMIN_ROLE). stake() pulls configuration.stakingToken through takeStakeTax (2% to taxConfiguration.feeAddress) and credits _balances[msg.sender] in raw units. withdraw() checks _amount <= _balances[msg.sender], then FixedTimeLockStaking._withdraw transfers configuration.stakingToken, less the 2% unstake tax. A caller can therefore stake any token it mints and withdraw HPAY 1:1 against it.\n\nANCHOR. Source-1 (block 22280902, index 124, 1666090984): EOA 0xab74fbd7 calls attack contract 0x10fc0476 deposit(0xe3ea6e35). callTracer shows four steps. First, proxy.setToken(0xe3ea6e35), delegated to 0xe9bc03ef. Second, fake.approve(vault). Third, proxy.stake(100,000,000e18): fake transferFrom moves 2M to fee address 0x50720e10 (log 422) and 98M to the vault (log 424), and the vault emits Staked(0x10fc0476, 98,000,000e18) (log 426). Fourth, proxy.setToken(HPAY 0xc75aa1fa). Slots 161 and 162 (stakingToken and rewardsToken) read HPAY at 22280901 and 22280902. The fake token 0xe3ea6e35 and contract 0x10fc0476 were created by the EOA at nonces 0 and 1 (blocks 22280818 and 22280845). The seed anchor 0x62e959fe (22280853, nonce 2) is the EOA's transfer of 100M fake tokens to 0x10fc0476, which is setup and touches no victim code.\n\nCAMPAIGN AND EARLIEST EXERCISE. The Etherscan txlist of the EOA has 65 transactions. There are three legs, each made of a fake-token creation, an attack-contract creation, a funding transfer, deposit() and repeated withdraw(): (1) 0x10fc0476 with fake token 0xe3ea6e35; (2) 0x25889321 with 0xf73bfe09 (deposit 0xf506a70c, 22281246); (3) 0xb1545b1c with 0x2e9a99c0 (deposit 0x0df08779, 22281440). There are 30 successful withdrawals at 22280953-22281557 and 18 reverted ones. Later burns() calls are on the attacker's own tokens. To find any setToken use, every transaction that emitted a log from the proxy between 22230896 (when setToken first appeared) and 22300000 (47 transactions) was traced with callTracer, along with every direct proxy transaction in Etherscan txlist (553 in total; none in this window calls 0x144fa6d7). The only calls to 0x144fa6d7 are the six in the three deposit transactions. A setToken call in a transaction with no proxy log would leave a non-HPAY value in slot 161, but slots 161 and 162 hold HPAY at 18200000, 22230895, 22230896, 22251809, 22251810, 22280901, 22280902, 22281557 and 22281762. Upgrades followed at 22281762 (0xd12e82be), 22282118 (0x624822cf), 22282944 and 22285285. 0x624822cf and every later implementation lack the 0x144fa6d7 selector. The anchor is therefore the earliest successful use, and the campaign is these three legs.\n\nLOSS. From the receipt Transfer logs of the 30 withdrawals, vault to attack contracts: 29,767,500 HPAY (24,990,980 + 4,460,960 + 315,560 by leg). Vault to fee address 0x50720e10: 607,957.653806665563082147, which is the 607,500 unstake tax plus 457.653806665563082147 HPAY minted to the vault as compounded rewards and passed through. HPAY.balanceOf(vault): 30,404,629.833794213789798633 at 22280901, 29,629.833794213789798633 at 22281557. The attackers sold 28,576,800 HPAY to pair 0xa0a1e757 after the 1,190,700 HPAY transfer tax, and the pair sent 115.16251199529907595 WBNB to the router. The attack contracts held no HPAY or WBNB afterwards. Valued at DefiLlama WBNB 273.15 (source-7): 115.16251199529907595 x 273.15 = 31,456.64 USD. Neither the unstake tax kept by the project's fee address nor the HPAY's endogenous market value is added.\n\nTARGET IDENTITY AND AGE. getcontractcreation: proxy created in 0xf25cde0d (block 18102591, index 37, 1653461556) by EOA 0x346abb57. Implementation 0xe9bc03ef created in 0xa391ed36 (22251807, index 71) by the same EOA; eth_getCode is empty at 22251806. keccak(runtime) of 0xe9bc03ef is 0x0d404dfcbaa903b1118aec064ce33614101bc662d7a0dff3b9f7703b94e4acbb (12,583 bytes) at 22251807 and at 22280901. Upgraded logs on the proxy over 18000000-22280853 are: 0x71131055 (18308242), 0xc35e2db4 (18308410), 0x7e846d76 (18366509), 0xef1ab436 (22230896), 0xc968f0da (22245969), 0x31d0fff3 (22251717), 0xff47f9a8 (22251783) and 0xe9bc03ef (22251810, index 128, log 363, tx 0x0fab6599). The constructor implementation 0x7fb5545d emitted no event. None of the runtimes before 0xef1ab436 contains the PUSH4 0x144fa6d7. All five from 0xef1ab436 onwards do, and verified 0xef1ab436, 0xc968f0da and 0xe9bc03ef have the same setToken body. The EIP-1967 slot reads 0xe9bc03ef at 22251810, 22280901 and 22281557. Age: 1666090984 - 1666002768 = 88,216 s. Configuration between the upgrade and the exploit only sets exposure: addHolders (22251720) and the vault's HPAY deposits."
+    },
+    {
+      "id": "source-9",
+      "type": "post-mortem",
+      "url": "https://www.cnblogs.com/ACaiGarden/p/16872933.html"
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-8"
+    ]
+  },
+  "discovery": [
+    "dfhl:src/test/2022-10/HPAY_exp.sol",
+    "seed:hpay:2022-10-18:hpay-bonus-vault-settoken-reward-token-swap"
+  ]
+}

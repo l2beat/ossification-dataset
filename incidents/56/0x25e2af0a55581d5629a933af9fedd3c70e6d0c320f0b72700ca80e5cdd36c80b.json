@@ -15,27 +15,66 @@
       "timestamp": 1713250270
     },
     "attackerAddresses": [
-      "0x306174b707ebf6d7301a0bcd898ae1666ec176ae"
+      "0x306174b707ebf6d7301a0bcd898ae1666ec176ae",
+      "0x797acb321cb10154aa807fcd1e155c34135483cd",
+      "0xe9067cdd89ed207c86ac044c76fd1eaab81b39cf",
+      "0x27055ae433e9dcb30f6ebcc1a374cf5cc03c484e",
+      "0x039e0dc8e7f7385410d063566c7b0e5a588f1174"
     ]
   },
-  "summary": "On each transfer into the MARS/WBNB pair 0x27a792d5 (a sell), the closed-source MARS token burns MARS from the pair's own balance (Transfer pair -> 0x0) and calls pair.sync() before the sold tokens arrive. Repeated sells therefore ratchet down the recorded MARS reserve and raise the WBNB price. The attacker flash-borrowed 350 WBNB from PancakeV3, bought in 1000-MARS chunks through fresh receiver contracts, and sold back in 1000-MARS chunks, triggering 195 burn+sync cycles. The seed and PoC 'reflection' description does not match the receipt.",
+  "summary": "On every transfer into its MARS/WBNB PancakeSwap pair 0x27a792d5 (a sell), the closed-source MARS token burns burnRate/100 times the seller's net amount (2.05x at the exploit) out of the pair's own MARS balance and calls pair.sync() before the sold tokens arrive. Each sell therefore lowers the recorded MARS reserve by more than it adds and raises the WBNB price, so buying and then selling back in chunks in one transaction extracts WBNB. The attacker flash-borrowed 350 WBNB, bought in 1000-MARS chunks through fresh receiver contracts and sold back in 1000-MARS chunks, triggering 195 burn+sync cycles; a copycat and the attacker's second transaction repeated it within 52 blocks. The seed and PoC 'reflection' description does not match the receipts.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 100000,
+      "amount": 75456.38907066478,
       "valuationTimestamp": 1713250270,
-      "method": "unspecified",
-      "sourceIds": []
+      "method": "incident-price",
+      "sourceIds": [
+        "source-1",
+        "source-8",
+        "source-9",
+        "source-10",
+        "source-11"
+      ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported $100,000 is unverified. Source-1 alone depletes the pair by 21.207690225708611838 WBNB. The campaign includes a copycat (-33.23 WBNB), the attacker's second transaction (-82.71 WBNB) and further multi-burn transactions (source-5), so the full gross depletion is unresolved."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+          "symbol": "WBNB"
+        },
+        "amount": "137.153535463619279851",
+        "usdValue": 75456.38907066478,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1713250270,
+          "unitPriceUsd": 550.16,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8",
+          "source-9",
+          "source-11"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "realizedAt": 1713250426,
+    "notes": "Gross WBNB depletion of the MARS/WBNB pair 0x27a792d5da0307fec5d0ada95268da931baa1a06 across the three same-defect round-trip transactions, from receipt Transfer logs: 21.207690225708611838 (source-1, attacker 0x306174b7), 33.234581594628596210 (source-8, copycat 0x27055ae4, block 37903301) and 82.711263643282071803 (source-9, the attacker's second transaction, block 37903352). Each figure is the pair's net WBNB change within its transaction, so the attackers' flash-loaned WBNB buys are already netted out. The token's own fee swaps paid part of the outflow to protocol recipients 0x0696e4d0 and 0x810b681e (71.71 WBNB in total); as in the TENDRIL and SKYDAO records that routing is still pair depletion and is not deducted. The attackers kept 5.10, 12.03 and 47.46 WBNB after 0.85 WBNB of PancakeV3 flash fees. The pair's LP supply is 99.997% held by the zero address (every mint adds liquidity with LP minted to 0x0), so the reserve was locked liquidity backing MARS holders. Burned MARS is not valued. Holders who later split ordinary sells into many chunks (33 sell-only multi-burn transactions, -13.06 WBNB pair net) also benefited from the burns, but they sold MARS acquired outside the transaction and their excess over a single sale cannot be isolated, so they are not counted. WBNB is valued at DefiLlama's 550.16 USD (point 1713250330) for all three transactions, which span 156 seconds."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x436d3629888b50127ec4947d54bb0ab1120962a0",
       "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x436d3629888b50127ec4947d54bb0ab1120962a0",
+        "codeHash": "0x581a13ad3dea8b0954e8aef8afa97b49fe4e26ec7b1717d83d6d2638d251cec6"
+      },
       "deployment": {
         "timestamp": 1713151214,
         "blockNumber": 37870344,
@@ -44,33 +83,45 @@
         "creatorAddress": "0xb61caff7e185eb0815a6c738a999ab47a2fe7c52"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Provisional deployment basis. User sells were gated until block 37901366, and the owner configured burn parameters afterwards. Which persistent change, if any, is the latest causal reset is unresolved (source-5)."
+        "kind": "configuration-change",
+        "timestamp": 1713158065,
+        "blockNumber": 37872626,
+        "transactionHash": "0x47aacfd0294ec5372d812b30c47cabe9d519ee9ba8fabf56d368d98f03e2ce91",
+        "transactionIndex": 80,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0x436d3629888b50127ec4947d54bb0ab1120962a0",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000020",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000661e0931"
+        },
+        "description": "The token's first BNB mint (0.1 BNB from 0x85483a07) initialised the pool: it seeded the MARS/WBNB pair with LP minted to the zero address, set initialPool (slot 0xf) to 1 and wrote startTime (slot 0x20) = block time + 1 day = 1713244465. Every transfer into the pair reverts with custom error 0x51ce60ad while startTime is zero or in the future, so this write, with the liquidity it added, armed the sell-burn path that opened at block 37901366. burnRate (slot 0x19) was already 200 from the constructor; later owner changes to burnRate (220, 205), the per-transfer cap everyTimeTxLimitAmount (slot 0x17: 1000e18 -> 10e18 -> 1000e18), overFlowBurnAmount and totalMintCount only change size or are off the sell path."
       },
-      "codeAgeSeconds": 99056,
-      "failureModeId": "provisional:eip155:56:0x25e2af0a55581d5629a933af9fedd3c70e6d0c320f0b72700ca80e5cdd36c80b:failure-1",
+      "codeAgeSeconds": 92205,
+      "failureModeId": "failure:mars-sell-burns-pair-reserve-and-syncs",
       "evidence": {
         "identitySourceIds": [
           "source-1",
           "source-5",
-          "source-6"
+          "source-6",
+          "source-11"
         ],
         "ageSourceIds": [
-          "source-5",
-          "source-6"
+          "source-6",
+          "source-7",
+          "source-11"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Source is unverified. The burn-on-sell mechanism is established behaviourally from receipts and traces, but its code-level trigger and parameters are not.",
-          "Age basis unresolved. A user transfer to the pair reverts with custom error 0x51ce60ad through block 37901365 and passes from 37901366, when users' BNB mint transactions ran; the first burns are at 37901367. Owner calls setBurnRate(220) (block 37898171), setOverFlowBurnAmount(1e24) (37898179), setTotalMintCount(10) (37901326; slot 0xe 2 -> 10) and unknown selector 0x7700d8cf (10e18 at 37898176, 1000e18 at 37901400) all precede the exploit. Which of these, or the mint-threshold crossing, is necessary to the burn path needs bytecode analysis."
+          "The token is unverified. The sell hook's burn amount (net sell x burnRate/100), its dependence on slot 0x19 and the startTime gate are established from receipts, callTracer output and read-only debug_traceCall state-override probes of an ordinary holder transfer, not from source.",
+          "The startTime/pool-initialisation write was made by the first public mint rather than an owner setter; it is treated as the causal configuration change because it is the latest persistent write without which no sell (and no pair liquidity) existed. Measured from deployment instead, the age would be 99056 s."
+        ],
+        "reviewSourceIds": [
+          "source-11"
         ]
-      },
-      "codeArtifact": {
-        "address": "0x436d3629888b50127ec4947d54bb0ab1120962a0",
-        "codeHash": "0x581a13ad3dea8b0954e8aef8afa97b49fe4e26ec7b1717d83d6d2638d251cec6"
       }
     }
   ],
@@ -110,13 +161,45 @@
       "type": "onchain-transaction",
       "chainId": 56,
       "transactionHash": "0x08f66b84688622744404254d666e128020a85e35ce7f0ebd7074ab5f6de5d6e5"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x47aacfd0294ec5372d812b30c47cabe9d519ee9ba8fabf56d368d98f03e2ce91"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xf6775583a3a9d6c71f1fdedfd725e5d3b7e300277b5e2a158562149b8716cc16"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x2e4c71da3766dae55f8e3ba4df1a53146bb474b39a6bf056a0a64f29468e9546"
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1713250270/bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "observedAt": 1796074742
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:39:56Z",
+      "note": "Completes source-5. Reviewed anchor, root cause, campaign, loss, artifact identity and age history on BSC archive RPC (eth_getTransactionReceipt, eth_getCode, eth_getStorageAt, eth_call, debug_traceTransaction prestateTracer diffMode, debug_traceCall callTracer withLog with stateOverrides) and Etherscan v2 chainid 56 (getsourcecode: unverified; txlist; getLogs). MECHANISM. Read-only debug_traceCall at block 37903299 of an ordinary holder (0x559b12e73359c81a5ade28d0f2a68a41b36c67d5) transferring 100 MARS to the pair 0x27a792d5da0307fec5d0ada95268da931baa1a06 yields: 3 MARS fee to 0x112ef51e, Transfer pair -> 0x0 of 198.85 MARS (= 97 x burnRate 205 / 100), pair Sync, then the seller's 97 MARS into the pair. Overriding burnRate slot 0x19 to 0 removes the burn; to 100 burns exactly 97; totalMintCount (0xe) and overFlowBurnAmount (0x18) overrides change nothing; everyTimeTxLimitAmount (0x17) = 10e18 makes the 100-MARS transfer revert 'Exchange Overflow' (a per-transfer size cap); startTime (0x20) = 0 reverts. A sell therefore removes more MARS from the stored reserve than it adds, raising the WBNB price, and a same-transaction buy-then-chunked-sell round trip extracts WBNB. In source-1 the attacker flash-borrows 350 WBNB from PancakeV3 0x36696169, buys 1000 MARS at a time into fresh receivers, then sells 1000-MARS chunks, giving 195 pair burns (385,769 MARS) and 195 sync() calls; no DELEGATECALL from MARS. GATE AND AGE. Etherscan txlist of MARS and of owner 0xb61caff7 (blocks 37800000-38500000) and prestateTracer diffs: constructor sets burnRate 200, everyTimeTxLimitAmount 1000e18, maxTxAmount 1000e18; owner calls setMintWhiteList x5 (last 37870503), setDividend (37870356), setBurnRate 220 (37898171, slot 0x19 0xc8 -> 0xdc), 0x7700d8cf 10e18 (37898176, slot 0x17), setOverFlowBurnAmount 1e24 (37898179, slot 0x18), setTotalMintCount 10 (37901326, slot 0xe), 0x7700d8cf 1000e18 (37901400, slot 0x17 back to its constructor value) and setBurnRate 205 (tx 0xdede3ea3f8e00c0f19988e6c7dc9e4de76661125e2f306e4bf998e19181baea4, block 37902782); no ownership change. Binary search of startTime() over 37870344-37898170 finds 0 at 37872625 and 1713244465 at 37872626; source-7 (index 80, from 0x85483a071cddfa059f9a2d380d5bd4f3672d1ff9, value 0.1 BNB) is the token's first mint: its diff writes slot 0x20 0 -> 0x661e0931 (block time 1713158065 + 86400), slot 0xf 0 -> 1, and its logs add 0.095 WBNB + 633.33 MARS to the pair with LP minted to 0x0. eth_getStorageAt slot 0x20 is 0x661e0931 at 37872626, 37880000, 37890000, 37900000, 37901366 and 37903299. eth_call transfer to the pair reverts 0x51ce60ad at 37880000 and 37901365 and passes at 37901366; overriding slot 0x20 to 1 at 37901365 clears 0x51ce60ad (the holder's own mint lock then applies). The startTime/pool initialisation is therefore the latest persistent write necessary to the exploited path; the burnRate and per-transfer cap changes only scale it (cf. records treating maxTx and burn-rate changes as size-only). Age 1713250270 - 1713158065 = 92205 s. IDENTITY. Source-6 creates the token at block 37870344 index 96 (creator 0xb61caff7, also creating the pair); keccak256(eth_getCode) is empty at 37870343 and 0x581a13ad3dea8b0954e8aef8afa97b49fe4e26ec7b1717d83d6d2638d251cec6 at 37870344 and 37903299; no proxy. The same deployer's earlier tokens 0xf9a03bad/0xdec39b61 (runtime 0xfb770b95...) and 0x015afd45 (0xbe0c4e28...) are different runtimes and outside this record. EARLIEST USE AND CAMPAIGN. Etherscan getLogs for WBNB and MARS Transfer from/to the pair over 37870344-37990000 (12,617/13,495 WBNB and 26,373/16,793 MARS logs) grouped by transaction: burns start at 37901367 (7,223 transactions, 8,147 burn logs). Only three transactions both buy MARS from the pair and make two or more sells with burns: source-1, source-8 and source-9. The earlier multi-burn transactions 0x72a68a59 (37902011) and 0x6c5b5692 (37902549) are sell-bot transactions that transferFrom holders 0x8b9a88fd and 0xed6386e2 and sell their MARS in two legs to WBNB and USDT with no buy, so they are not round trips. LOSS. Receipt Transfer logs (pair net WBNB): source-1 -21.207690225708611838, source-8 -33.234581594628596210 (EOA 0x27055ae4, contract 0x039e0dc8, profit 12.032229033039500184), source-9 -82.711263643282071803 (attacker contract 0x797acb32, receiver 0xe9067cdd +47.463383593767914762); total 137.153535463619279851 WBNB. Pair LP totalSupply 107487.2369 with 107484.4353 at 0x0 at 37903299; reserves 2,381,583.48 MARS / 2,966.72 WBNB. DefiLlama WBNB 550.16 USD (source-10). Later large single sells from 37936626 (50,000-937,439 MARS, no burns) are a separate event and not part of this defect."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Earliest successful exercise unresolved: multi-burn transactions at blocks 37902011 and 37902549 precede source-1 (source-5).",
-      "Loss unresolved: the imported USD figure lacks provenance, and the full campaign's gross pair depletion has not been summed."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-11"
     ]
   },
   "discovery": [

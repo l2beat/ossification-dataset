@@ -114,19 +114,25 @@
           "source-2",
           "source-6",
           "source-8",
-          "source-10"
+          "source-10",
+          "source-14"
         ],
         "ageSourceIds": [
           "source-2",
-          "source-8"
+          "source-8",
+          "source-14"
         ]
       },
       "verification": {
-        "tier": "provisional",
+        "tier": "reviewed",
         "curveEligible": false,
         "limitations": [
-          "Acala's eth-rpc-adapter (https://eth-rpc-acala.aca-api.network, rpc_methods lists no debug_* method) cannot trace the exploit, so the verifier's execution-trace check for the lUSDC proxy -> LTokenRev2 DELEGATECALL is INCONCLUSIVE; execution is evidenced only by the 59 Transfer, 30 Mint and 29 Burn logs emitted by the proxy in source-1 and by the EIP-1967 slot value at block 5500950.",
-          "Not the knot even if promoted: its 5310412 reset precedes target-2's USDC collateral configuration at 5310416."
+          "Not the knot: this lUSDC instance's creation at 5310412:0 precedes target-2's USDC collateral configuration at 5310416:0 log 6, which completed the exploitable empty-reserve condition (same treatment as the dTRINITY dLEND cbBTC record).",
+          "Acala's eth-rpc-adapter serves no debug_* method, so the verifier's execution-trace check (lUSDC proxy -> LTokenRev2 DELEGATECALL) is INCONCLUSIVE. Substituted (source-14): the exploit is the only transaction of block 5500951, so state at 5500950 is its pre-state; at 5500950 the proxy's EIP-1967 slot and implementation() (eth_call from admin 0x015491ae) both return 0x073d27dc27ed45a671182a52b1555d3bca7a1be4, whose runtime hashes to the declared codeHash; the 1779-byte proxy runtime contains the slot constant and DELEGATECALL; the proxy emitted 59 Transfer, 30 Mint and 29 Burn logs in the exploit (Blockscout full log list, since RPC receipts are capped at 100 logs); and an eth_call replay of the exploit call at block 5500950 succeeds. The code-hash, deployment, creator (CREATE nonce 7 with receipt witness) and age-reset checks PASS."
+        ],
+        "reviewSourceIds": [
+          "source-8",
+          "source-14"
         ]
       }
     },
@@ -169,20 +175,26 @@
           "source-4",
           "source-6",
           "source-8",
-          "source-10"
+          "source-10",
+          "source-14"
         ],
         "ageSourceIds": [
           "source-3",
           "source-4",
-          "source-8"
+          "source-8",
+          "source-14"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Intended knot (latest reset, 2315269 s = 26.8 days) but held provisional: the Acala RPC has no debug_traceTransaction, so the verifier's execution-trace (LendingPool proxy -> implementation DELEGATECALL) and creator checks are INCONCLUSIVE. The proxy creation receipt has no log emitted by the proxy, so a create-nonce proof witness is unavailable; creation is evidenced by provider nonce 1 -> 2 across blocks 5310095/5310096, CREATE(0x5aa0f1456da50828f6efb5b751f51a402bb25bbd, nonce 1) = 0x2669ff3a081dda63e7c353b6df64fa33050a9d6d, empty code at 5310095, and ProxyCreated log 0 topic1 = the proxy.",
-          "Promote to reviewed/curveEligible only if a trace-capable Acala provider reproduces the anchors or the verifier accepts log-based execution evidence."
+          "Acala's eth-rpc-adapter serves no debug_* method, so the verifier's execution-trace (LendingPool proxy -> LendingPool implementation DELEGATECALL) and creator checks are INCONCLUSIVE. Substituted (source-14): EIP-1967 slot and implementation() (eth_call from admin 0x5aa0f145) at 5500950 = 0x560ac52e66f9d50152e500be0a579d3758da68fe with runtime hash equal to the declared codeHash, 200 FlashLoan / 260 ReserveDataUpdated / 1 Borrow logs emitted by the proxy in the exploit, and an eth_call replay of the exploit call at 5500950 that succeeds; creator by provider nonce 1 at 5310095 -> 2 at 5310096, CREATE(0x5aa0f145..., nonce 1) = 0x2669ff3a..., empty code at 5310095, and the provider's ProxyCreated log 0 (topic1 = the proxy) in the deployment receipt. The creation receipt has no log emitted by the proxy itself, so a schema create-nonce witness cannot be declared.",
+          "Age-history completeness relies on log inventories because Acala's eth_getLogs silently returns at most 100 logs per query and applies topic filters after that cap. The provider (14 logs), configurator (15) and lUSDC (19) inventories for blocks 0..5500950 are under the cap; the LendingPool proxy's 2275 logs for 5310096..5500950 were collected with bisected sub-100 ranges (source-14)."
+        ],
+        "reviewSourceIds": [
+          "source-8",
+          "source-14"
         ]
       }
     }
@@ -321,19 +333,29 @@
       "id": "source-13",
       "type": "post-mortem",
       "url": "https://blockchainreporter.net/starlay-finance-usdc-pool-compromised-invites-hacker-to-negotiate/"
+    },
+    {
+      "id": "source-14",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:06:13Z",
+      "note": "Independent re-review of the whole record with trace substitutes (Acala eth-rpc-adapter https://eth-rpc-acala.aca-api.network, eth_chainId 0x313; rpc_methods lists no debug_* method and no eth_getProof). Provider caveat found in this review: eth_getLogs returns at most 100 logs per query and applies topic filters after that cap (an unfiltered LendingPool query over 0..5500950 returns exactly 100 logs from 5331181..5382807, and a topic0 ReserveDataUpdated + topic1 USDC query over the same range returns 0 although 12 exist), so any inventory was trusted only when the address's unfiltered result was under 100; Blockscout's indexed getLogs is also incomplete on Acala (it returns 6 of the configurator's 15 logs and none of lUSDC's 19), so it was not used for completeness. ANCHOR: 0x73ea5ad1... receipt status 0x1, block 5500951, index 0, the block's only transaction, timestamp 1707377899, from EOA 0xe6f6d3cd to attack contract 0x009965f7 (Blockscout creator 0xe6f6d3cd, creation tx 0x355062fb). Blockscout /api/v2/transactions/<hash>/logs, paginated, gives 1338 logs: LendingPool proxy 0x2669ff3a 200 FlashLoan (all USDC, amount 15000000000, premium 13500000 = 9 bps; FLASHLOAN_PREMIUM_TOTAL() = 9 at 5310416 and 5500950, set only in initialize, no setter in the verified source), 260 ReserveDataUpdated, 30 Deposit, 29 Withdraw, 1 Borrow (135.0000012 DOT, 0x13a52456ae0); lUSDC 0x28a5afac 59 Transfer, 30 Mint, 29 Burn. First and last USDC ReserveDataUpdated liquidityIndex: 1000001568483512182406576692 and 1350000011748744083846816912048534518. eth_call getReserveData(USDC) at 5500950: index 1000001568483512182406576692, lUSDC scaledTotalSupply 1, totalSupply 1, USDC balance 0; at 5500951: index 1350000011748744083846816912048534518, scaledTotalSupply 3, totalSupply 4050000035, USDC balance 0. An eth_call replay of the anchor (from 0xe6f6d3cd, to 0x009965f7, same input and gas) at block 5500950 succeeds. Root cause re-read from Blockscout-verified source: LendingPool.flashLoan calls _reserves[asset].cumulateToLiquidityIndex(IERC20(lToken).totalSupply(), premium); ReserveLogic (linked library 0xbe89f672) declares cumulateToLiquidityIndex internal, so the defect is compiled into implementation 0x560ac52e; LToken.burn/mint use amount.rayDiv(index) guarded only by amountScaled != 0. Source-10's hashes reproduce as sha256 of the getsourcecode SourceCode string plus a trailing newline (jq -r convention): LendingPool c3b2ed7b... (927d9d63... without the newline). EARLIEST EXERCISE: lUSDC unfiltered eth_getLogs 0..5500950 = 19 logs (under the cap); a bisected scan of all LendingPool logs 5310096..5500950 in sub-100 ranges collects 2275 logs (no duplicates): 55 FlashLoan, all on DOT, none on USDC; 12 USDC ReserveDataUpdated (5403674..5500946, matching Blockscout). The only pre-exploit USDC index change, 1e27 -> 1000001568483512182139385979 at block 5428561, is ordinary interest on a 30 USDC variable borrow by 0x5c4a7ed0 (variable-debt 0xaa1ed280 mint at 5428554, burns at 5428561/5428571). LOSS: re-derived independently by block-level balances: eth_call balanceOf of DOT on lDOT 0x2a43c0d6, LDOT on lLDOT 0xb58cb2e3 and USDC on lUSDC for every block 5500950..5502396 (1447 blocks). All 50 source-9 transactions are status 0x1 from 0xe6f6d3cd in 50 distinct blocks 5500951..5502396. Sum of deltas over those 50 blocks: DOT -1118498433995600, LDOT -14373778782257000, USDC -3876; Blockscout /token-transfers of the other transactions in the three shared blocks (0xdab728df 5501686 -40000084618301 DOT, 0x3fc8440f 5502225 +277294655701 DOT, 0x2639a024 5502396 -5000000000 DOT, no LDOT/USDC) net -39727789962600 DOT, leaving attacker DOT -1078770644033000 exactly as claimed; LDOT and USDC match the claim directly. All other blocks net -46927464473750 DOT / +54273182273313 LDOT, so non-attacker flow totals -8665.525443635 DOT / +5427.3182273313 LDOT, matching source-7. Pool balances 1165428723585865 DOT / 14319511855841918 LDOT at 5500950 and 2825116515 / 6255858231 at 5502396. DefiLlama coins.llama.fi/prices/historical/1707377899 re-fetched: polkadot 6.93 (ts 1707378000), liquid-staking-dot 0.972385 (ts 1707377983); 107877.0644033 x 6.93 + 1437377.8782257 x 0.972385 = 2145272.744 USD. Oracle getAssetPrice at 5500950: USDC 1e18, DOT 6.9192e18, LDOT 0.980188710128166424e18. TARGET IDENTITY (pre-state = block 5500950 because the anchor is index 0): EIP-1967 slot 0x360894a1.. of lUSDC = 0 at 5310411, 0x073d27dc.. at 5310412 and 5500950; of the pool = 0 at 5310095, 0x560ac52e.. at 5310096 and 5500950. implementation() and admin() eth_call from the immutable admins at 5500950: lUSDC -> 0x073d27dc.., admin 0x015491ae (configurator); pool -> 0x560ac52e.., admin 0x5aa0f145 (provider). Proxy runtimes 1779 bytes each (keccak 0xceb7e8b2.. lUSDC, 0x4811778c.. pool, unchanged from creation block to 5500950) contain the EIP-1967 slot constant and DELEGATECALL. eth_getCode keccak: 0x073d27dc.. empty at 5310270, 0x7b687e25658ac3b6b560f790d9552663d7aa4d561d8a6ceeda219cb7fdd9af6b (11012 bytes) at 5310271, 5310412 and 5500950; 0x560ac52e.. empty at 5310090, 0xe6e2b40f0f31a2368354fe3987b9728aae8b2b592bb30374814e013c43bc4d69 (21953 bytes) at 5310091 through 5500950. DEPLOYMENT: verifier PASS for both deployment anchors and for target-1's creator (CREATE nonce 7, witness log 0); target-2 creator: provider nonce 0x1 at 5310095 -> 0x2 at 5310096, cast compute-address(0x5aa0f145, nonce 1) = 0x2669ff3a, empty code at 5310095, receipt log 0 ProxyCreated (0x1eb35cb4) topic1 = proxy, log 1 LendingPoolUpdated (0xc4e6c6cd) topic1 = 0x560ac52e; configurator nonce 7 -> 10 across 5310411/5310412, nonces 7/8/9 derive lUSDC / stable debt 0x441a7c86 / variable debt 0xaa1ed280. AGE HISTORY: Upgraded is emitted by neither proxy (lUSDC inventory complete at 19 logs; pool bisected inventory has no Upgraded, Paused or Unpaused topic). Upgrades are only possible through the immutable admins: provider unfiltered logs 0..5500950 = 14 (one LendingPoolUpdated at 5310096, configurator set once at 5310102, oracle at 5310384, rate oracle 5310386, configuration admin 0xadb231b8 at 5310414 and back at 5310418, collateral manager 5310424, AddressSet 5310426); configurator logs = 15 with no LTokenUpgraded (configurator impl 0x54e2d91f is verified and every pool.setConfiguration path emits an event): ReserveInitialized DOT/LDOT/USDC at 5310408/5310410/5310412; at 5310416:0 (tx 0x3a2de6ec from deployer 0x56557f80 to LTokensAndRatesHelper 0xadb231b8, configureReserves 0x9dd8aad5) CollateralConfigurationChanged/BorrowingEnabled/ReserveFactorChanged for DOT (logs 0-2), LDOT (3-5), USDC (6-8, ltv 7000, threshold 7500, bonus 10500, reserve factor 1000); reserve factor 0 for DOT/LDOT at 5336730 and USDC at 5336731. getConfiguration(USDC): 0x0106000000000000 at 5310415, 0x03e8050629041d4c1b58 at 5310416 and 5336730, 0x050629041d4c1b58 at 5336731 and 5500950 (only the reserve-factor field changes; it routes interest share to the treasury and affects neither flash-premium accrual nor LTV, so it is not causal). Oracle 0x93344c0d logs: constructor at 5310370 (adapter 0xad4198af, fallback 0xa78bbdcf, base 0xa666dd28), SybilAuthorized at 5311061/5311068, no OracleSwitched or setPriceAggregator; slot 2 (adapter, useFallback flag) unchanged; adapter's only log is ownership at 5310362; getAssetPrice(USDC) = 1e18 already at 5310384, so no oracle change after 5310416 created the condition. Age decision, consistent with the dTRINITY dLEND cbBTC record: target-1 (lUSDC instance created by initReserve, deployment reset at 5310412:0) is reviewed but not the knot; target-2 (LendingPool proxy, configuration-change reset at 5310416:0 log 6, USDC LTV 0 -> 7000, which is necessary to borrow DOT/LDOT against the inflated one-unit lUSDC collateral) is the latest reset and the curve knot: codeAgeSeconds = 1707377899 - 1705062630 = 2315269."
     }
   ],
   "verification": {
     "tier": "reviewed",
-    "limitations": [],
+    "limitations": [
+      "Acala EVM+ has no debug_traceTransaction on its public eth-rpc-adapter, so exploit execution is evidenced by the full Blockscout log list of the anchor (1338 logs; RPC receipts are capped at 100), pre-exploit eth_call/eth_getStorageAt/eth_getCode state at block 5500950 and after at 5500951, and a successful eth_call replay of the exploit call at block 5500950, rather than by a trace."
+    ],
     "reviewSourceIds": [
       "source-6",
-      "source-7"
+      "source-7",
+      "source-14"
     ]
   },
   "notes": [
     "The lead named Astar (chainId 592); onchain evidence places the exploited market on Acala EVM+ (chainId 787). Starlay's Astar deployment is not implicated by this campaign.",
-    "Both targets are held provisional only because the Acala RPC lacks debug_traceTransaction, which the verifier requires for execution-trace (and, for target-2, creator) checks; all other declared anchors are reproducible with eth_call/eth_getCode/eth_getStorageAt/eth_getLogs."
+    "Acala's eth-rpc-adapter lacks debug_* methods and eth_getProof, so the verifier's trace-based checks are INCONCLUSIVE; both targets were reviewed with the documented eth_call/eth_getCode/eth_getStorageAt/log-inventory substitutes (source-14)."
   ],
   "discovery": [
     "web:2024-02-08:starlay-finance"

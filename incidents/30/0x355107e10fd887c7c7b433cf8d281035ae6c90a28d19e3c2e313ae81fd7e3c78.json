@@ -1,0 +1,437 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:30:0x355107e10fd887c7c7b433cf8d281035ae6c90a28d19e3c2e313ae81fd7e3c78",
+  "protocol": {
+    "name": "Sovryn",
+    "slug": "sovryn"
+  },
+  "name": "Sovryn lending and margin swaps trust an injected route's reported output",
+  "incident": {
+    "chainId": 30,
+    "exploit": {
+      "transactionHash": "0x355107e10fd887c7c7b433cf8d281035ae6c90a28d19e3c2e313ae81fd7e3c78",
+      "blockNumber": 9371750,
+      "transactionIndex": 0,
+      "timestamp": 1793435665
+    },
+    "attackerAddresses": [
+      "0x740a2ecba7c291473d88ed8ae7a310c3c32d8d4a",
+      "0x0b60004788343f14d780d008a0dd051eb91bdcec",
+      "0xc74e1b0b695b74318775525ce3524518a51bd386",
+      "0x271e6b046631ebbc11bc9e4bc3bd49d6163498d1",
+      "0x90c561c4a66d6c635abf378a437cb1ad6b9d3edb",
+      "0x643234de31619ded5496ba30d0b6b97791e959fd",
+      "0x956b5478149750901f67af86142bf8d978021785",
+      "0xe16a7c5bce79065a6caad5c994ce8295af58a1fc",
+      "0x4f2785f2ebd0c6829a2d0f400a86c67e62caa683"
+    ]
+  },
+  "summary": "Sovryn's protocol swaps collateral and loan tokens through SovrynSwapNetwork.convertByPath along a path that the network's ConversionPathFinder builds from the SovrynSwap ConverterRegistry. The swap library SwapsImplSovrynSwapLib returns convertByPath's reported output, and SwapsUser in the LoanOpenings and LoanClosingsWithSwap modules uses that figure as the amount received, without checking the protocol's balance. The ConverterRegistry lets anyone replace a pool. removeConverter accepts any caller-supplied 'converter' whose token() names a real anchor that it does not own. setupConverter registers an arbitrary caller-supplied converter once no pool with the same reserves remains. The attacker swapped the genuine XUSD/WRBTC anchor for its own, whose converter reported outputs it never delivered and forwarded the protocol's input tokens to the attacker. Through iXUSD marginTrade, the protocol booked phantom WRBTC collateral while the borrowed XUSD went to the attacker. closeWithSwap then sent the protocol's real WRBTC to the fake converter, credited phantom XUSD, and repaid the lender, the borrower refund and fees from XUSD that other borrowers had deposited. The attacker restored the genuine anchor at the end of each transaction.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 913700.2367705558,
+      "valuationTimestamp": 1793461985,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-3",
+        "source-15",
+        "source-16",
+        "source-17",
+        "source-18"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 30,
+          "tokenAddress": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+          "symbol": "XUSD"
+        },
+        "amount": "189152.553077978001929741",
+        "usdValue": 188632.19359854734,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1793434079,
+          "unitPriceUsd": 0.9972489957393483,
+          "sourceIds": [
+            "source-15"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 30,
+          "tokenAddress": "0x542fda317318ebf1d3deaf76e0b632741a7e677d",
+          "symbol": "WRBTC"
+        },
+        "amount": "2.418494169577500583",
+        "usdValue": 187053.75195481523,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1793434985,
+          "unitPriceUsd": 77343.06508065415,
+          "sourceIds": [
+            "source-16"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 30,
+          "tokenAddress": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+          "symbol": "XUSD"
+        },
+        "amount": "415422.640817646227071496",
+        "usdValue": 413272.74621210096,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1793452482,
+          "unitPriceUsd": 0.9948248015531513,
+          "sourceIds": [
+            "source-17"
+          ]
+        },
+        "sourceIds": [
+          "source-11",
+          "source-12",
+          "source-3"
+        ]
+      },
+      {
+        "asset": {
+          "chainId": 30,
+          "tokenAddress": "0x542fda317318ebf1d3deaf76e0b632741a7e677d",
+          "symbol": "WRBTC"
+        },
+        "amount": "1.609430917511019466",
+        "usdValue": 124741.54500509235,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1793461985,
+          "unitPriceUsd": 77506.61656109155,
+          "sourceIds": [
+            "source-18"
+          ]
+        },
+        "sourceIds": [
+          "source-11",
+          "source-12",
+          "source-3"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "This is gross depletion of Sovryn's lending custody: protocol 0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7 (which holds every loan's collateral) and iXUSD 0x8f77ecf69711a4b346f23109c40416be3dc7f129. Amounts that stayed under protocol control are excluded. There are two legs. Leg 1 is the anchor 0x355107e1 by EOA 0x740a2ecb at 08:34:25 UTC on 2026-10-31. Leg 2 is two transactions by EOA 0x643234de: 0xf6c94719 at 15:50:12, a three-round probe of 4.1 XUSD rising to 881.6 XUSD, and 0xbde182ad at 15:53:45, four rounds of up to 329,117 XUSD borrowed. Summing every ERC-20 Transfer log in the three receipts gives these XUSD movements. The protocol and iXUSD sent out 670,775.465717573513621707 XUSD net. Of that, 66,134.071550127335335853 XUSD went to the Perimeter withdrawal queue 0x6a281fcb0838f7a75f93d678000cb0e57ed8dc45 as borrower refunds. Sovryn blocked those seven requests in escrow at 21:39 UTC and has not paid them out (source-9, source-10), so they are excluded. Another 66.200271821949284617 XUSD went to the exit-fee recipient 0xdde75f75ff33aa802f2316ccae2be77823fc6f9b, which the protocol retains, and is excluded. The remaining 604,575.193895624229001237 XUSD is what the attackers took. Their EOAs received 189,152.553077978 (leg 1) and 415,426.740817646 (leg 2). Leg 2's attack contract had supplied 4.1 XUSD of its own, which is netted. WRBTC: the protocol lost 4.027925087088520049 net (2.418494169577500583 in leg 1, 1.609430917511019466 in leg 2). Of this, 4.026065087088520049 reached the attacker EOAs, and 0.00186 paid leg 1's Uniswap V3 flash fee to pool 0x5dd94c3f508da1b5152ebc365fa44b1bf7c628eb out of protocol WRBTC. These figures match Sovryn's reconciliation exactly (source-9): 670,775.465718 XUSD custody outflow, 66,134.071550 queued, 66.200272 retained fees, 604,575.193896 net attacker XUSD, and 4.02792509 WRBTC including the 0.00186 financing fee. The loan and collateral records left behind are accounting effects of these same flows and are not added. The fourth Sovryn wave, the 2026-11-01 XUSD/WRBTC AMM fee-path drain 0x20c7d741b844a08d5d5190b49ad2651f29a0eca5f7dad6d1b4dc9228a009762f, is not included. Its receipt-trust defect sits in a different code artifact, converter 0xa9c3d9681215ef7623dc28ea6b75bf87fdf285d9. Valuation: each leg uses DefiLlama's rootstock XUSD and WRBTC quotes nearest its transactions. Sovryn's own valuation (XUSD 0.995 and BTC 77,500) gives about $914k.",
+    "realizedAt": 1793462025
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7",
+      "relationship": "module-router",
+      "codeArtifact": {
+        "address": "0x1d38628b6746b6b8097a380d8a17aa7111855cf3",
+        "codeHash": "0x0cc528165071d67a254570abc722cbae4e43e610ba42fc418df57cf52d8397ae"
+      },
+      "deployment": {
+        "timestamp": 1601477039,
+        "blockNumber": 2742418,
+        "transactionHash": "0x4fbd96b8a2094b7233a914bbf3a253d8823c9db8469a5c30daae405535f2e8ec",
+        "transactionIndex": 0,
+        "creatorAddress": "0x7be508451cd748ba55dcbe75c8067f9420909b49"
+      },
+      "ageReset": {
+        "kind": "module-change",
+        "timestamp": 1793024939,
+        "blockNumber": 9358342,
+        "transactionHash": "0x8784aa6fd0489fd276c26e5433c718b9a7ac523514b85a15ccbcb3380d1145d8",
+        "transactionIndex": 0,
+        "logIndex": 4,
+        "mechanism": {
+          "type": "event",
+          "address": "0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7",
+          "eventTopic": "0x1420e3a2094d671bc2eb897941fa3d94ffa37f0cb6d530651946250a2151cb7f",
+          "codeAddressLocation": "topic2-address"
+        },
+        "description": "A governance batch executed from 0xfee171a152c02f336021fb9e79b4fac2304a9e7e through 0x6496df39d000478a7a7352c01e0e713835051ccd. It split LoanClosingsWith and emitted ProtocolModuleContractReplaced(prev 0xa3fcc9f88de9a7f0258eda6cd8d6f7d39ef6fb8d, new 0x1d38628b6746b6b8097a380d8a17aa7111855cf3, 'LoanClosingsWithSwap') at log 4. logicTargets(closeWithSwap 0xf8de21d2) reads 0xa3fcc9f8 at block 9358341, and 0x1d38628b at 9358342 and 9371749. No protocol module event lies between this one and the exploit."
+      },
+      "codeAgeSeconds": 410726,
+      "failureModeId": "failure:sovryn-protocol-swap-trusts-reported-network-output",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-13",
+          "source-4",
+          "source-5",
+          "source-6",
+          "source-19"
+        ],
+        "ageSourceIds": [
+          "source-19",
+          "source-4",
+          "source-5",
+          "source-6"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The knot falls on the closing module because it has the latest reset of the defect-bearing artifacts the anchor executed. The trust in reported swap output was not new code. Since at least the 2024 LoanOpenings module (target-2), the same SwapsUser._swapsCall and SwapsImplSovrynSwapLib.swap logic (only formatting differs between linked libraries 0x98399051 and 0xfe2bb2d3) used convertByPath's return value as the received amount. The opening leg alone could have extracted borrowed XUSD against phantom collateral. This module's installation 4.75 days before the exploit re-shipped that logic, and its closeWithSwap leg moved further real WRBTC and XUSD out in the anchor (CloseWithSwap log 39). The record ages it from that installation, as METHODOLOGY's latest-reset rule requires.",
+          "Rootstock public nodes serve no debug_* or trace_* methods, so the verifier's trace check of the protocol -> module DELEGATECALL is INCONCLUSIVE. Substitutes (source-4): logicTargets(0xf8de21d2) = 0x1d38628b at block 9371749, the parent of the anchor, which is index 0 of its block. The anchor receipt carries the protocol's CloseWithSwap event (topic 0x2ed7b29b, log 39). Sovryn's rsk-live trace_transaction for the sibling leg-2 transaction 0xf6c94719 shows protocol DELEGATECALL 0x1d38628b followed by DELEGATECALL 0xfe2bb2d3 (the linked SwapsImplSovrynSwapLib), whose CALL to SovrynSwapNetwork reaches the attacker anchor. The anchor's own parity trace exceeds that node's 10 MB response limit."
+        ],
+        "reviewSourceIds": [
+          "source-4"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7",
+      "relationship": "module-router",
+      "codeArtifact": {
+        "address": "0x000fec34466972987928d519948aa1b25eacd3e9",
+        "codeHash": "0xaad249f52b092d94945533458baff13b0ff1cf15e62695108b9a42e26b113271"
+      },
+      "deployment": {
+        "timestamp": 1601477039,
+        "blockNumber": 2742418,
+        "transactionHash": "0x4fbd96b8a2094b7233a914bbf3a253d8823c9db8469a5c30daae405535f2e8ec",
+        "transactionIndex": 0,
+        "creatorAddress": "0x7be508451cd748ba55dcbe75c8067f9420909b49"
+      },
+      "ageReset": {
+        "kind": "module-change",
+        "timestamp": 1707382071,
+        "blockNumber": 6064908,
+        "transactionHash": "0xbb74b3cc112eb0ff4f63073a4bba4d8e5aeea983a52242b3f42e4078d899c8e8",
+        "transactionIndex": 0,
+        "logIndex": 0,
+        "mechanism": {
+          "type": "event",
+          "address": "0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7",
+          "eventTopic": "0x1420e3a2094d671bc2eb897941fa3d94ffa37f0cb6d530651946250a2151cb7f",
+          "codeAddressLocation": "topic2-address"
+        },
+        "description": "ProtocolModuleContractReplaced(prev 0x7b520c4bdb4527a2c1ca8e24c245660df9636b22, new 0x000fec34466972987928d519948aa1b25eacd3e9, 'LoanOpenings'). logicTargets(borrowOrTradeFromPool 0xd84ca254) reads 0x7b520c4b at block 6064907, and 0x000fec34 at 6064908 and 9371749. It is the last LoanOpenings replacement before the exploit."
+      },
+      "codeAgeSeconds": 86053594,
+      "failureModeId": "failure:sovryn-protocol-swap-trusts-reported-network-output",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-13",
+          "source-4",
+          "source-7",
+          "source-8",
+          "source-19"
+        ],
+        "ageSourceIds": [
+          "source-19",
+          "source-4",
+          "source-7",
+          "source-8"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: this opening module (marginTrade -> borrowOrTradeFromPool, which booked 2.423058757714071691 WRBTC of phantom collateral in the anchor's Trade log 23) has an older reset than target-1's closing module. It links SwapsImplSovrynSwapLib 0x98399051dc17bafb621269a12a63d70b2d615c69 (created at block 5996096, before this module) and carries the same unverified-output logic. Its source is unverified on Blockscout, so the logic is attributed through the library address embedded twice in its runtime and the repository library source (source-13).",
+          "Trace substitute as for target-1: logicTargets at block 9371749, and in leg-2 trace 0xf6c94719 the frames iXUSD -> protocol, protocol DELEGATECALL 0x000fec34, then DELEGATECALL 0x98399051, then CALL SovrynSwapNetwork. The anchor's Trade event (topic 0xf640c1cf, log 23) is emitted by this path."
+        ],
+        "reviewSourceIds": [
+          "source-4"
+        ]
+      }
+    },
+    {
+      "id": "target-3",
+      "executionAddress": "0x31a0f8400c75d52fdb413372233f28e3bdfb1c06",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x31a0f8400c75d52fdb413372233f28e3bdfb1c06",
+        "codeHash": "0x7dbd756379bb406768d998807af8165ab53dd3e0857be7cc50d6ba2841f01e67"
+      },
+      "deployment": {
+        "timestamp": 1601482147,
+        "blockNumber": 2742580,
+        "transactionHash": "0x97bf3413c0a8bf42a0765d95980f6723c0a4c4884f0006f45a5f545b02e6926d",
+        "transactionIndex": 0,
+        "creatorAddress": "0x7be508451cd748ba55dcbe75c8067f9420909b49"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "Plain, non-upgradeable ConverterRegistry, with runtime hash constant from deployment to block 9371749. ContractRegistry 0x46ebc03ef2277308bdb106a73d11c65109c4b89b registered it once as SovrynSwapConverterRegistry, at block 2742600 (AddressUpdate). No later AddressUpdate for that key precedes the exploit."
+      },
+      "codeAgeSeconds": 191953518,
+      "failureModeId": "failure:sovryn-converter-registry-permissionless-anchor-replacement",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-4",
+          "source-14"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-14"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: the route-injection half of the failure is 2020 code and older than both protocol modules. The anchor ran it directly. ConverterAnchorAdded(0x271e6b04) and the related LiquidityPool and ConvertibleToken events at logs 1-5 come from setupConverter with an attacker converter. ConverterAnchorRemoved(0x6f960966, the genuine XUSD/WRBTC anchor) at logs 6-10 comes from removeConverter with a fake converter whose token() names that anchor. The reverse pair at logs 56-65 restores it. The same registry is also the injection point of the separate 2026-11-01 AMM fee-path wave, which this record does not cover.",
+          "The execution-trace check is INCONCLUSIVE because Rootstock nodes expose no debug_* method. Substitute: the anchor receipt contains ConverterRegistry 0x31a0f840 events at logs 1-10 and 56-65, which only that contract's own code can emit. Its runtime hash at block 9371749, the anchor's parent, equals the declared codeHash."
+        ],
+        "reviewSourceIds": [
+          "source-4"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x355107e10fd887c7c7b433cf8d281035ae6c90a28d19e3c2e313ae81fd7e3c78"
+    },
+    {
+      "id": "source-2",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:13:00Z",
+      "note": "Reviewed the exploit anchor, root cause and first exercise. RPC: public-node.rsk.co for receipts and archive eth_call/eth_getCode. Sovryn's rsk-live.sovryn.app/rpc served parity trace_transaction for the leg-2 transactions, but the anchor's trace exceeds its 10 MB response cap. RSK traces repeat the top-level input in every frame, so frames are read by from/to/callType only. Blockscout v2 address and smart-contract endpoints supplied names and verified source. Anchor source-1 is block 9371750, index 0, status 1, timestamp 1793435665 (2026-10-31T08:34:25Z). It is a contract creation, nonce 0, by EOA 0x740a2ecb. In its constructor, attack contract 0x0b600047 deploys 0xc74e1b0b, which creates fake anchor 0x271e6b04 and fake converter 0x90c561c4 (Blockscout creator fields), then flash-borrows 0.62 WRBTC from Uniswap V3 pool 0x5dd94c3f (log 0). The ConverterRegistry 0x31a0f840 then emits two groups of events. Logs 1-5 are ConverterAnchorAdded/SmartTokenAdded/LiquidityPoolAdded(0x271e6b04) and ConvertibleTokenAdded(XUSD and WRBTC -> 0x271e6b04). Logs 6-10 are ConverterAnchorRemoved/SmartTokenRemoved/LiquidityPoolRemoved(0x6f960966, the genuine XUSD/WRBTC pool token owned by converter 0xa9c3d968) and ConvertibleTokenRemoved for both reserves. Registry source (Blockscout-verified ConverterRegistry, solc 0.4.26): setupConverter(type, reserveTokens, weights, _converter) is public. It checks only that getLiquidityPoolByConfig finds no matching pool, calls ownership hooks on the caller-supplied _converter, and then addConverterInternal(_converter). removeConverter(_converter) requires msg.sender == owner || !isConverterValid(_converter), where isConverterValid is _converter.token().owner() == _converter. removeConverterInternal removes _converter.token() and its reserve links. So any caller can delist a genuine anchor by passing a fake converter that names it, and can then register its own. Margin trade, then close: iXUSD marginTrade sends 192,438.861770485684887424 XUSD principal into the protocol (log 16), and the attacker deposits 0.62 WRBTC (log 17). The protocol transfers 189,152.553077978001929741 XUSD to the fake converter (log 19). SovrynSwapNetwork 0x98ace08d emits Conversion(anchor 0x271e6b04, XUSD -> WRBTC, 189152.553 -> 2.423058757714071691, trader protocol) at log 21, yet no WRBTC Transfer to the protocol follows. The protocol nonetheless logs LoanSwap (log 22) and Trade (log 23, positionSize 3.043058757714071691 WRBTC = 0.62 + 2.423 phantom). The fake converter forwards the XUSD to the attack contract (log 25). Then closeWithSwap sends 3.038494169577500583 real WRBTC from the protocol to the fake converter (log 29). Conversion log 30 reports 234,985.301576556387386189 XUSD received, none of which arrives. The protocol pays from its own XUSD: 189,436.708140188284356276 to iXUSD (log 32), 45.548593 exit fee (log 34) and 45,503.044843 into the Perimeter queue (log 36), then CloseWithSwap (log 39). The fake converter forwards the WRBTC (log 40), the flash loan is repaid with 0.62186 (log 41), logs 56-65 restore the genuine anchor, and the proceeds go to the EOA (logs 67-68). Code: SwapsImplSovrynSwapLib.swap (source-13 line 134; identical logic in the Blockscout-verified libraries 0xfe2bb2d3 and 0x98399051) sets destTokenAmountReceived = sovrynSwapNetwork.convertByPath(path, amount, minReturn, receiver, 0, 0). The path comes from the protocol's defaultPath, or else from SovrynSwapNetwork.conversionPath, which reads the ConverterRegistry. SwapsUser._swapsCall (in the LoanClosingsWithSwap verified sources) only checks destTokenAmountReceived >= requiredDestTokenAmount and returns it. Neither layer reads the receiver's balance. The fix scope in Sovryn's disclosure (source-9: 'a failure to verify actual token receipt ... malicious conversion route reported swap output that the lending system accepted') and SIP-0097 (registry entries pointed at AMMEmergencyHalt) agrees. This is a code defect, not market manipulation. First exercise: Blockscout getLogs of the registry for ConverterAnchorRemoved (topic 0xbfdf1baa...) over blocks 0-9400000 returns 6 events. The earliest is in source-1, so no anchor had ever been delisted before. The 16 earlier ConverterAnchorAdded events (blocks 2742634..9026489) are setupConverter (0x295d2a21) calls that each add a new pool. The two latest, 0xfd834bbc (8240916) and 0x591e07d7 (9026489), are owned by verified LiquidityPoolV1Converter contracts. The attacker EOA's nonce-0 creation is the first of the three transactions Sovryn lists. Same-defect legs: 0xf6c94719 (block 9372576, EOA 0x643234de, contract 0x956b5478, fake anchor 0xe16a7c5b, converter 0x4f2785f2) and 0xbde182ad (block 9372582) repeat the anchor swap and the margin-trade and close cycle, with Conversion events through 0xe16a7c5b and no matching deliveries. They are merged as loss components."
+    },
+    {
+      "id": "source-3",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:13:00Z",
+      "note": "Reviewed gross loss. Method: in eth_getTransactionReceipt for source-1, source-11 and source-12, sum every ERC-20 Transfer (topic 0xddf252ad...) per (token, address). There are no native-value legs, because WRBTC moves only as ERC-20. Net per address: XUSD 0xb5999795 (decimals 18). Protocol 0x5a0d867e: -234,880.730692960130494738 (source-1), -1,056.348554034413999628 (source-11), -105,906.390944141289508578 (source-12). iXUSD 0x8f77ecf6: +179.584178614025535084, +4.589532812247744499, -329,116.169237863952898346. Perimeter queue 0x6a281fcb: +45,503.044842931734926884, +174.064008164655188563, +20,456.962699030945220406, for 66,134.071550127335335853 in total. Exit-fee recipient 0xdde75f75: 66.200271821949284617 in total. EOA 0x740a2ecb: +189,152.553077978001929741. EOA 0x643234de: +415,426.740817646227071496. Attack contract 0x956b5478: -4.1 net. WRBTC 0x542fda31 (decimals 18): protocol -2.418494169577500583, -0.013578771446618281 and -1.595852146064401185, for 4.027925087088520049 in total. 0x740a2ecb +2.416634169577500583, 0x643234de +1.609430917511019466, Uniswap V3 pool 0x5dd94c3f +0.00186 (flash fee). The custody outflow from protocol plus iXUSD is 670,775.465717573513621707 XUSD. Excluded: the queued refunds, which Sovryn blocked in escrow (source-10: seven requests, 66,134.071550 XUSD, accounts blocked at 21:39:26 UTC, not paid), and the retained exit fees. Lost: 604,575.193895624229001237 XUSD and 4.027925087088520049 WRBTC, matching source-9 to the last published digit. Per-leg components: leg 1 is 189,152.553077978001929741 XUSD and 2.418494169577500583 WRBTC. Leg 2 is 415,422.640817646227071496 XUSD (415,426.740817646 received less 4.1 attacker input) and 1.609430917511019466 WRBTC. Prices from DefiLlama coins API, retrieved at 1796069473. Leg 1 uses the query at 1793435665: XUSD 0.9972489957393483 (sample 1793434079) and WRBTC 77343.06508065415 (sample 1793434985; coingecko:bitcoin 77286.42 at 1793435643). Leg 2 uses the query at 1793462025: XUSD 0.9948248015531513 (sample 1793452482) and WRBTC 77506.61656109155 (sample 1793461985). USD = 188,632.19359854734 + 187,053.75195481523 + 413,272.74621210096 + 124,741.54500509235 = 913,700.2367705558. That agrees with Sovryn's ~$914,000 at XUSD 0.995 and BTC 77,500."
+    },
+    {
+      "id": "source-4",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:13:00Z",
+      "note": "Reviewed target identity and complete age history. Execution context: protocol 0x5a0d867e0d70fcc6ade25c3f1b89d618b5b4eaa7 (Protocol deployment source-19: created top-level by 0x7be508451cd748ba55dcbe75c8067f9420909b49 at block 2742418 index 0, receipt contractAddress matches), a selector router whose public logicTargets(bytes4) feeds a DELEGATECALL fallback. Its runtime keccak 0x1f895d771f48017d4c79775a5dab5513a1b25beb1838d0dd034689d642385962 at blocks 9317273 and 9371749 matches the 2022 Sovryn record. Module history: Blockscout getLogs for the protocol with topic0 ProtocolModuleContractReplaced 0x1420e3a2..., blocks 0-9400000. The latest events before the exploit are 6064908 log 0 (LoanOpenings 0x7b520c4b -> 0x000fec34), 8060965, 9210562, and 9358342 tx 0x8784aa6f index 0. Within 9358342: log 2 LoanClosingsWith a3fcc9f8 -> d0661123, log 4 LoanClosingsWithSwap a3fcc9f8 -> 1d38628b, log 6 LoanMaintenance, log 8 LoanMaintenanceViews, log 10 ExitFeeModule. No module event lies in blocks 9358343..9371749. Target-1: LoanClosingsWithSwap 0x1d38628b (Blockscout-verified, solc 0.5.17), created top-level by 0xfee171a1 in source-6 (block 9317274, index 0, receipt contractAddress matches). eth_getCode is empty at 9317273, and the runtime (22,095 bytes) hashes to keccak 0x0cc528165071d67a254570abc722cbae4e43e610ba42fc418df57cf52d8397ae at 9371749. It embeds SwapsImplSovrynSwapLib 0xfe2bb2d3 (runtime keccak 0x1bc8ada4..., created at block 9147203 by 0x163463b7). eth_call logicTargets(closeWithSwap 0xf8de21d2): 0xa3fcc9f8 at 9358341, 0x1d38628b at 9358342 and 9371749. Target-2: LoanOpenings 0x000fec34 (unverified), created top-level by 0xfee171a1 in source-7 (block 5996098, index 0). Runtime keccak 0xaad249f52b092d94945533458baff13b0ff1cf15e62695108b9a42e26b113271 at 9317273 and 9371749. It embeds library 0x98399051 (created at block 5996096; runtime keccak 0xc43f5bd0...). logicTargets(borrowOrTradeFromPool 0xd84ca254): 0x7b520c4b at 6064907, 0x000fec34 at 6064908 and 9371749. Target-3: ConverterRegistry 0x31a0f840, created top-level by 0x7be50845 in source-14 (block 2742580, index 0, timestamp 1601482147). Runtime keccak 0x7dbd7563... is unchanged at 9317273 and 9371749, and the contract has no upgrade path. ContractRegistry 0x46ebc03e AddressUpdate logs (14 events, blocks 0-9400000) set SovrynSwapConverterRegistry only once, at 2742600, and SovrynSwapNetwork 0x98ace08d only once, at 2742596; SIP-0097 later repointed it, at 9392588. Protocol owner at 9371749 is OwnerTimelock 0x967c84b7. Execution evidence: the anchor receipt has protocol Trade (log 23) and CloseWithSwap (log 39), and registry events at logs 1-10 and 56-65. Leg-2 trace 0xf6c94719 (rsk-live trace_transaction) shows frame 51.0.1.10.0 protocol DELEGATECALL 0x000fec34, .0.3 DELEGATECALL 0x98399051, .0.3.7 CALL 0x98ace08d, .0.3.7.0 CALL fake anchor 0xe16a7c5b. Frame 61.0 shows protocol DELEGATECALL 0x1d38628b, 61.0.5 DELEGATECALL 0xfe2bb2d3, 61.0.5.7 CALL 0x98ace08d. Knot: all three artifacts are defect-bearing and were executed by the anchor. Target-1's module installation (2026-10-26T14:28:59Z, 410,726 s before the exploit) is the latest reset, so it carries the knot. Target-2 (2024-02-08) and target-3 (2020-09-30) are older."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x8784aa6fd0489fd276c26e5433c718b9a7ac523514b85a15ccbcb3380d1145d8"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x09a01fd56bf1eb6b1525eca74c45ef330d994cd93b860df3a5e47e6e42a0649f"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x75d0b4246bdc132590f69284776bab0bd95543000c5f41725930631c9a3e4909"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0xbb74b3cc112eb0ff4f63073a4bba4d8e5aeea983a52242b3f42e4078d899c8e8"
+    },
+    {
+      "id": "source-9",
+      "type": "post-mortem",
+      "url": "https://forum.sovryn.com/t/sovryn-attack-disclosure-bob-rootstock-and-babelfis/3612"
+    },
+    {
+      "id": "source-10",
+      "type": "post-mortem",
+      "url": "https://forum.sovryn.com/t/sovryn-incident-report-31-october-1-november-2026/3609"
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0xf6c947194ef8b73bfa4cf1e8ec72dab47ed719e9d1ffb1f28269f0a84c80819b"
+    },
+    {
+      "id": "source-12",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0xbde182addcb9cd4afdf834e88763f64c72c311518e4fe34ebd175e15d98203cb"
+    },
+    {
+      "id": "source-13",
+      "type": "source-code",
+      "repository": "https://github.com/DistributedCollective/Sovryn-smart-contracts",
+      "commit": "d3cecbfa4fd0309aacb3149b363bae40f7c9575d",
+      "path": "contracts/swaps/connectors/SwapsImplSovrynSwapLib.sol"
+    },
+    {
+      "id": "source-14",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x97bf3413c0a8bf42a0765d95980f6723c0a4c4884f0006f45a5f545b02e6926d"
+    },
+    {
+      "id": "source-15",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1793435665/rootstock:0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+      "observedAt": 1796069473
+    },
+    {
+      "id": "source-16",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1793435665/rootstock:0x542fda317318ebf1d3deaf76e0b632741a7e677d",
+      "observedAt": 1796069473
+    },
+    {
+      "id": "source-17",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1793462025/rootstock:0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+      "observedAt": 1796069473
+    },
+    {
+      "id": "source-18",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1793462025/rootstock:0x542fda317318ebf1d3deaf76e0b632741a7e677d",
+      "observedAt": 1796069473
+    },
+    {
+      "id": "source-19",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x4fbd96b8a2094b7233a914bbf3a253d8823c9db8469a5c30daae405535f2e8ec"
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [
+      "The two legs come from different EOAs (0x740a2ecb and 0x643234de). Sovryn has not established common control (source-9). They are merged because both exercise the same defect through the same protocol modules and the same registry injection on the same day. Sovryn's disclosure treats all three transactions as one lending wave."
+    ],
+    "reviewSourceIds": [
+      "source-2",
+      "source-3"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-31:sovryn-lend"
+  ]
+}

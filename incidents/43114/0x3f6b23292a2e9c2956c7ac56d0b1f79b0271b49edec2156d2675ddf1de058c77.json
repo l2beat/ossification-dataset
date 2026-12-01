@@ -1,0 +1,158 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:43114:0x3f6b23292a2e9c2956c7ac56d0b1f79b0271b49edec2156d2675ddf1de058c77",
+  "protocol": {
+    "name": "Fence Finance / Valinor TranchePool",
+    "slug": "fence-finance-valinor"
+  },
+  "name": "Valinor TranchePool day settlement credits unpaid principal and restores a permissionless borrower's draw capacity",
+  "incident": {
+    "chainId": 43114,
+    "exploit": {
+      "transactionHash": "0x3f6b23292a2e9c2956c7ac56d0b1f79b0271b49edec2156d2675ddf1de058c77",
+      "blockNumber": 98731606,
+      "transactionIndex": 0,
+      "timestamp": 1793145603
+    },
+    "attackerAddresses": [
+      "0x6ff1c3ffa622e1062168f3497a275be9cc2b1246",
+      "0xf09dcf4ede2a88bd316ff355dfc333a281a57805"
+    ]
+  },
+  "summary": "The immutable TranchePool lets any account open a credit facility naming itself borrower, and draw() limits a draw to funded principal minus outstanding principal. At each UTC day rollover the pool's settlement subtracts the scheduled principal payment from outstanding principal without any repayment arriving. Four minutes before midnight the attacker opened a facility, funded it with an Aave flash loan and drew it back (net zero for the pool); after the rollover the identical draw succeeded against the restored capacity and took the pool's entire 1,013,353.611686 USDC.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 1013353.611686,
+      "valuationTimestamp": 1793145603,
+      "method": "stablecoin-par",
+      "sourceIds": [
+        "source-1",
+        "source-6"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 43114,
+          "tokenAddress": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+          "symbol": "USDC"
+        },
+        "amount": "1013353.611686",
+        "usdValue": 1013353.611686,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1793145603,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1",
+            "source-6"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-6"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Exact gross depletion: pool USDC balanceOf is 1,013,353.611686 at blocks 98731442, 98731443 and 98731605 and zero at 98731606; the anchor's only pool-side Transfer sends exactly that amount to helper 0xf09dcf4ede2a88bd316ff355dfc333a281a57805, which forwards it to EOA 0x6ff1c3ffa622e1062168f3497a275be9cc2b1246. The setup transaction left the pool balance unchanged; the attacker's ~506.68 USDC Aave premium is attacker cost, not victim loss. USDC is valued at par."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xe25cb545bdd47a8ec2d08001cb5661b00d47621a",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xe25cb545bdd47a8ec2d08001cb5661b00d47621a",
+        "codeHash": "0xb81d3973b437008b7af114037d7d87a679a882b448d0373da3d6a1b85479d0aa"
+      },
+      "deployment": {
+        "timestamp": 1757611959,
+        "blockNumber": 68589595,
+        "transactionHash": "0x1bfe3a216117490735e261fada5454fd19b40ee78ff4fc6b052d3aef3f78ac2b",
+        "transactionIndex": 13,
+        "creatorAddress": "0xf52500e7089762c32eef4aa58ef8253f5f2280c8"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "Non-proxy pool (EIP-1967 slots zero) whose runtime is unchanged from deployment to the anchor. Its only later configuration was an admin handover to Safe 0x6c8a694a63039131605e55bc0556d2f6d791d8e3 and an operator grant to an address the attack never used; tranche deposits only set exposure."
+      },
+      "codeAgeSeconds": 35533644,
+      "failureModeId": "failure:valinor-tranchepool-day-settlement-phantom-principal-credit",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-6"
+        ],
+        "ageSourceIds": [
+          "source-3",
+          "source-4",
+          "source-6"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "The pool and its facility contract are unverified and their selectors are absent from public signature databases; the settlement and draw semantics were reviewed from the two draw traces, balances and the reproduction in source-5, not from source code."
+        ],
+        "reviewSourceIds": [
+          "source-6"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 43114,
+      "transactionHash": "0x3f6b23292a2e9c2956c7ac56d0b1f79b0271b49edec2156d2675ddf1de058c77"
+    },
+    {
+      "id": "source-2",
+      "type": "onchain-transaction",
+      "chainId": 43114,
+      "transactionHash": "0x19ab145e7f771549ca2f1da4b1768d7f728834015b2480ddb5be19c9769899fd"
+    },
+    {
+      "id": "source-3",
+      "type": "onchain-transaction",
+      "chainId": 43114,
+      "transactionHash": "0x1bfe3a216117490735e261fada5454fd19b40ee78ff4fc6b052d3aef3f78ac2b"
+    },
+    {
+      "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 43114,
+      "transactionHash": "0xb28a563d08a1608b7dd99e32c2e795999613783629a4210819fb96b21dfd7e5a"
+    },
+    {
+      "id": "source-5",
+      "type": "source-code",
+      "repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+      "commit": "3fc50d028dd340f4664348cfb238b59dd97e9217",
+      "path": "src/test/2026-10/FenceTranchePool_exp.sol"
+    },
+    {
+      "id": "source-6",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:48:51Z",
+      "note": "Reviewed anchor, root cause, loss, artifact identity and complete age history on Avalanche C-Chain RPC (debug_traceTransaction callTracer available) and Etherscan v2 chainid 43114. TranchePool 0xe25cb545bdd47a8ec2d08001cb5661b00d47621a was created directly by EOA 0xf52500e7089762c32eef4aa58ef8253f5f2280c8 in source-3 (block 68589595 index 13); EIP-1967 implementation and admin slots are zero and the runtime keccak is 0xb81d3973b437008b7af114037d7d87a679a882b448d0373da3d6a1b85479d0aa at 68589595 and 98731605. Its facility contract 0x0e710a20376ae1e18316b0a270889d665a6918b2 (created by the same EOA at block 68589508) also has an unchanged runtime (0x953f9ca5bf3acab1f858cd39ad0e36a22f5beae7c8d6d17d60e542e8d787fef9 at both ends) and is only read during the draw. The pool received exactly two direct transactions after its creation: selector 0x097f8923 naming Safe 0x6c8a694a63039131605e55bc0556d2f6d791d8e3 at block 89131283, and the Safe's source-4 (block 89140386) accepting admin on pool and facility and granting operator 0xade67ef1a4370e38c53bf5e3369c06182b00b8ac, which the attack never touches; neither creates the borrower path or the settlement rule, so age is deployment-based. Campaign: callTracer of source-2 (block 98731443 index 0, timestamp 1793145401, 23:56:41 UTC) shows helper 0xf09dcf4ede2a88bd316ff355dfc333a281a57805 calling the pool with 0xb1f70fbc (open facility), 0xcec66073, 0x2d02d600 and 0x200634ba (configure and fund, Aave-flash-funded) and 0x8e27c105 (draw), all succeeding from a fresh account with no role, so the borrower path is permissionless; pool USDC is 1,013,353.611686 before and after. Source-1 (block 98731606 index 0, 00:00:03 UTC, the next UTC day) repeats only 0x8e27c105 with identical calldata and succeeds, moving the pool's whole balance; only the day rollover differs, consistent with the settlement crediting scheduled principal as repaid, as reproduced in source-5 across day index 20753 to 20754. Earliest use: across all 522 pool logs since deployment, USDC moved only between the pool, the protocol counterparty 0x41d9569610dae2b6696797382fb26b5156db426f (510 transfers), the two tranche vaults' initial 1,333,333 and 666,667 USDC deposits, and the attacker helper, so no earlier third-party draw exploited the rule. Source-2 exercised only the permissionless open and a net-zero draw; source-1 is the first transaction that exercised the phantom-credit draw and the only loss-bearing one, so it is the anchor. Loss: see loss notes."
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-6"
+    ]
+  },
+  "discovery": [
+    "web:2026-10-27:fence-finance-valinor-tranchepool"
+  ]
+}

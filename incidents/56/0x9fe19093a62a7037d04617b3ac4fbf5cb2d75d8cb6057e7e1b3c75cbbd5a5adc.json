@@ -5,7 +5,7 @@
     "name": "BIGFI",
     "slug": "bigfi"
   },
-  "name": "BIGFI reflection-token pair drain",
+  "name": "BIGFI (DxBurnToken) public burn() cuts total supply without debiting the caller, so the pair's balance collapses and its USDT is bought for wei",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,55 +15,103 @@
       "timestamp": 1679488643
     },
     "attackerAddresses": [
-      "0x76a88c2baebf251701435abbe8af11ad52b0ab04"
+      "0x76a88c2baebf251701435abbe8af11ad52b0ab04",
+      "0x1a14ccc8f353d16582c0dfab907481b218475959"
     ]
   },
-  "summary": "BIGFI is a reflective deflationary token: deliver() cuts the reflected supply and inflates the liquidity pair's balance without a sync(), so the attacker swapped the inflated balance out for the pair's USDT.",
+  "summary": "BIGFI 0xd3d4b46d is a DxMint DxBurnToken, a reflection token whose balances are _rOwned divided by the rate _rTotal / _tTotal. Its public burn(_value) calls _burn, which subtracts the token amount _value from the caller's reflected balance _rOwned (worth a negligible fraction of a token at the reflection rate) and subtracts the same _value from _tTotal. Any holder can therefore shrink the total supply to almost nothing without giving up its own share, and every holder's balance, including the BIGFI/USDT pair's, is rescaled down with it and rounded in wei. In the anchor, attack contract 0x1a14ccc8 flash-borrowed 200,000 USDT from flash-loan pool 0x28ec0b36, bought 6,051 BIGFI from pair 0xa269556e and called burn(20,999,908.387 BIGFI), cutting totalSupply to 12,800 wei. The pair's BIGFI balance fell to 1 wei and its own to 3 wei. It called pair.sync(), which set the BIGFI reserve to 1 wei, and sold 3 wei of BIGFI for 230,466.10 USDT. It repaid 200,160 USDT. The pair, whose only liquidity provider was the BIGFI deployer, lost 30,466.10 USDT. The seed's description of deliver() inflating the pair balance was wrong: deliver() is not called, and the defect is burn()'s unit mismatch.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 30306,
+      "amount": 30466.095832979878,
       "valuationTimestamp": 1679488643,
-      "method": "unspecified",
+      "method": "stablecoin-par",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-8"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Imported from the seed inventory, which did not consistently distinguish gross from net loss or record valuation provenance."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 56,
+          "tokenAddress": "0x55d398326f99059ff775485246999027b3197955",
+          "symbol": "USDT"
+        },
+        "amount": "30466.095832979875922923",
+        "usdValue": 30466.095832979878,
+        "valuation": {
+          "method": "stablecoin-par",
+          "timestamp": 1679488643,
+          "unitPriceUsd": 1,
+          "sourceIds": [
+            "source-1"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-8"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "The victim is BIGFI/USDT PancakeSwap pair 0xa269556e, and through it the BIGFI deployer 0x602546d4, which held all 31,622.776601683793318988 LP tokens apart from the 1,000-wei minimum. The pair's USDT reserve (token0) was 107,480.664198219600542112 at block 26685503 and 77,014.568365239724619189 after the anchor (Sync log 106), a depletion of 30,466.095832979875922923 USDT. Within the anchor the attack contract paid 200,000 USDT into the pair (log 93) and received 230,466.095832979875922923 USDT (log 105). It repaid 200,160 USDT to flash-loan pool 0x28ec0b36 (log 108), so the 160-USDT flash fee is not victim loss. The 30,306.095832979875922923 USDT it kept, the seed's figure, left the contract in the EOA's next transaction 0xa3665812 (block 26685528, log 72). The pair's BIGFI side, 9,310.99 BIGFI before the anchor, was rescaled to 4 wei and is not valued: BIGFI had no market outside this pair. The deployer removed the remaining liquidity at block 26687256 (0x489360ae) and received the 77,014.57 USDT left. No other transaction touched the pair between the anchor and that removal, so the campaign is the single anchor transaction. USDT is valued at par."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0xd3d4b46db01c006fb165879f343fc13174a1ceeb",
-      "relationship": "unknown",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xd3d4b46db01c006fb165879f343fc13174a1ceeb",
+        "codeHash": "0x9655546a27e5ce43267f977c9d6995a05d70d479e1f01f9b2cab324ea847b30d"
+      },
       "deployment": {
         "timestamp": 1678223804,
-        "creatorAddress": "0x602546d439ea254f3372c3985840750c6b9c6ddb"
+        "blockNumber": 26268689,
+        "transactionHash": "0xc28c03e42be421c999debe66345cecc52eb55783ef231d361faed49c88e3cb22",
+        "transactionIndex": 53,
+        "creatorAddress": "0x5c670ef384e86813475b005c8f06393dfbc51681"
       },
       "ageReset": {
-        "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "kind": "configuration-change",
+        "timestamp": 1679466036,
+        "blockNumber": 26678027,
+        "transactionHash": "0xefa2abb1c5ffd65182d732b84c060679051e5c05678e14e55ab018cef370ea9b",
+        "transactionIndex": 85,
+        "mechanism": {
+          "type": "storage-write",
+          "address": "0xa269556edc45581f355742e46d2d722c5f3f551a",
+          "storageSlot": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x641a9e3400000000021e19e0c9bab240000000000000152d02c7e14af6800000"
+        },
+        "description": "This is the first liquidity of BIGFI's only pool, the BIGFI/USDT PancakeSwap pair 0xa269556e. The deployer 0x602546d4 called the router's addLiquidity(USDT, BIGFI, 100,000e18, 10,000e18), which created the pair (PairCreated log 199) and wrote its packed reserves (slot 8) from zero (Mint log 208). Before it no pool held value that the supply collapse could extract: BIGFI's Transfer logs from deployment to the anchor show only the deployer's 14 wallet distributions at blocks 26674422-26674486 and no other contract holding BIGFI against another asset. The deployer's other owner calls before the anchor were three excludeFromFee calls at 26532590-26532642 and do not touch burn(). The pair's later USDT growth from trading only set the exposure."
       },
-      "codeAgeSeconds": 1264839,
-      "failureModeId": "provisional:eip155:56:0x9fe19093a62a7037d04617b3ac4fbf5cb2d75d8cb6057e7e1b3c75cbbd5a5adc:failure-1",
+      "codeAgeSeconds": 22607,
+      "failureModeId": "failure:dxburntoken-burn-reflection-unit-mismatch-supply-collapse",
       "evidence": {
         "identitySourceIds": [
+          "source-1",
           "source-2",
-          "source-4"
+          "source-5",
+          "source-8"
         ],
         "ageSourceIds": [
-          "source-4"
+          "source-4",
+          "source-5",
+          "source-8"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Target identity and code history were imported from the seed inventory without independent review.",
-          "The executing code artifact and its code hash have not been established in structured evidence.",
-          "One or more target block, transaction, ordering, or creator anchors remain unresolved."
+          "Age-basis alternative: measured from the token's deployment (block 26268689, 1678223804), the age would be 1,264,839 s. The defective burn() was live from deployment, but no pool held exploitable value until the pair's first liquidity, which is the reset used here, as in the JB and ROI records.",
+          "DxBurnToken is a DxMint factory template, so other tokens from factory 0x5c670ef3 may share this runtime and defect. Only BIGFI's pair is covered here."
+        ],
+        "reviewSourceIds": [
+          "source-8"
         ]
       }
     }
@@ -89,15 +137,45 @@
     },
     {
       "id": "source-4",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xefa2abb1c5ffd65182d732b84c060679051e5c05678e14e55ab018cef370ea9b"
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xc28c03e42be421c999debe66345cecc52eb55783ef231d361faed49c88e3cb22"
+    },
+    {
+      "id": "source-6",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0xa36658120e9d17900530835eba3d279690c0bdcda9b128a515b259838b116c33"
+    },
+    {
+      "id": "source-7",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x489360ae8aa942e12e7b4148ac4f7ea539b83180e65ec9eb26c701af35d4dbf7"
+    },
+    {
+      "id": "source-8",
       "type": "review-note",
-      "note": "onchain review: BIGFI 0xd3d4B46Db01C006Fb165879f343fc13174a1cEeB created 2023-03-07T21:16:44Z by 0x602546d439ea254f3372c3985840750c6b9c6ddb, unrelated to attack sender 0x76a88c2baebf251701435abbe8af11ad52b0ab04; no EIP-1967 Upgraded events, age measured from deployment. Loss verified onchain: 30,466.10 USDT left the BIGFI/USDT pair and 30,306.10 USDT reached the attack contract."
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T02:24:43Z",
+      "note": "Reviewed on a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, eth_getCode, eth_getStorageAt, eth_call, eth_getLogs, eth_getTransactionByBlockNumberAndIndex) and Etherscan v2 chainid 56 (getsourcecode, getcontractcreation, txlist).\n\nROOT CAUSE. 0xd3d4b46d is verified as DxBurnToken (solc 0.8.7), a DxMint template. balanceOf(non-excluded) = tokenFromReflection(_rOwned) = _rOwned / (_rTotal / _tTotal); no function can exclude an address from rewards. burn(uint256 _value) is public and calls _burn(msg.sender, _value), which does require(_value <= _rOwned[addr]); _rOwned[addr] -= _value; _tTotal -= _value; emit Transfer(addr, dead, _value). _value is a token amount but is debited from the reflected balance, where it is worth about _value / rate, a negligible amount, while _tTotal falls by the full _value. The rate rises by _tTotal_before / _tTotal_after and every balance, including the pair's, shrinks by that factor. The caller keeps its share of the remaining supply. The same _burn runs on every fee-paying transfer for the burn fee, which is how totalSupply had drifted down by 31.10 BIGFI before the anchor. deliver() exists but is not called in the anchor.\n\nANCHOR. Source-1 (block 26685504, index 59, 1679488643, status 1, 19 logs): EOA 0x76a88c2b (nonce 2) calls attack contract 0x1a14ccc8 (created by the EOA at 26685493, tx 0x19b0c4ef). callTracer: flash-loan pool 0x28ec0b36 (flashLoan 0x5cffe9de, delegating to 0x5f10b4fc) sends 200,000 USDT (log 91). The contract swaps it on the PancakeSwap router for BIGFI: 200,000 USDT to pair 0xa269556e (log 93), 6,051.008 BIGFI out, of which 60.51 is the burn fee (log 95) and 5,869.48 reaches the contract (log 96). Sync log 97: 307,480.66 USDT / 3,259.99 BIGFI. It reads totalSupply (20,999,908.387035... BIGFI plus 12,800 wei) and calls burn(0x115ee750942d7c4efb971a = 20,999,908.387 BIGFI) (Transfer to 0xdead, log 99). totalSupply() reads 12,800 wei at block 26685504. It calls pair.sync() (log 100: 307,480.66 USDT / 1 wei BIGFI), approves the router, and sells 3 wei of BIGFI (log 103) through swapExactTokensForTokensSupportingFeeOnTransferTokens. The pair pays 230,466.095832979875922923 USDT (log 105; Sync log 106: 77,014.568365 USDT / 4 wei). The contract repays 200,160 USDT to 0x28ec0b36 (log 108).\n\nEARLIEST EXERCISE AND CAMPAIGN. eth_getLogs for every BIGFI log from deployment (26268689) to 26685504: 289 logs, 214 Transfers. Every _tTotal decrease emits a Transfer to 0xdead. Those before the anchor sum to 31.102881379618301631 BIGFI, exactly 21,000,000 minus totalSupply() at 26685503 (20,999,968.897118620381698369), and the largest is 1.95 BIGFI, all of them burn-fee transfers inside ordinary trades. No earlier call shrank the supply materially. The pair's logs from its creation to 26800000 show nothing between the anchor and the deployer's removeLiquidityWithPermit at 26687256 (0x489360ae, source-7, 77,014.568365 USDT returned to 0x602546d4), after which the pair is empty. The attacker EOA's Etherscan txlist (19 transactions) has one other call to 0x1a14ccc8, 0xa3665812 at 26685528 (source-6), which moves the 30,306.10 USDT profit to 0x93a816cd. Its later transactions touch other contracts (0xda389070, 0x13f4ea83, 0x8466810d, a Tornado deposit) and not BIGFI.\n\nLOSS. USDT.balanceOf(pair) was 107,480.664198219600542112 at 26685503 and 77,014.568365239724619189 at 26685504, a loss of 30,466.095832979875922923 USDT. The pair's LP totalSupply was 31,622.776601683793319988, of which 0x602546d4 held 31,622.776601683793318988 (the rest is the 1,000-wei minimum), so the deployer bore the whole loss. The flash-loan fee and the attacker's 200,000-USDT principal are excluded. BIGFI is not valued. USDT at par.\n\nTARGET AND AGE. getcontractcreation and the callTracer of 0xc28c03e4 (source-5, block 26268689, index 53, 1678223804): EOA 0x602546d4 (nonce 392) calls DxMint factory 0x5c670ef3, whose CREATE frame deploys 0xd3d4b46d; the constructor mints 21,000,000 BIGFI to 0x602546d4 (log 213) and ownership moves from the factory to 0x602546d4 (logs 212, 214). eth_getCode is empty at 26268688. keccak(runtime) is 0x9655546a27e5ce43267f977c9d6995a05d70d479e1f01f9b2cab324ea847b30d (9,222 bytes) at 26268689, 26685503 and 26700000. It is not a proxy and has no DELEGATECALL path to other code. Pair 0xa269556e was created by PancakeSwap factory 0xca143ce3 in 0xefa2abb1 (source-4, block 26678027, index 85, 1679466036), the deployer's addLiquidity(USDT, BIGFI, 100,000e18, 10,000e18). Slot 8 (packed reserves) reads zero at 26678026 and 0x641a9e3400000000021e19e0c9bab240000000000000152d02c7e14af6800000 at 26678027. That is 100,000 USDT and 10,000 BIGFI, timestamp 1679466036, matching Mint log 208. BIGFI Transfer counterparties show no other pool: 86 of the transfers involve 0xa269556e and the rest are wallets. The deployer's txlist over 26200000-26700000 has three excludeFromFee calls (26532590, 26532621, 26532642), 14 BIGFI distributions (26674422-26674486), approve, the addLiquidity and two transfers before the anchor. There are no fee, maxTx or ownership changes, and burn() needs none of them. Age: 1679488643 - 1679466036 = 22,607 s. failure:dxburntoken-burn-reflection-unit-mismatch-supply-collapse."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Classification and loss were imported from the seed inventory and await review.",
-      "The imported USD loss lacks structured valuation provenance."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-8"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2023-03/BIGFI_exp.sol",
+    "seed:bigfi:2023-03-22:bigfi-reflection-token-pair-drain"
+  ]
 }

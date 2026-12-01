@@ -1,0 +1,253 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "id": "eip155:30:0x20c7d741b844a08d5d5190b49ad2651f29a0eca5f7dad6d1b4dc9228a009762f",
+  "protocol": {
+    "name": "Sovryn",
+    "slug": "sovryn"
+  },
+  "name": "Sovryn XUSD/WRBTC converter fee withdrawal pays out an injected route's reported output",
+  "incident": {
+    "chainId": 30,
+    "exploit": {
+      "transactionHash": "0x20c7d741b844a08d5d5190b49ad2651f29a0eca5f7dad6d1b4dc9228a009762f",
+      "blockNumber": 9375716,
+      "transactionIndex": 0,
+      "timestamp": 1793558566
+    },
+    "attackerAddresses": [
+      "0x101d1dc6e2164d6091ace64701e301f4535665ba",
+      "0x74b0ca3ab5af34262e427e7c51c8ff701e846e07",
+      "0xb2df96e24e20561b5ddda4c3599dacb6d773bae4",
+      "0x2454ad964b04e343fa08e36f62a47113288917d0"
+    ]
+  },
+  "summary": "Sovryn's XUSD/WRBTC LiquidityPoolV1Converter keeps its accrued protocol fees in the same balance as the pool reserves. ConverterBase.withdrawFees, which anyone can trigger through the FeeSharingCollector's public withdrawFeesAMM for a whitelisted converter, swaps the XUSD fee to WRBTC. It does so through SovrynSwapNetwork.convert along conversionPath, which is built from the ConverterRegistry, then transfers convert's reported return in WRBTC to the collector without checking that any WRBTC arrived. The attacker used the ConverterRegistry's permissionless removeConverter and setupConverter to replace the genuine XUSD/WRBTC anchor with its own. Its converter took the 721.7 XUSD fee and reported 6.639 WRBTC that it never delivered. The pool therefore paid 6.646 WRBTC of LP reserves to the collector. Once a liquidity call synced the reserve balances, the pool held about 1e-9 WRBTC, and 0.0001 WRBTC bought 541,456 XUSD.",
+  "loss": {
+    "kind": "gross-assets-lost",
+    "usd": {
+      "amount": 539378.1147872958,
+      "valuationTimestamp": 1793452482,
+      "method": "incident-price",
+      "sourceIds": [
+        "source-3",
+        "source-10"
+      ]
+    },
+    "assets": [
+      {
+        "asset": {
+          "chainId": 30,
+          "tokenAddress": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+          "symbol": "XUSD"
+        },
+        "amount": "542184.024709880610686895",
+        "usdValue": 539378.1147872958,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1793452482,
+          "unitPriceUsd": 0.9948248015531513,
+          "sourceIds": [
+            "source-10"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-3"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "This is gross XUSD depletion of the XUSD/WRBTC converter 0xa9c3d9681215ef7623dc28ea6b75bf87fdf285d9, summed from every ERC-20 Transfer log in the exploit receipt: 542,184.024709880610686895 XUSD net out. All of it went to attacker addresses. Fake converter 0x2454ad964b04e343fa08e36f62a47113288917d0 received 721.714493184019481932, the converter's accrued protocol-fee XUSD. Attack contract 0x74b0ca3ab5af34262e427e7c51c8ff701e846e07 received 541,462.310216696591204963 net: 16.311744641841518296 from an opening 0.0002-WRBTC swap and 541,455.998472054749686503 from the final 0.0001-WRBTC swap, less 10 XUSD it re-deposited as liquidity. The contract then redeemed all of it through Babelfish 0x1440d194 into 517,232.97 ZUSD; that realisation is not additional loss. Sovryn's disclosure (source-6) reports a net pool-custody decrease of 542,184.024710 XUSD, with the 541,455.998472 XUSD payment as one part of it. Excluded: the 6.646333676918771692 WRBTC that the pool lost to the FeeSharingCollector 0x115caf168c51ed15ec535727f64684d33b7b08d1. It stayed under protocol control: it was unwrapped there and later moved to Exchequer custody, and Sovryn calls it AMM principal in protocol custody, 'not an additional amount stolen' (source-6, source-7). The 0.00031 RBTC the attacker put in and its 0.014521 pool tokens are negligible and not netted. Valuation: DefiLlama's rootstock XUSD series ends at sample 1793452482 (29 hours earlier, after the lending wave). Queries at 1793470000-1793700000 return no XUSD quote, so that last quote, 0.9948248015531513, is used. Sovryn's assumption of XUSD = 0.995 gives 539,473 USD. The 2026-10-31 lending wave is a separate record (eip155:30:0x355107e10fd887c7c7b433cf8d281035ae6c90a28d19e3c2e313ae81fd7e3c78). It used the same registry injection, but its receipt-trust defect is in the protocol's swap modules, a different code artifact, and its loss came from different custody."
+  },
+  "targets": [
+    {
+      "id": "target-1",
+      "executionAddress": "0xa9c3d9681215ef7623dc28ea6b75bf87fdf285d9",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0xa9c3d9681215ef7623dc28ea6b75bf87fdf285d9",
+        "codeHash": "0xe110f7f40508fa672a4dccbb09e45a3566382f75b40dc9bbce09ce28c0496417"
+      },
+      "deployment": {
+        "timestamp": 1640083254,
+        "blockNumber": 3941609,
+        "transactionHash": "0x9dceb405a00b778ff088d96ea481cc97eeafc4f346eab8e40c3ace3521d11712",
+        "transactionIndex": 0,
+        "creatorAddress": "0xd9c68613bd33c3c47235aab22a7152837ffff453",
+        "creatorProof": {
+          "type": "create-nonce",
+          "nonce": 4,
+          "witnessLogIndex": 4,
+          "eventTopic": "0x343765429aea5a34b3ff6a3785a98a5abb2597aca87bfbb58632c173d585373a"
+        }
+      },
+      "ageReset": {
+        "kind": "configuration-change",
+        "timestamp": 1640091389,
+        "blockNumber": 3941865,
+        "transactionHash": "0x1318b9140a62949b7054e944e3b7fe28d4e3ddfaee403660ee82f3fef063e51b",
+        "transactionIndex": 0,
+        "logIndex": 1,
+        "mechanism": {
+          "type": "view-call",
+          "address": "0x3ab00befdd7bfc0667de6483d2d3b2f9a74af2da",
+          "callData": "0xb0e21e8a",
+          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x00000000000000000000000000000000000000000000000000000000000001f4"
+        },
+        "description": "Sovryn multisig 0x924f5ad34698fd20c90fe5d5a8a0abd3b42dc711 set SwapSettings protocolFee() from 0 to 500 (SwapSettings event 0x0f69dacc, log 1). The converter reads it through ContractRegistry 'SwapSettings'. While protocolFee is 0, calculateProtocolFee accrues nothing into protocolFeeTokensHeld, and withdrawFees never reaches the convert branch that trusts the reported output. The converter's earlier activation (block 3941609), FeeSharingCollector whitelisting (3941693) and feesController setting (3921244) all precede this change. The only later SwapSettings fee event, 500 -> 1000 at block 4865853, changes the fee size only."
+      },
+      "codeAgeSeconds": 153467177,
+      "failureModeId": "failure:sovryn-amm-converter-withdrawfees-trusts-reported-network-output",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-4",
+          "source-5"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-5",
+          "source-8",
+          "source-9"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": true,
+        "limitations": [
+          "Rootstock public nodes serve no debug_* method, so the verifier's execution-trace check is INCONCLUSIVE. Substitute (source-4): Sovryn's rsk-live trace_transaction for the anchor shows frame 10 attacker -> FeeSharingCollector proxy 0x115caf16, then 10.0 DELEGATECALL to implementation 0xccb75e44. Frame 10.0.0 is the collector's CALL to this converter (withdrawFees). From there, 10.0.0.15 calls SovrynSwapNetwork, which reaches ConversionPathFinder 0xad3376be and the registry, which returns fake anchor 0xb2df96e2. 10.0.0.16 calls SovrynSwapNetwork, which calls the fake anchor and fake converter 0x2454ad96, and 10.0.0.19 transfers WRBTC from the converter. The receipt carries the converter's WithdrawFees events (logs 22 and 27) and the WRBTC Transfer of 6.64663367691879 to the collector (log 28).",
+          "The deploying CREATE happened inside a multisig-executed ConverterUpgrader call, so the creator rests on nonce derivation (0xd9c68613 nonce 4; its nonce is 4 at block 3941608 and 5 at 3941609) and on the converter's own OwnerUpdate at log 4 of the deployment receipt. The same transaction moved the old converter 0x34163bb2's reserves and anchor ownership to this converter (anchor OwnerUpdate at log 10, Activation at log 11)."
+        ],
+        "reviewSourceIds": [
+          "source-4"
+        ]
+      }
+    },
+    {
+      "id": "target-2",
+      "executionAddress": "0x31a0f8400c75d52fdb413372233f28e3bdfb1c06",
+      "relationship": "direct",
+      "codeArtifact": {
+        "address": "0x31a0f8400c75d52fdb413372233f28e3bdfb1c06",
+        "codeHash": "0x7dbd756379bb406768d998807af8165ab53dd3e0857be7cc50d6ba2841f01e67"
+      },
+      "deployment": {
+        "timestamp": 1601482147,
+        "blockNumber": 2742580,
+        "transactionHash": "0x97bf3413c0a8bf42a0765d95980f6723c0a4c4884f0006f45a5f545b02e6926d",
+        "transactionIndex": 0,
+        "creatorAddress": "0x7be508451cd748ba55dcbe75c8067f9420909b49"
+      },
+      "ageReset": {
+        "kind": "deployment",
+        "description": "Plain, non-upgradeable ConverterRegistry with a constant runtime hash. ContractRegistry 0x46ebc03ef2277308bdb106a73d11c65109c4b89b registered it once as SovrynSwapConverterRegistry, at block 2742600."
+      },
+      "codeAgeSeconds": 192076419,
+      "failureModeId": "failure:sovryn-converter-registry-permissionless-anchor-replacement",
+      "evidence": {
+        "identitySourceIds": [
+          "source-1",
+          "source-4",
+          "source-11"
+        ],
+        "ageSourceIds": [
+          "source-4",
+          "source-11"
+        ]
+      },
+      "verification": {
+        "tier": "reviewed",
+        "curveEligible": false,
+        "limitations": [
+          "Not the knot: the route-injection half is 2020 code, older than target-1's 2021 fee activation. The anchor ran it directly. Frame 7 is removeConverter with fake converter 0x2454ad96, whose token() names the genuine anchor 0x6f960966; it produced ConverterAnchorRemoved and related events at logs 12-16. Frame 9 is setupConverter of 0x2454ad96 with anchor 0xb2df96e2; it produced ConverterAnchorAdded and related events at logs 17-21. Unlike the lending wave, the attacker did not restore the genuine anchor. Sovryn's own anchor restoration came later, at block 9377997, tx 0xc3a198167f72b2aebf991911a885921bd695ce98fdf0032ae34ea6ff9d4ec14a. The same registry defect is target-3 of the separate 2026-10-31 lending record, which is knotted on a protocol module instead.",
+          "The execution-trace check is INCONCLUSIVE because Rootstock nodes expose no debug_* method. Substitute: registry events at logs 12-21 of the anchor receipt, and an unchanged runtime hash at block 9375715."
+        ],
+        "reviewSourceIds": [
+          "source-4"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x20c7d741b844a08d5d5190b49ad2651f29a0eca5f7dad6d1b4dc9228a009762f"
+    },
+    {
+      "id": "source-2",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:45:00Z",
+      "note": "Reviewed the exploit anchor, root cause and first exercise. RPC: public-node.rsk.co for receipts and archive eth_call, eth_getCode and eth_getStorageAt, and rsk-live.sovryn.app/rpc for parity trace_transaction. RSK traces repeat the top-level input in every frame, so frames are read by from/to/callType. Anchor source-1: block 9375716, index 0, status 1, timestamp 1793558566 (2026-11-01T18:42:46Z). EOA 0x101d1dc6 (nonce 1) calls attack contract 0x74b0ca3a with 0.00031 RBTC. Sequence, by trace frame and receipt log: (2) a 0.0002-WRBTC swap through the genuine converter 0xa9c3d968 for 16.3117 XUSD (logs 2-11). (5-6) creation of fake anchor 0xb2df96e2 and fake converter 0x2454ad96. (7) ConverterRegistry.removeConverter(0x2454ad96), whose token() names the genuine anchor 0x6f960966; the registry emits ConverterAnchorRemoved and related events for 0x6f960966 at logs 12-16. (9) setupConverter registers 0xb2df96e2 for XUSD/WRBTC (logs 17-21). (10) FeeSharingCollector.withdrawFeesAMM([0xa9c3d968]); the converter's withdrawFees takes protocolFeeTokensHeld[XUSD] = 721.714493184019481932, which first emits WithdrawFees for WRBTC (log 22: 0.007641577612767202 WRBTC fee). Then it approves the network and calls conversionPath, which ConversionPathFinder resolves through the registry to fake anchor 0xb2df96e2. convert sends the 721.71 XUSD to 0x2454ad96 (log 24), and the network emits Conversion(0xb2df96e2, XUSD -> WRBTC, 721.71 -> 6.638992099306022895, trader the converter) at log 26. No WRBTC Transfer to the converter follows. Log 27 is WithdrawFees(XUSD, 721.71, 6.638992099306022895). safeTransfer then sends 6.646633676918790097 WRBTC (6.638992099306022895 + 0.007641577612767202) from the converter's balance, which holds the LP reserves, to the collector (log 28). (14) An attacker liquidity call with 10 XUSD and 18,405 wei WRBTC re-syncs the reserves; TokenRateUpdate at log 40 shows a WRBTC reserve of 1,000,018,405 wei, and the attacker receives 0.014521 pool tokens (log 42). (15) A 0.0001-WRBTC swap returns 541,455.998472054749686503 XUSD (logs 44-45). The XUSD is then redeemed through Babelfish into ZUSD (logs 52-61). Code: ConverterBase.withdrawFees in the Blockscout-verified converter source (solc 0.4.26). It requires msg.sender == SwapSettings feesController (FeeSharingCollector proxy 0x115caf16). For non-WRBTC, non-SOV reserves it sets tempAmountConvertedToWRBTC = sovrynSwapNetwork.convert(conversionPath(token, WRBTC), amount, 1) and ends with safeTransfer(WRBTC, receiver, amountConvertedToWRBTC); it never measures its WRBTC balance. FeeSharingCollector.withdrawFeesAMM (Blockscout-verified implementation 0xccb75e44) is public and checks only the whitelist. eth_call simulations of withdrawFeesAMM([0xa9c3d968]) from 0x...dEaD succeed at block 9358367 (pre-upgrade implementation 0x83d4bbbc) and at 3941700 (2021 implementation 0x95f2cb00), so the trigger was always permissionless. Sovryn's disclosure (source-6) agrees: 'a related actual-receipt verification failure in AMM fee processing. The fee path accepted an output number without matching delivery'. So does SIP-0097 (source-7), which keeps the FeeSharingCollector converter whitelist empty. One vs two records: the lending wave (eip155:30:0x355107e1...) exploited the same registry injection, but its receipt-trust code is the protocol's SwapsUser and SwapsImplSovrynSwapLib, which share no code artifact with this converter. It also hit different custody, was run by a different EOA and is not shown to be the same operator, so it is a separate incident. First exercise: Blockscout getLogs for FeeAMMWithdrawn (topic 0xd915b7f9...) with converter topic 0xa9c3d968 over blocks 9300000-9380000 shows routine withdrawals by 0x1c1ee371 at 9305985, 9325684 and 9345411 (0.0018, 0.0009 and 0.0004 WRBTC), then only source-1. The registry had never delisted an anchor before block 9371750. During the lending wave's fake-anchor windows (inside 9371750 and from 9372576 to 9372582), no withdrawal of this converter occurred. Source-1 is therefore the first fee withdrawal through an injected route."
+    },
+    {
+      "id": "source-3",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:45:00Z",
+      "note": "Reviewed gross loss. Method: sum the ERC-20 Transfer logs (topic 0xddf252ad...) of source-1 per (token, address). Converter 0xa9c3d968 has XUSD -542,184.024709880610686895 and WRBTC -6.646333676918771692. The collector 0x115caf16 has WRBTC +6.646633676918790097. Attack contract 0x74b0ca3a has WRBTC -0.000300000000018405 and pool token 0x6f960966 +0.014521236788649803. Fake converter 0x2454ad96 has XUSD +721.714493184019481932. Attack contract XUSD: in 16.311744641841518296 and 541,455.998472054749686503, out 10 to the converter, then 541,462.310216696591204963 into Babelfish 0x1440d194, which mints 24,229.338168956045 XUSD fee to 0x7535e61f and pays 517,232.972047740546204963 ZUSD. Gross victim loss is 542,184.024709880610686895 XUSD, all of which reached attacker addresses; 541,462.310216696591204963 + 721.714493184019481932 equals the converter's net outflow. The WRBTC moved to the protocol's own fee collector is excluded as not stolen (Sovryn source-6: '6.63899210 RBTC as AMM principal in protocol custody ... not an additional amount stolen'). Price: DefiLlama coins API retrieved at 1796070030. rootstock:0xb5999795 returns 0.9948248015531513 (sample 1793452482) for the query at 1793470000. Queries at 1793480000, 1793500000, 1793540000, 1793558566, 1793600000 and 1793700000 return no XUSD coin, so the series ended after the 2026-10-31 lending wave. USD = 542,184.024709880610686895 x 0.9948248015531513 = 539,378.1147872958. At Sovryn's XUSD = 0.995 assumption the figure would be 539,473.10."
+    },
+    {
+      "id": "source-4",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T20:45:00Z",
+      "note": "Reviewed target identity and complete age history. Target-1 is converter 0xa9c3d968 (Blockscout-verified LiquidityPoolV1Converter). eth_getCode is empty at block 3941608. Its runtime of 23,394 bytes has keccak 0xe110f7f40508fa672a4dccbb09e45a3566382f75b40dc9bbce09ce28c0496417 at 3941609 and at 9375715, the anchor's parent, the anchor being index 0. It is a plain contract with no proxy, so its code is fixed. Deployment is source-5: multisig 0x924f5ad3 transaction 627 (0x273) executed through ConverterUpgrader 0x40346f7c. Factory 0xd9c68613 created it with CREATE nonce 4 (cast compute-address matches; nonce 4 at 3941608, 5 at 3941609), and the converter's own OwnerUpdate is log 4 of that receipt. The same transaction transferred anchor 0x6f960966's ownership from the old converter 0x34163bb2 to it (log 10, owner() = 0xa9c3d968 at 3941609 and at 9375715) and emitted Activation (log 11). Causal configuration, all read via eth_call: SwapSettings 0x3ab00bef, registered once in ContractRegistry as 'SwapSettings' at block 3921329, has feesController() = 0x115caf16 since its constructor at 3921244 and at 9375715. FeeSharingCollector getWhitelistedConverterList() lacks the converter at 3941692 and includes it at 3941693 (tx 0x1142cea9, WhitelistedConverter is the only event for this converter among 20) and still at 9375715. SwapSettings protocolFee() (0xb0e21e8a) is 0 at 3941864 and 500 at 3941865 (source-8, log 1), and 1000 at 9375715. All 9 Blockscout logs of SwapSettings over blocks 0-9400000 decode as follows. Constructor at 3921244: feesController, WRBTC, SOV, and protocol fee 0->500. Owner change at 3921258. Protocol fee 500->0 at 3924392, 0->500 at 3941865 and 500->1000 at 4865853. Owner change at 5769447. So 3941865 is the latest change that made protocol fees accrue, and it is after the whitelisting and activation. Changes that are not age resets: the FeeSharingCollector proxy implementation, from eth_getStorageAt on keccak('key.implementation') sampled at blocks 3941693, 5000000, 6000000-8000000 and 9000000-9375715, with bisection between the later samples: 0x95f2cb00 (2021), 0xb1b718fb, 0x32f8e552, then 0x83d4bbbc from block 8565302 and 0xccb75e44 from block 9358368. Any intermediate versions between samples were not enumerated. withdrawFeesAMM is public in every version tested (eth_call from 0x...dEaD succeeds at 3941700 and at 9358367), and the collector only receives and accounts for real WRBTC, so its upgrades are not defect-bearing. The converter's conversionFee changes (2500 at activation, 3500 at 9375715) change only fee size. SovrynSwapNetwork 0x98ace08d and ConversionPathFinder 0xad3376be have been unchanged registry entries since 2742596 and 2742597. Target-2 is ConverterRegistry 0x31a0f840, created top-level by 0x7be50845 in source-11 (block 2742580, index 0), with runtime keccak 0x7dbd7563... unchanged at 9375715 and registered once, at 2742600. The knot is target-1, at the protocol-fee activation of 2021-12-21T12:56:29Z, 153,467,177 s before the exploit, because that is the latest reset among the two defect-bearing artifacts."
+    },
+    {
+      "id": "source-5",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x9dceb405a00b778ff088d96ea481cc97eeafc4f346eab8e40c3ace3521d11712"
+    },
+    {
+      "id": "source-6",
+      "type": "post-mortem",
+      "url": "https://forum.sovryn.com/t/sovryn-attack-disclosure-bob-rootstock-and-babelfis/3612"
+    },
+    {
+      "id": "source-7",
+      "type": "post-mortem",
+      "url": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x1318b9140a62949b7054e944e3b7fe28d4e3ddfaee403660ee82f3fef063e51b"
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x1142cea9a77cc81b43eb581502ecb2678b85c760b916c6f6cb7542861bb747dd"
+    },
+    {
+      "id": "source-10",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1793470000/rootstock:0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+      "observedAt": 1796070030
+    },
+    {
+      "id": "source-11",
+      "type": "onchain-transaction",
+      "chainId": 30,
+      "transactionHash": "0x97bf3413c0a8bf42a0765d95980f6723c0a4c4884f0006f45a5f545b02e6926d"
+    }
+  ],
+  "verification": {
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-2",
+      "source-3"
+    ]
+  },
+  "discovery": [
+    "web:2026-11-01:sovryn-dex"
+  ]
+}

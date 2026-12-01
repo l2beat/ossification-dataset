@@ -5,7 +5,7 @@
     "name": "WXETA",
     "slug": "wxeta"
   },
-  "name": "WXETA",
+  "name": "WXETA diamond facet initializer never sets initialized, letting anyone authorize itself and mint",
   "incident": {
     "chainId": 56,
     "exploit": {
@@ -15,18 +15,20 @@
       "timestamp": 1726430224
     },
     "attackerAddresses": [
-      "0x57ecf40b596274a985967e3f698437ae0a9600a0"
+      "0x57ecf40b596274a985967e3f698437ae0a9600a0",
+      "0x11bffb96daa9b0c47fef01401eb089549e87604e"
     ]
   },
-  "summary": "The WXETA facet initializer checks initialized but never sets it. A caller can repeatedly overwrite the token owner, authorize itself and raise the mint cap, then use the authorization-protected mint to create tokens and drain paired assets.",
+  "summary": "Wrapped Xeta (WXETA) on BSC is EIP-2535 diamond 0x05c2dd9c. Its token facet 0x7c83dc92 was cut in at block 36927327. initialize(uint256 max) requires !initialized but never sets it. Each call writes the WXETA storage owner to msg.sender, sets authorized[msg.sender] = true and sets _maxSupply to the caller's value. mint(address,uint256) only requires authorized[msg.sender] and totalSupply + amount <= _maxSupply. So anyone can call initialize at any time, become an authorized minter with an unlimited cap, and mint. The project's single legitimate initialize was at block 36927353. In the anchor (block 42284162), EOA 0x57ecf40b deployed a contract that called initialize(type(uint256).max) and then mint(pair, 1e33) into the WXETA/BUSD PancakeSwap pair 0xf5a32e5e. It swapped 49,847.502413 BUSD out of the pair, leaving 1 BUSD, converted it to 88.30 WBNB and self-destructed to the EOA. The minted supply sold off the drained pair was then bridged out through the WXETA bridge's deposit function (about 348 million WXETA after the anchor, against 13.95 million in all earlier history). Other addresses re-ran the open initializer at blocks 42466865, 44137189, 44200049 and 46621178.",
   "loss": {
     "kind": "gross-assets-lost",
-    "minimumUsd": {
+    "usd": {
       "amount": 49847.5024130201,
-      "basis": "asset-valuation",
+      "valuationTimestamp": 1726430224,
+      "method": "stablecoin-par",
       "sourceIds": [
         "source-1",
-        "source-6"
+        "source-9"
       ]
     },
     "assets": [
@@ -39,22 +41,22 @@
         "amount": "49847.502413020099894895",
         "usdValue": 49847.5024130201,
         "valuation": {
-          "method": "realised-proceeds",
+          "method": "stablecoin-par",
           "timestamp": 1726430224,
           "unitPriceUsd": 1,
           "sourceIds": [
             "source-1",
-            "source-6"
+            "source-9"
           ]
         },
         "sourceIds": [
           "source-1",
-          "source-6"
+          "source-9"
         ]
       }
     ],
     "confidence": "medium",
-    "notes": "Lower bound from the anchor transaction only: minted WXETA is exchanged for 49847.502413020099894895 BUSD from pair 0xf5a32e5e54a771b9d3c853143db74449b721c03b, leaving 1 BUSD. BUSD is valued at par. The trace shows no attacker-supplied paired asset. Subsequent conversion to WBNB and builder payment are not additional loss or deductions. Later initializer/mint transactions remain unaccounted for; the imported $110000 total is unsupported."
+    "notes": "Gross BUSD depletion of the WXETA/BUSD PancakeSwap pair 0xf5a32e5e, the only WXETA pool on BSC. Its LP holders bore the loss. BUSD.balanceOf(pair) is 49,848.502413020099894895 at block 42284161 and 1.0 at 42284162. The anchor's swap moved 49,847.502413020099894895 BUSD to attack contract 0x11bffb96 (receipt log 20). Pre-anchor reserves were 16,980,465.07 WXETA and 49,848.50 BUSD. The attacker supplied no BUSD; its later WBNB conversion and the 0.01 BNB builder payment neither add to nor reduce the loss. BUSD is valued at par. After the anchor, the pair's only BUSD came from later buyers. Over blocks 42317688-136278187 it took in and paid out only cents to a few BUSD (Etherscan tokentx, 45 transfers), so those trades are not counted as victim loss. Not valued: the bridge-out of the attacker-minted supply. After the anchor, 3,536 WXETA bridge deposits (selector b6b55f25, a burn to address 0, blocks 42317600-46621893) moved 348,445,335 WXETA out. The tokens came mostly from addresses that bought the minted WXETA off the drained pair for cents, for example 0xee239f61 buying 642.6 trillion WXETA for 1.85 BUSD at block 42329554. Before the anchor the whole history held 164 deposits totalling 13,952,887 WXETA. Those deposits redeem native XETA on the Xeta network. That release cannot be verified from BSC and has no DefiLlama price, so any loss there is not included. Later mints through the reopened initializer (42466891, 44201079-44201237 and 46621752) went to addresses that bridged or burned them and drained no further BSC assets. The seed's 110,000 USD total is unsupported."
   },
   "targets": [
     {
@@ -78,34 +80,40 @@
         "blockNumber": 36927327,
         "transactionHash": "0xe62285b2153aca90950043f507babe523ec3b0fc3dc3f8069a8e4de803285543",
         "transactionIndex": 10,
+        "logIndex": 97,
         "mechanism": {
           "type": "event",
           "address": "0x05c2dd9cf547c6cccf91245346e6e1bc9926cae7",
           "eventTopic": "0x8faa70878671ccd212d20771b795c50af8fd3ff6cf27f4bde57e5d4de0aeb673",
           "codeAddressLocation": "data-word-5-address"
         },
-        "description": "DiamondCut adds the token facet and its initialize(uint256) and mint(address,uint256) selectors; initialization target is zero.",
-        "logIndex": 97
+        "description": "DiamondCut adds the WXETA token facet 0x7c83dc92 with its 15 selectors, including initialize(uint256) 0xfe4b84df and mint(address,uint256) 0x40c10f19. The init target is zero. From this cut on, the unprotected initializer is reachable through the diamond. The DiamondCut logs of 0x05c2dd9c (Etherscan getLogs, topic 0x8faa7087) are at 36918555 (deployment, log 179) and 36927327 (log 97) before the anchor, and the next is at 45215612. The facet's runtime hash is unchanged from 36918561 through 42284162. The owner's own initialize at 36927353 (source-8) wrote _maxSupply 5e27, owner and authorized[owner]. The exploit does not need it, because each initialize call writes its own cap and authorization, so it is not a reset. The pair's liquidity is exposure."
       },
       "codeAgeSeconds": 16114531,
-      "failureModeId": "provisional:eip155:56:0x614da880bd46e98131accd9a83917abf3d56dac94caf13ae98eeff504eea3704:failure-1",
+      "failureModeId": "failure:wxeta-facet-initialize-never-sets-initialized-open-minter",
       "evidence": {
         "identitySourceIds": [
           "source-1",
-          "source-6"
+          "source-6",
+          "source-9"
         ],
         "ageSourceIds": [
           "source-3",
           "source-4",
           "source-5",
-          "source-6"
+          "source-6",
+          "source-8",
+          "source-9"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Earlier silent internal initializer calls and mutable fallback history are not exhaustively covered; latest causal state and earliest exploit remain provisional."
+          "This is an unprotected-initializer incident. The anchor is the earliest unauthorized initializer call: the project's own call at 36927353 is the intended initialization and moved no value. Measured from the diamond's deployment, the age would be 16,140,909 s."
+        ],
+        "reviewSourceIds": [
+          "source-9"
         ]
       }
     }
@@ -158,13 +166,30 @@
         "0x1ba6219f95d5aea9eb42281b1e16e295b3a89741bb854b0c14e7ff6fddc7a6a6",
         "0xb0ce1a3de5cfa102d229f11b3f3d1263f0941e40d76b58bcf8ccda8ad0867063"
       ]
+    },
+    {
+      "id": "source-8",
+      "type": "onchain-transaction",
+      "chainId": 56,
+      "transactionHash": "0x54f272a3f069beee24ea0f26d37426d6553b37c5d18c356c1398b86672fa75ba"
+    },
+    {
+      "id": "source-9",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-12-01T01:22:37Z",
+      "note": "This review completes source-6 and settles its two open claims. Data came from a BSC archive RPC (eth_getTransactionReceipt, debug_traceTransaction callTracer, trace_filter, eth_getStorageAt, eth_getCode, eth_call) and Etherscan v2 chainid 56 (getsourcecode, txlist, tokentx, getLogs).\n\nROOT CAUSE. Verified facet source (WXETA, 157 lines): WXETASTORAGE sits at keccak256('wxeta.facet') = 0xb1431602...57c9. Slot +2 packs decimals (byte 0), owner (bytes 1-20) and initialized (byte 21); slot +3 is _maxSupply. initialize(max) requires !initialized, then writes _maxSupply = max, owner = msg.sender, authorized[msg.sender] = true, name, symbol and decimals. It never writes initialized. mint is gated only by authorized[msg.sender] and the cap. failure:wxeta-facet-initialize-never-sets-initialized-open-minter. Anchor trace (source-1, block 42284162, index 5, status 1, 11 logs): CREATE 0x11bffb96 by 0x57ecf40b. CALL diamond.initialize(2^256-1), delegated to 0x7c83dc92. CALL diamond.mint(pair 0xf5a32e5e, 1e33), delegated. Then pair.swap pays 49,847.502413020099894895 BUSD to 0x11bffb96 (log 20). The contract swaps that to 88.302060 WBNB through pair 0x58f87685, unwraps it, pays 0.01 BNB to 0x4848489f and self-destructs to the EOA. Slot +2 changes from 0x...b071bac7...12 at 42284161 to 0x...11bffb96...12 at 42284162, and _maxSupply from 5e27 to 2^256-1.\n\nEARLIEST EXERCISE. Slot +2 is zero at block 36927352. It holds owner 0xb071bac7 from 36927353 (the owner's initialize(5e27), source-8, index 93) through 42284161; samples at 36927400, 38000000, 40000000, 42000000 and 42284161 are identical. Every initialize writes owner = msg.sender, and 0xb071bac7 is an EOA, so the last initialize before the anchor was a direct call from 0xb071bac7. Its full Etherscan txlist (66 transactions) holds exactly one initialize (fe4b84df), at 36927353. No other address therefore called initialize between 36927353 and the anchor. trace_filter toAddress=diamond over blocks 36927327-36927426 returns only the owner's cut (36927327), initialize (36927353) and setAuthorized(bridge 0xd189b8d2) (36927362), so no call preceded the owner's initialize. The anchor is the first unauthorized initializer call. Later initializers: 0x89e7aa1c at 42466865 (slot +2 changes then; it minted 1,000,000 WXETA at 42466891, bridged 100 and burned the rest), 0xee239f61 at 44137189 and 44200049 (its mints at 44201079-44201237 went to 0x1571baf0, 0x80774f70 and 0xa23e486f), and the new diamond owner 0xccfe064d at 46621178 after transferOwnership at 46545117. All are listed in source-7.\n\nAGE. DiamondCut logs (Etherscan getLogs, topic 0x8faa7087, all blocks) are at 36918555 (log 179), 36927327 (log 97), 45215612 and seven more from 46620968 onward. Only the first two precede the anchor, so the fallback routing for initialize and mint did not change between activation and the exploit. The diamond owner stayed 0xb071bac7 until 46545117, and its txlist has no other diamondCut. The facet runtime hash is 0x430aec76... at 36918561, 36927327, 42284161 and 42284162. Code age 1726430224 - 1710315693 = 16,114,531 s.\n\nLOSS. See loss.notes. BUSD.balanceOf(pair) at 42284161/42284162 comes from eth_call, the anchor amount from the receipt, and the later pair transfers from Etherscan tokentx (BUSD, pair, blocks from 42284162). Bridge deposits are WXETA Transfer events to address 0 with method b6b55f25 in the token's 6,100-event history."
     }
   ],
   "verification": {
-    "tier": "provisional",
-    "limitations": [
-      "Earliest silent initializer takeover remains unresolved.",
-      "Later initializer/mint campaigns require loss accounting; only an anchor-transaction lower bound is established."
+    "tier": "reviewed",
+    "limitations": [],
+    "reviewSourceIds": [
+      "source-9"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2024-09/WXETA_exp.sol",
+    "seed:wxeta:2024-09-15:wxeta"
+  ]
 }

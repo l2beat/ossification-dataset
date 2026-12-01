@@ -20,7 +20,7 @@
       "0xc5c668dcd437b901dfe877dc99329ac2ba338035"
     ]
   },
-  "summary": "EraLend's price oracle 0xa6380073c0a1472943c866eacc763864fea8d1cc values the eUSDC/WETH cSLP market's SyncSwap USDC/WETH LP token as (reserve0 * price0 + reserve1 * price1) / totalSupply, read live from pool 0x80115c708e12edd42e504c1cd52aea96c547c05c with no reentrancy check. Inside SyncSwap's burn callback the LP supply is already reduced while the stored reserves are not yet updated, so the attacker's contracts re-entered EraLend from syncSwapBaseBurnCallback, had the LP collateral valued about 46% above its true price, and borrowed 3,435,724.597462 USDC from eUSDC over two transactions.",
+  "summary": "EraLend's price oracle 0xa6380073c0a1472943c866eacc763864fea8d1cc values the eUSDC/WETH cSLP market eLP 0x00a1c271df375660f47293fd84b53572fded0107, whose underlying is the SyncSwap USDC/WETH classic-pool LP token, as (reserve0 * price0 + reserve1 * price1) / totalSupply, read live from pool 0x80115c708e12edd42e504c1cd52aea96c547c05c with no reentrancy check. SyncSwap calls the caller back after changing LP supply but before updating its stored reserves: inside syncSwapBaseBurnCallback the supply is already reduced, so the oracle overprices LP (138,974,411.7 against 95,464,557.1 USD before the attack, +46%), and inside syncSwapBaseMintCallback the supply is already increased, so it underprices LP (65,576,687.8 USD, -31%). The attacker minted eLP once and then chained 16 rounds per transaction: in a burn callback an attacker account borrowed USDC from eUSDC against its eLP at the inflated price, and in the following mint callback the next attacker account liquidated that borrow at the deflated collateral price, seizing the eLP as collateral for its own borrow and leaving bad debt. Two transactions took 3,435,724.597462 USDC net out of eUSDC.",
   "loss": {
     "kind": "gross-assets-lost",
     "usd": {
@@ -78,21 +78,21 @@
       },
       "ageReset": {
         "kind": "configuration-change",
-        "timestamp": 1687844398,
-        "blockNumber": 7114172,
-        "transactionHash": "0x53eefcdb0dd7078c4acb79de36038cdfc7f2ef48ce9096edf62014295b3714c8",
-        "transactionIndex": 8,
-        "logIndex": 60,
+        "timestamp": 1687332585,
+        "blockNumber": 6608591,
+        "transactionHash": "0x4e305992f20648bff2bcdfc61057d2484d4101192bb602120696778be0eaec00",
+        "transactionIndex": 16,
+        "logIndex": 91,
         "mechanism": {
           "type": "view-call",
           "address": "0x0171ca5b372eb510245f5fa214f5582911934b3d",
-          "callData": "0x731f0c2b00000000000000000000000000a1c271df375660f47293fd84b53572fded0107",
-          "valueBefore": "0x0000000000000000000000000000000000000000000000000000000000000001",
-          "valueAfter": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          "callData": "0x8e8f294b00000000000000000000000000a1c271df375660f47293fd84b53572fded0107",
+          "valueBefore": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "valueAfter": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000009b6e64a8ec600000000000000000000000000000000000000000000000000000000000000000000"
         },
-        "description": "The comptroller admin's _setMintPaused(eLP, false) opened the eUSDC/WETH cSLP market 0x00a1c271df375660f47293fd84b53572fded0107 to deposits: Unitroller.mintGuardianPaused(eLP) changes from true to false at the block boundary (ActionPaused log 60). Minting had been paused since block 6534311, right after listing, so no LP collateral priced by this oracle could be created before; the oracle, its selection by the comptroller (block 6527291), the listing (6527370) and the nonzero collateral factor (6608591) all precede this change, and no later pause, oracle, listing or collateral-factor change for eLP occurs before the exploit."
+        "description": "The comptroller admin 0x9eee479dcf6075a0cb905c27e8f952910c3bb69d called _setCollateralFactor(eLP, 0.7e18) (NewCollateralFactor log 91): Unitroller.markets(eLP) changes from (listed, 0, false) to (listed, 0.7e18, false) at the block boundary. Before it eLP carried no borrowing power, so the oracle's reentrancy-sensitive LP price could not back a borrow or a liquidation seizure. The oracle (deployed 6524035, configured through 6524819), its selection by the comptroller (6527291) and the eLP listing (6527370) precede it. Later eLP changes do not reset the age: the 0.7e18 -> 0.6e18 cut at 6612479 is a safer value, the supply caps bound exposure, the eLP Borrow toggles concern borrowing LP, which the exploit never does, and the Mint pause in force from 6534311 to 7114172 only limited how much eLP collateral existed: 8,809 eLP minted before the pause stayed live collateral with eUSDC borrows against it and was seized by a third-party liquidator at 6653716."
       },
-      "codeAgeSeconds": 2432687,
+      "codeAgeSeconds": 2944500,
       "failureModeId": "failure:eralend-syncswap-lp-reserves-read-only-reentrancy",
       "evidence": {
         "identitySourceIds": [
@@ -102,19 +102,22 @@
         ],
         "ageSourceIds": [
           "source-3",
+          "source-5",
+          "source-9",
           "source-4",
-          "source-5"
+          "source-10"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Curve admission is blocked only by the mechanical code-hash anchor: zkSync Era RPCs implement debug_traceTransaction with callTracer/flatCallTracer only (prestateTracer rejected), and the exploit is transaction index 10, so scripts/verify.mjs reports target-1:code-hash INCONCLUSIVE. Manual evidence: eth_getCode hashes to the declared codeHash at blocks 6524035 and 9501651, and callTracer traces of block 9501652 transactions 0-9 (0x4050ee88 through 0x53d21957) contain no call to the oracle and no ContractDeployer 0x8006 create/create2/createAccount/create2Account/forceDeployOnAddresses call. Promote to reviewed and curveEligible once the verifier accepts that proof or a prestate-capable zkSync provider is available.",
-          "The oracle's source is unverified on the zkSync explorer; its pricing formula is established from the exploit call trace and by reproducing its pre-attack getUnderlyingPrice(eLP) output from pool reserves, LP supply and the oracle's own USDC and WETH prices."
+          "zkSync Era RPCs serve debug_traceTransaction with callTracer only (prestateTracer is rejected) and the exploit is transaction index 10, so scripts/verify.mjs reports target-1:code-hash INCONCLUSIVE. The pre-exploit runtime was established instead from eth_getCode at blocks 9501651 and 9501652 (both keccak256 to the declared codeHash), AccountCodeStorage 0x8002 getRawCodeHash(oracle) at both blocks (the zkSync versioned hash of exactly those bytes), and callTracer traces of block 9501652 transactions 0-10 showing no ContractDeployer call other than the bootloader's extendedAccountVersion read and no AccountCodeStorage write. EraVM has no SELFDESTRUCT, so these rule out a code change before the exploit transaction.",
+          "The oracle's source is unverified on the zkSync explorer; its pricing formula is established from the exploit call trace and by reproducing its pre-attack getUnderlyingPrice(eLP) output from pool reserves, LP supply and the oracle's own USDC and WETH prices.",
+          "The age reset is the eLP collateral factor going from zero to 0.7e18 at block 6608591, not the eLP Mint unpause at block 7114172 (0x53eefcdb, the reset in an earlier version of this record, age 2,432,687 s). The exploit itself minted eLP, but the mispricing applies to any eLP balance, and eLP collateral with a nonzero collateral factor existed and was liquidated by a third party while minting was paused, so per METHODOLOGY the pause changed exposure rather than creating the vulnerable condition. A reviewer who instead treats the pause as having made the defect unreachable for an attacker without eLP would restore the 7114172 reset."
         ],
         "reviewSourceIds": [
-          "source-7"
+          "source-11"
         ]
       }
     }
@@ -168,6 +171,32 @@
       "reviewer": "Claude Opus 5.5",
       "reviewedAt": "2026-09-29T02:58:18Z",
       "note": "Anchor: EOA 0xf1d076c9be4533086f967e14ee6aff204d5ece7a called start() (0xbe9a6555) on its contract 0x7d8772dce73cda0332bc47451ab868ac98f335f0 in 0x99efebac (block 9501652:10, ts 1690277085, status 1, 652 logs). debug_traceTransaction(callTracer): nested flash swaps (uniswapV2Call/hook/muteswitchCall callbacks) fund USDC and WETH; the contract mints pool LP, calls eLP.mint, then pool.burn(bytes,address,address,bytes) (0xf66eab5b), and from syncSwapBaseBurnCallback (0x84f513e8) enters markets and calls eUSDC.borrow. The 32 oracle getUnderlyingPrice(eLP) reads inside burn frames return 138,974,411.718e18 per LP; the 144 reads inside pool.mint frames return 65,576,687.788e18; pre-attack value 95,464,557.077e18 at 9501651. Second leg 0x7ac4da1e (9501802:6, ts 1690277241, attacker contract 0xc5c668dcd437b901dfe877dc99329ac2ba338035) repeats the same call pattern (658 logs). Loss from receipts: net Transfer of USDC 0x3355df6d from eUSDC 0x1181d7be04d80a8ae096641ee1a87f7d557c6aeb is -2,110,580.038872 and -1,325,144.558590; the EOA nets +1,722,698.758092 and +1,040,481.212287 USDC. Earliest-exercise scan: the exploit needs an eLP Mint and a pool Burn in one transaction; eth_getLogs over 7114172-9501652 (eLP Mint(address,uint256,uint256) 86,265 txs, pool Burn topic 0xd175a80c 172,492 txs, 10k-100k block chunks) intersect only in 0x99efebac, and minting was paused before 7114172. Over 9501653-9700000 the only intersection is 0x7ac4da1e; mintGuardianPaused(eLP) is true again by block 9510000. The attacker's 84 non-deploy txs from 9398126 contain no other receipt touching eLP or eUSDC. rekt.news attributes the incident to this read-only reentrancy and lists both hashes."
+    },
+    {
+      "id": "source-9",
+      "type": "onchain-transaction",
+      "chainId": 324,
+      "transactionHash": "0x4e305992f20648bff2bcdfc61057d2484d4101192bb602120696778be0eaec00"
+    },
+    {
+      "id": "source-10",
+      "type": "onchain-transaction",
+      "chainId": 324,
+      "transactionHash": "0xdb8ba8473c220ed58505332d9506ce2ed33b46679fcaf2ae088cccdc9fc208d4"
+    },
+    {
+      "id": "source-11",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:31:17Z",
+      "note": "Target re-reviewed against https://mainnet.era.zksync.io (zkSync Era, chainId 324) and the explorer API https://block-explorer-api.mainnet.zksync.io/api; this supersedes source-7. Identity: oracle 0xa6380073c0a1472943c866eacc763864fea8d1cc is a direct (non-proxy) runtime that the exploit executed: the exploit callTracer shows it as callee in 368 frames of 0x99efebac (getUnderlyingPrice and its helpers). getcontractcreation names creator 0x144706c149123732e9496792d8d44f9f338b67e8 and transaction 0x4b9874b7 (block 6524035, index 0, ts 1687247026). Code hash: eth_getCode is empty at 6524034 and returns the same 28,960 bytes at 6524035, 9501651, 9501652 and 9501653, all hashing (keccak256, the quantity scripts/verify.mjs compares) to 0xb6d2d89fd09992e5d4aba14d3bc903e66740fe722833eebb77661f3086da665a. eth_call AccountCodeStorage 0x0000000000000000000000000000000000008002 getRawCodeHash(oracle) (0x4de2e468) returns 0 at 6524034 and 0x01000389991c31da75fefed52062b46b9dbf852d99768c792bc760aced04c8e2 at 6524035, 9501651 and 9501652. That is the zkSync versioned bytecode hash of the eth_getCode bytes (0x0100, length 905 words, sha256 bytes 4-31), so the keccak256 of eth_getCode and the protocol's code pointer agree. On EraVM code changes only through ContractDeployer 0x8006 writing AccountCodeStorage (storeAccountConstructingCodeHash 0x4f1e1be0, storeAccountConstructedCodeHash 0x0d4651aa, markAccountCodeHashAsConstructed 0xc2e4ff97), and there is no SELFDESTRUCT. debug_traceTransaction(callTracer) of all 11 transactions in block 9501652 (indices 0-9 0x4050ee88, 0x234fab95, 0x979e4d39, 0x97f42b2c, 0x9a4bd55c, 0x85eec712, 0x250d3189, 0xdd3d7e06, 0xa5776ed9, 0x53d21957, all type 0x0/0x2, no 0xfe upgrade transaction, and the exploit at index 10) shows each one calling 0x8006 only with extendedAccountVersion (0xbb0fd610) and 0x8002 only with getRawCodeHash/getCodeSize (0x4de2e468, 0x1806aa18). None has a frame to, from or mentioning the oracle, and no receipt log mentions it. The tracer does record these system-contract frames, so a code write would be visible. The runtime at the exploit therefore equals the declared codeHash. Configuration: the explorer txlist of the oracle through 9501652 holds four transactions, updatePythPriceIds (0x243e5f57) at 6524039 and 6524819, 0xdf9f7fd4(pool 0x80115c70, true) at 6524043 and updateAdmin (0xe2f273bd) to EOA 0x9eee479dcf6075a0cb905c27e8f952910c3bb69d at 6524046, which is still admin() at 9501651. Unitroller 0x0171ca5b372eb510245f5fa214f5582911934b3d eth_getLogs over 0-9501652, filtered on the NewCollateralFactor, ActionPaused (market and global), NewPriceOracle, MarketListed, NewCloseFactor, NewLiquidationIncentive, NewImplementation, NewPendingImplementation, NewBorrowCap, NewSupplyCap, NewAdmin and MarketUnlisted topics, returns 78 logs. Implementation last changed at 1930738, close factor 0.5e18 since 71717, liquidation incentive 1.08e18 since 155204, eUSDC Borrow unpaused at 391932 and not paused again, NewPriceOracle to this oracle at 6527291:12 log 64, MarketListed(eLP) at 6527370:1 log 4, eLP Mint paused at 6534311:5 log 34, NewCollateralFactor(eLP) 0 -> 0.7e18 at 6608591:16 log 91 (source-9, _setCollateralFactor 0xe4028eee from admin 0x9eee) and 0.7e18 -> 0.6e18 at 6612479:9 log 58, eLP Borrow toggles at 6609030, 7070477, 7113974 and 7114160, Mint unpaused at 7114172:8 log 60 (source-4), and supply-cap changes. eth_call markets(eLP) (0x8e8f294b...) returns (true, 0, false) at 6608590, (true, 0.7e18, false) at 6608591 and (true, 0.6e18, false) from 6612479 through 9501651. Age reset choice: eLP minting was open from listing until 6534311, and four Mint events (6527509 0xfe7eec8a, 6528123 0x1808f368, 6528321 0x9f56cd29, 6533168 0xe1a02381) created eLP; totalSupply is 11,179 at 6534310 and 8,809 at 7114171. At 7114171 EOAs 0x6e12a28086548b11dfcc20c75440e0b3c10721f5 (4,786 eLP) and 0x51242c532f9f93b15f3d0e009ee50a364c0bd59a (4,022 eLP) had entered eUSDC, eWETH and eLP as collateral, with getAccountLiquidity surpluses of 74.14 and 4.07 USD. exchangeRateStored 2.00000037e26 and getUnderlyingPrice(eLP) 94,793,298.5e18 put the 8,809 eLP at about 167 USD. In source-10 (6653716:1), while minting was paused, liquidator contract 0xfda8276b185120ffb778f951c6f150c282df8a9a (called by 0x565bc163d514bc563cfbf1e0135148a917f9b6e4) repaid 41.677379 USDC of 0x51242c's eUSDC borrow (LiquidateBorrow) and seized 2,371 eLP. The oracle's burn/mint-callback mispricing applies to any eLP balance, so from the 6608591 collateral factor onward the vulnerable combination was live for eLP holders and for anyone able to seize eLP. The 7114172 unpause only let new eLP be minted, which METHODOLOGY treats as exposure. The 6612479 cut is a safer value, and the supply caps (eLP 3.1559577282140163e16 at 7068730 and 5.1559577282140163e16 at 8562320 LP-wei) bound size. Age = 1690277085 - 1687332585 = 2,944,500 s (34.08 d); with the 7114172 reset it would be 2,432,687 s, and from deployment 3,030,059 s. Pricing reproduced at 9501651: getReserves 29,686,996.467806 USDC and 16,035.389010407710954902 WETH, totalSupply 0.622676888656844893 LP, oracle prices 1.000013 (eUSDC) and 1,855.66005478 (eWETH 0x1bbd3338) give 95,464,621 USD per LP against getUnderlyingPrice(eLP) 95,464,557.076797e18."
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T19:31:17Z",
+      "note": "Incident re-reviewed against https://mainnet.era.zksync.io; this supersedes source-8, whose anchor and loss it reproduces and whose root-cause description it corrects. Anchor: 0x99efebac is block 9501652 index 10, ts 1690277085, status 1, 652 logs, EOA 0xf1d076c9be4533086f967e14ee6aff204d5ece7a calling start() (0xbe9a6555) on 0x7d8772dce73cda0332bc47451ab868ac98f335f0. scripts/verify.mjs with ZKSYNC2_RPC_URL=https://mainnet.era.zksync.io passes the exploit anchor, execution trace, deployment, creator, age-reset anchor and view-call mechanism; only target code-hash is INCONCLUSIVE, which the target note resolves manually. The configured l2beat endpoint additionally fails the view-call with 'exceeds block gas limit'. Root cause from debug_traceTransaction(callTracer): ATK1 calls eLP.mint once (0.007242054489110675 LP), then alternates 17 pool.burn (0xf66eab5b) and 17 pool.mint (0x03e7286a, mint(bytes,address,address,bytes)) calls. 16 burns call syncSwapBaseBurnCallback (0x84f513e8) on an attacker account (ATK1, then 15 helpers starting 0x027fd3c2394828ca27c07ced81202dcbd3cb107b), which enters markets and calls eUSDC.borrow (603,868.303893 USDC in round 1, decreasing to 382,400.307231 in round 16). Each following mint calls syncSwapBaseMintCallback (0x20499730) on the next account, which calls eUSDC.liquidateBorrow(previous borrower, amount, eLP) twice (e.g. 301,934.151946 and 137,791.56496 USDC against ATK1), seizing that eLP for its own borrow. The last liquidator 0x18f3d25f redeems the seized eLP. Oracle getUnderlyingPrice(eLP) results: about 138,974,411.718e18 in all 32 reads inside burn frames, about 65,576,687.788e18 in all 144 reads inside mint frames, and 95,464,557.077e18 at 9501651. So the defect works in both directions: overpriced collateral inside burn and underpriced collateral for the liquidation seize inside mint. Second leg 0x7ac4da1e (9501802 index 6, ts 1690277241, from the same EOA to 0xc5c668dcd437b901dfe877dc99329ac2ba338035, 658 logs) repeats the pattern (16 borrows, 32 liquidations, 2 redeems) with fresh helpers. Loss: summing USDC 0x3355df6d Transfer logs in each receipt gives eUSDC 0x1181d7be net -2,110,580.038872 and -1,325,144.558590 (total 3,435,724.597462), EOA +1,722,698.758092 and +1,040,481.212287, and eLP net +0.002793596182148684 and +0.001718134742762619 pool LP of attacker-supplied collateral left behind, not deducted. No other EraLend market has a net USDC/WETH change. Earliest exercise: exercising the defect needs an EraLend borrow or liquidation inside a pool burn or mint callback, so the scan starts at the 6608591 age reset, before which eLP had no collateral value. eth_getLogs over 6608591-9501652 returned 251,998 Borrow and 191 LiquidateBorrow logs on eUSDC, eWETH, eLP and 0xb6961e05 (252,157 transactions) and 624,826 Burn (0xd175a80c) or Mint (0xa8137fff) logs on pool 0x80115c70 (624,793 transactions). The two sets share 19 transactions: 0x99efebac and 18 liquidations (0xdb8ba847 at 6653716, 16 at 7296396-7360248, and 0x75805d47 at 7733388). callTracer shows each of the 18 calling liquidateBorrow, seize of eLP, eLP.redeemUnderlying and then pool.burn in sequence, with no market call nested inside a pool frame, so they are ordinary unwinds of seized LP rather than reentrant exercises. Over 9501653-9700000 the source-8 scan found only 0x7ac4da1e. mintGuardianPaused(eLP) is false at 9501802 and true at 9510000."
     }
   ],
   "discovery": [
@@ -175,9 +204,11 @@
   ],
   "verification": {
     "tier": "reviewed",
-    "limitations": [],
+    "limitations": [
+      "zkSync Era RPCs expose no prestateTracer and the exploit is transaction index 10, so the verifier cannot mechanically reproduce the pre-exploit code hash; the target limitation and source-11 record the eth_getCode, AccountCodeStorage and intra-block callTracer substitute."
+    ],
     "reviewSourceIds": [
-      "source-8"
+      "source-12"
     ]
   }
 }

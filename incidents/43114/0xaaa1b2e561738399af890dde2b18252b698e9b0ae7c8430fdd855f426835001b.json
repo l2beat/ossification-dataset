@@ -5,7 +5,7 @@
     "name": "Aave Rebalancer",
     "slug": "aave-rebalancer"
   },
-  "name": "Rebalancer arbitrary call abuses delegated Aave credit",
+  "name": "sAVAX rebalancer arbitrary call borrows against delegated Aave credit",
   "incident": {
     "chainId": 43114,
     "exploit": {
@@ -15,29 +15,55 @@
       "timestamp": 1776583426
     },
     "attackerAddresses": [
-      "0xf59dc5521f191bcb53a9bcbd1654be81b72ee96f"
+      "0xf59dc5521f191bcb53a9bcbd1654be81b72ee96f",
+      "0xe44eea4c6c2085d590a4a6bea01cf83e87a37be5",
+      "0x36b112875f921e51f5ea8ff39b374960694d21b3"
     ]
   },
-  "summary": "The rebalancer executed caller-supplied target/calldata from its own address with no whitelist, so an attacker had it call Aave Pool.borrow(WAVAX, 7000e18, 2, 0, victim) against the WAVAX borrowing power the victim had delegated to it, then transferred the received WAVAX out with a second arbitrary call.",
+  "summary": "A private sAVAX leverage rebalancer held its owner's unlimited Aave V3 WAVAX credit delegation, but its public increase function 0xb2a13230(uint256,address,bytes,uint256) let any caller supply the swap target and calldata and executed that call from the rebalancer's own address with no target allowlist or caller check. A frontrunning bot's helper called it twice: the first call's payload was Aave Pool.borrow(WAVAX, 7000e18, variable, 0, onBehalfOf = owner), which Aave accepted against the owner's delegation, and the second call's payload transferred the 7000.02 WAVAX the rebalancer then held to the helper.",
   "loss": {
-    "kind": "unspecified",
+    "kind": "gross-assets-lost",
     "usd": {
-      "amount": 64357,
+      "amount": 64862.770411098,
       "valuationTimestamp": 1776583426,
-      "method": "unspecified",
+      "method": "incident-price",
       "sourceIds": [
-        "source-4"
+        "source-1",
+        "source-11",
+        "source-12"
       ]
     },
-    "assets": [],
-    "confidence": "unknown",
-    "notes": "Seed $64357 values attacker proceeds, not gross unauthorized borrowing. Source-6 reproduces 7000 WAVAX principal charged to the victim; campaign scope and USD valuation remain provisional."
+    "assets": [
+      {
+        "asset": {
+          "chainId": 43114,
+          "tokenAddress": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7",
+          "symbol": "WAVAX"
+        },
+        "amount": "7000",
+        "usdValue": 64862.770411098,
+        "valuation": {
+          "method": "incident-price",
+          "timestamp": 1776583426,
+          "unitPriceUsd": 9.266110058728286,
+          "sourceIds": [
+            "source-11"
+          ]
+        },
+        "sourceIds": [
+          "source-1",
+          "source-12"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "notes": "Gross victim depletion is the 7000 WAVAX principal that Aave lent on the owner's delegated credit inside the anchor (Pool Borrow log 27, user = rebalancer, onBehalfOf = owner) and that left the rebalancer to the attack helper (WAVAX Transfer log 46). The owner's variable-debt Mint (log 24, 7047.127868162481439549) includes 47.127868162481439548 of previously accrued interest, which is excluded. The helper's two 0.01 WAVAX borrows on its own collateral and its 0.001 sAVAX input are attacker-supplied and excluded. The figure is not the seed's $64,357, which valued the attacker EOA's 6999.911443798736841214 WAVAX net proceeds. The sender describes itself as a whitehat frontrunning bot (onchain message to the owner in 0x4fc034b9346e1479e637c4f19c9cb5730d6e8e6bda01aff1155d3d76b82845b3), and BlockSec reports it recovered the funds before withdrawal; no WAVAX, AVAX or other token transfer from the bot addresses to the owner is observed through Avalanche block 99000000, and a recovery would not reduce gross depletion. The owner's later liquidations are consequential and not counted. WAVAX is valued at DefiLlama's $9.266110058728286 observation at 1776582884, nine minutes before the anchor."
   },
   "targets": [
     {
       "id": "target-1",
       "executionAddress": "0x7a7bab45363efb0394ff27bfa29bb7c0534ca8c9",
-      "relationship": "unknown",
+      "relationship": "direct",
       "deployment": {
         "timestamp": 1767205883,
         "blockNumber": 74810239,
@@ -47,27 +73,30 @@
       },
       "ageReset": {
         "kind": "deployment",
-        "description": "Unreviewed seed-inventory basis: execution-address deployment."
+        "description": "Direct CREATE by the owner in 0xcda8ca73c8ae863b2ca90012dbda735bb1ecf26e9bf3fe55332d35a4794fd4ee. The non-proxy runtime (no DELEGATECALL, CALLCODE or SELFDESTRUCT; immutable owner, pool, WAVAX and sAVAX getters) hashes to 0x65999117e2483c53b0fa09db72e530e1090b4199f3851edbd3b385dfba2917fa at deployment and in the anchor prestate. The owner's unlimited WAVAX credit delegation to the rebalancer at block 74827659 is exposure, like a token allowance, and does not reset age."
       },
       "codeAgeSeconds": 9377543,
-      "failureModeId": "provisional:eip155:43114:0xaaa1b2e561738399af890dde2b18252b698e9b0ae7c8430fdd855f426835001b:failure-1",
+      "failureModeId": "failure:avax-rebalancer-unrestricted-swap-call-delegated-credit",
       "evidence": {
         "identitySourceIds": [
-          "source-3",
-          "source-4",
+          "source-1",
           "source-5",
-          "source-6"
+          "source-12"
         ],
         "ageSourceIds": [
-          "source-4",
-          "source-5"
+          "source-5",
+          "source-10",
+          "source-12"
         ]
       },
       "verification": {
-        "tier": "provisional",
-        "curveEligible": false,
+        "tier": "reviewed",
+        "curveEligible": true,
         "limitations": [
-          "Pre-exploit runtime hash and archival trace are reproduced; authorization semantics, first fault exercise and complete age history remain unresolved."
+          "The runtime is unverified; root cause rests on the archival call trace and the runtime selector table rather than published source."
+        ],
+        "reviewSourceIds": [
+          "source-12"
         ]
       },
       "codeArtifact": {
@@ -136,14 +165,33 @@
       "type": "onchain-transaction",
       "chainId": 43114,
       "transactionHash": "0xbf3bbbaba3007c49fd3e9a2d3262dbac8e19dafb03517a9de6ab76af04509855"
+    },
+    {
+      "id": "source-11",
+      "type": "price-data",
+      "provider": "DefiLlama",
+      "url": "https://coins.llama.fi/prices/historical/1776583426/avax:0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7",
+      "observedAt": 1796073683
+    },
+    {
+      "id": "source-12",
+      "type": "review-note",
+      "reviewer": "Claude Opus 5.5",
+      "reviewedAt": "2026-11-30T21:21:23Z",
+      "note": "Claude Opus 5.5 review, continuing sources 6 and 8. RPC: AVALANCHE_RPC_URL (archival, debug_traceTransaction callTracer withLog). Root cause: eth_getCode(0x7a7bab45363efb0394ff27bfa29bb7c0534ca8c9) is empty at block 74810238 and 7553 hex chars (3775 bytes) hashing to 0x65999117e2483c53b0fa09db72e530e1090b4199f3851edbd3b385dfba2917fa at 74810239, 83324252 and latest. Its dispatcher exposes wavax() 0x117be4c2 -> 0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7, pool() 0x16f0115b -> Aave V3 Pool 0x794a61358d6845594f94dc1db02a252b5b4814ad, savax() 0xfd4f2ce6 -> 0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be, owner() 0x8da5cb5b -> 0x6fdae9edacc6461b21f71a1a6a420197d2b0c3aa (all PUSH-constant), emergencyWithdraw(address), 0xb2a13230(uint256,address,bytes,uint256) and 0xb5ea9420(uint256,address,bytes,uint256). In the anchor trace the helper 0xe44eea4c6c2085d590a4a6bea01cf83e87a37be5 (not the owner) calls 0xb2a13230 twice inside a pair flash-swap callback (pair 0x4b946c91c2b1a7d7c40fb3c130cdfbaf8389094d). Call 1 args: borrowAmount 0.01e18, target Pool, data = borrow(WAVAX, 7000e18, 2, 0, 0x6fdae9ed...), minOut 1. The rebalancer borrows 0.01 WAVAX onBehalfOf the helper (helper delegation log 4), then CALLs the caller-supplied target with the caller-supplied bytes: Pool Borrow log 27 (user = rebalancer, onBehalfOf = owner, 7000e18), aToken->rebalancer WAVAX Transfer log 26, owner debt Mint log 24. It then supplies the helper-provided 0.001 sAVAX onBehalfOf the helper (Supply log 37) and emits RebalanceIncreased(helper) (log 38). Call 2 repeats with target WAVAX and data transfer(helper, 7000.02e18): Transfer log 46. No caller check or target allowlist stops a non-owner; the owner's own delegation (BorrowAllowanceDelegated log 246 in 0xbf3bbbaba3007c49fd3e9a2d3262dbac8e19dafb03517a9de6ab76af04509855, block 74827659 index 92, amount 2^256-1) is what the arbitrary call spends. Earliest exercise: Etherscan getLogs for the rebalancer over 74810239..latest returns exactly two logs, both RebalanceIncreased in the anchor (0x26, 0x36). Pool Borrow logs with topic2 = owner over 74810239..latest return 26 borrows; only the anchor's has user = rebalancer, the rest are the owner or other delegates (0x2825ce59..., 0x56bac20d...). So the anchor is the first and only exercise; no copycat. Age: the rebalancer was created directly by the owner in 0xcda8ca73... at block 74810239 index 33 (timestamp 1767205883); fixed runtime and no later code path, so deployment is the reset, codeAge 1776583426-1767205883 = 9377543 s. The delegation at 74827659 only exposes credit and is not age-bearing. Campaign and custody: the attacker EOA 0xf59dc552 received 6999.911443798736841214 WAVAX (log 77) and forwarded it in 0xfabb46bcf977bb5d411ceaed9bd2f92041aba2a78ff1dfb3bec5cbc0b79156fe to 0x36b112875f921e51f5ea8ff39b374960694d21b3, which operates the same helper (e.g. 0xfa94960215bd98d8b005319ade28bfa65b36ea815f5395a118bfc4b2db2ba281) and whose own helper call 0x9f117515061d60d80ee22c200e63fe170667782d9ed4865d8eac015b413a1c7c reverted in the same block. At block 83486286 it sent the owner the message 'Hi guys, I am a whitehat bot. I frontran an attack transaction which would drain your tokens. Please contact me via on-chain message...'. The owner's txlist, tokentx and internal transfers through block ~99000000 show no inbound WAVAX/AVAX from 0x36b11287, 0xf59dc552 or the helper (only dust from unrelated senders); the bot unwrapped WAVAX in 1190-AVAX steps from block 88729063 and retains 2091 AVAX and 329 WAVAX at review time. Gross loss is therefore the 7000 WAVAX principal; recovery, if any happened offchain, would not reduce it. Valuation: DefiLlama historical avax:WAVAX at 1776583426 returned 9.266110058728286 (observation 1776582884); for comparison the Aave oracle returned 9.16047860 (source 8). 7000 x 9.266110058728286 = 64862.770411098 USD."
     }
   ],
   "verification": {
-    "tier": "provisional",
+    "tier": "reviewed",
     "limitations": [
-      "Gross initial unauthorized principal differs from net attacker proceeds; full campaign scope and historical USD valuation require review.",
-      "Unverified runtime still requires full root-cause, first-use and causal delegation/configuration review; configured archival traces are available with explicit User-Agent.",
-      "Primary report describes whitehat rescue; whether source-1 is theft followed by recovery or preventative intervention remains unresolved. Source-8 preserves custody evidence and next steps."
+      "The sender self-identifies as a whitehat frontrunning bot; return of funds to the owner is not observable onchain and would not reduce gross loss."
+    ],
+    "reviewSourceIds": [
+      "source-12"
     ]
-  }
+  },
+  "discovery": [
+    "dfhl:src/test/2026-04/AaveRebalancerCreditDelegation_exp.sol",
+    "seed:aave-rebalancer:2026-04-19:rebalancer-arbitrary-call-abuses-delegated-aave-credit"
+  ]
 }
