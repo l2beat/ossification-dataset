@@ -1,0 +1,99 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Unverified swap router 0x378c6a65 / 0xb86e490e",
+  "name": "Trading-bot swap routers wrap their own native balance for a caller's wrapped-native swap",
+  "summary": "Two unverified swap routers of one operator (0x378c6a65 on BNB Chain and 0x4933e0e4 on Base, deployed by 0xc9870f60 and entered through 0xb9d384fa; 0xb86e490e on Ethereum, Avalanche and Base, deployed by 0xe21318b1 and entered through 0xa6efca62) accumulate the native-coin fees of their users. Their public exact-input V3 swap takes the factory, amount, recipient and path from the caller, and when the path starts with the wrapped native token the swap callback (0xfa461e33) wraps the contract's own native balance to pay the pool instead of the caller's msg.value, then sends the output to the caller's recipient. In the anchor the attacker 0x6c88be3f's contract 0xd737c1c5 minted liquidity in a WBNB pool of its own token 0xd737c1c5, called 0xb9d384fa with amountIn 151.11 WBNB and the path WBNB->0xd737c1c5, so the router wrapped 151.11 of its BNB into that pool, and removed the liquidity with the BNB. The attacker repeated it on Avalanche (945.76 AVAX, same second), Ethereum and Base and every ten minutes as the BNB Chain router refilled; seven copycat senders then drained the refills on all four chains for two days until the routers stopped being used.",
+  "targets": [
+    {
+      "address": "0x378c6a65ff0c8a4c8561936a5610aa855961935f",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xaf0dc79f456c984bdd14a46e54fd40cd96f10b446cf1a04171ef9626fb2c9fea"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 197380.58,
+    "assets": [
+      {
+        "symbol": "BNB",
+        "amount": "199.296149",
+        "usd": 133219.84
+      },
+      {
+        "chainId": 43114,
+        "symbol": "AVAX",
+        "amount": "1024.233305",
+        "usd": 26077.92
+      },
+      {
+        "chainId": 1,
+        "symbol": "ETH",
+        "amount": "9.457196",
+        "usd": 25266.2
+      },
+      {
+        "chainId": 8453,
+        "symbol": "ETH",
+        "amount": "4.802774",
+        "usd": 12816.62
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:43114:0x599e252be0919c2a853ab5cc675d7244d7ed5e0c225acf9dd48027dc619c4731",
+    "eip155:1:0x6506f43d8bdf16c391b5f24d47f5efb3822f8c6710e40f6c1297839e1ebe66c0",
+    "eip155:8453:0xfa11f4897351a6389ad642f59846dd099f235013ff41dd8a725d4fd910aedee6",
+    "eip155:56:0xd2aa17c59d9830fbfa2a10191535a077ceddc31d5faedbf23cb13a77e7e43941",
+    "eip155:56:0x61297ebb4c70bce2822bd3963a1a51acccd095bad244231a3a8c00bf0b8f86aa",
+    "eip155:56:0x298246b60e8bd795aeebdb01e4ea2ab9ca95fc2192dcb7bcb7803a4c215b1b23",
+    "eip155:56:0x7fa7b31cd8c216950c7157431e4d41f35d83a6fd3c5d076c0a1d9b47ed48d4ed",
+    "eip155:56:0xd68b22bc376221b0ae5d6cb0fbab1f5430595d29857e00a603fb136125f45c94",
+    "eip155:56:0x843637fc6bd11721f45564548414ef1b5111e84a853b8cbe82fa8f7bd118769a",
+    "eip155:56:0x132c4e675d1db5e7d9e864ad8b459b461b6c07ca0403bfd90bf6b3e2093b769b",
+    "eip155:56:0xc30355f427af10ebe85e8f7e215c7d39d0efe59daf4743833feaad65d1715bc8",
+    "eip155:56:0x64cee2fd3403b2208936325a1a38a870018411a1e902fbafce52d41a4f620c5e",
+    "eip155:56:0x5e2ecec7f79895a1e9f894f0f9c25f8c6311d5021fb7a2b0393895c7216d8748",
+    "eip155:56:0xd3ef7d2c2c88ba720884cb480e4e557f07ea278d387d74902386edbe78d72a0e",
+    "eip155:43114:0x6e372050b37f498684841712a15917b64ce12b5b1f5932ee9737dc57c70f459e",
+    {
+      "chainId": 56,
+      "count": 1787,
+      "from": 46644827,
+      "to": 46695680,
+      "selection": "victim 0x378c6a65: transactions not sent by 0x6c88be3f in which the victim's combined native and wrapped-native balance fell (callTracer value flows plus wrapped-token Transfer/Deposit/Withdrawal logs), taken from every wrapped-native Deposit by the victim that the transaction's own value did not fund; senders 0x758592d1 (881), 0x2074be6d (556), 0x9eb0edc1 (257), 0x44e57c8d (51), 0x3c4af2d2 (34), 0x35e1b054 (5), 0xc2b2197c (3)"
+    },
+    {
+      "chainId": 43114,
+      "count": 53,
+      "from": 57311005,
+      "to": 57381458,
+      "selection": "victim 0xb86e490e: transactions not sent by 0x6c88be3f in which the victim's combined native and wrapped-native balance fell (callTracer value flows plus wrapped-token Transfer/Deposit/Withdrawal logs), taken from every wrapped-native Deposit by the victim that the transaction's own value did not fund; senders 0x98e1f9d8 (52), 0x35e1b054 (1)"
+    },
+    {
+      "chainId": 1,
+      "count": 32,
+      "from": 21846163,
+      "to": 21854089,
+      "selection": "victim 0xb86e490e: transactions not sent by 0x6c88be3f in which the victim's combined native and wrapped-native balance fell (callTracer value flows plus wrapped-token Transfer/Deposit/Withdrawal logs), taken from every wrapped-native Deposit by the victim that the transaction's own value did not fund; senders 0xc2b2197c (15), 0x18f9f77b (10), 0x43debe92 (7)"
+    },
+    {
+      "chainId": 8453,
+      "count": 13,
+      "from": 26375198,
+      "to": 26435260,
+      "selection": "victims 0x4933e0e4 and 0xb86e490e: transactions not sent by 0x6c88be3f in which the victim's combined native and wrapped-native balance fell (callTracer value flows plus wrapped-token Transfer/Deposit/Withdrawal logs), taken from every wrapped-native Deposit by the victim that the transaction's own value did not fund; senders 0xc2b2197c (9), 0x35e1b054 (4)"
+    }
+  ],
+  "refs": [
+    "https://app.blocksec.com/explorer/tx/base/0xfa11f4897351a6389ad642f59846dd099f235013ff41dd8a725d4fd910aedee6",
+    "eip155:8453:0x5b6e99ac389ebcfb7b5d385da2f3565a0e04179366e3d951918b0bacef197b38"
+  ],
+  "notes": [
+    "One incident (rule 4), as with the successive SHELL buy robots (incidents/56/0x630d9b26...): the two router builds are versions of one operator's codebase. 0xc9870f60 funded 0xe21318b1 on Base (0.15 ETH, block 11157468) minutes before it deployed 0xb86e490e there, and 0xe21318b1 funded 0xc9870f60 on BNB Chain (0.3 BNB, block 40383371) before it deployed 0x378c6a65; both builds carry the same owner, fee (pairFees, setFactoryFee) and V3-callback selectors, and the traces show the same unfunded wrap in the callback. The attacker hit both builds within minutes with one attack contract (0xd737c1c5, same address on all four chains).",
+    "Anchor: the BNB Chain transaction 0x619e1cae (block 46635657) and the Avalanche one 0x599e252b (block 57281741) carry the same timestamp, 1739488402; nothing orders them, so the BNB Chain transaction, the larger leg on the later-deployed build, stays the anchor as in incidents/56/0x1aaf5d1d.... Its only target is 0x378c6a65, created by 0xc9870f60 in 0xaf0dc79f (block 40383434, 2024-07-11); resets.mjs finds no change after it (the routers are not proxies). The Avalanche leg's router 0xb86e490e was created there in 0x534ff194 (block 43086160, 2024-03-19).",
+    "Earlier exploits: every wrapped-native Deposit made by the three routers from their deployments to block 46695680 (BNB Chain), 21854089 (Ethereum), 57381458 (Avalanche) and 26435260 (Base) was checked against the value of the transaction that triggered it (Etherscan txlist of all direct calls). Before the anchor every Deposit was funded by its own direct call's value (16,387 Deposit transactions on BNB Chain, 105,041 on Ethereum, 4,306 on Avalanche, 69,669 and 116,773 on Base); the unfunded ones begin with the attacker's transactions. Ordinary users call 0xb9d384fa with token->WBNB paths (3,307 such calls before the anchor on BNB Chain).",
+    "Campaign: the attacker's other twelve drains on BNB Chain (one every 10-40 minutes as the router refilled), its second Avalanche drain through 0xeb230d72 and its Ethereum and Base drains; its Base call 0x5b6e99ac into 0xb86e490e took nothing (refs). The bundles are the copycat drains, each a call into the router whose callback wrapped the router's own balance; the routers saw no Deposit after the listed ranges.",
+    "Loss is the routers' net native plus wrapped-native outflow per transaction over the anchor, the campaign and the bundles, from callTracer value flows and the wrapped token's Transfer, Deposit and Withdrawal logs (no transaction raised a router's balance), priced at CoinGecko hourly BNB, AVAX and ETH: 162.79 BNB (151.11 in the anchor), 959.41 AVAX, 8.98 ETH and 4.70 ETH (Base) by the attacker and 36.50 BNB, 64.83 AVAX, 0.47 ETH and 0.11 ETH (Base) by copycats. BlockSec's ~170k USD counts the attacker's transactions only."
+  ]
+}
