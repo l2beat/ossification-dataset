@@ -53,11 +53,12 @@
     "name": "Pool Party snapshot position rewrite",
     "date": "2026-11-13",
     "refs": [
-      "https://hacked.slowmist.io/"
+      "https://hacked.slowmist.io/",
+      "https://x.com/PoolParty_xyz/status/2121307902430359906"
     ],
-    "note": "SlowMist: the snapshot contracts let the attacker rewrite its recorded position, then withdraw whole pools after a 10 USDC deposit; 15 pools on Arbitrum and Base. Reported loss $215k.",
+    "note": "SlowMist (page 2, 2026-11-13 entry): the snapshot contracts that record user positions let the attacker rewrite its recorded position, deposit 10 USDC and withdraw whole pools; about $215k from 15 pools, 12 on Arbitrum and 3 on Base; Polygon and Robinhood Chain pools unaffected; team says fixed on all chains. Pool Party's X post 2121307902430359906 (read through api.fxtwitter.com) gives the window: 2026-11-13 01:34-03:38 UTC. No tx hash or contract address is public in either source; DefiLlama's 'Pool Party' protocol entry is an unrelated Canton AMM by Send, and web searches for PoolParty_xyz found nothing. Not in DeFiHackLabs src/test/2026-11.",
     "missing": [
-      "exploit transactions",
+      "the Pool Party contracts (pool and snapshot contracts) on Arbitrum and Base and the exploit transactions; next: read the rest of the @PoolParty_xyz thread or its site/docs for contract addresses (or ask the team), else scan Arbitrum blocks for 2026-11-13 01:34-03:38 UTC for txs that deposit exactly 10 USDC into a contract and withdraw its balance in the same or a following tx, then confirm 12 Arbitrum + 3 Base pools",
       "no record yet"
     ]
   },
@@ -308,18 +309,6 @@
       "no record yet"
     ]
   },
-  "eip155:1116:0xe1947f325e1f0bc22290ea97dc5b2ce44827fbb56e1cc40abaeda1d2ed04f62c": {
-    "name": "b14g zero-amount withdrawal treated as withdraw-all",
-    "date": "2026-10-31",
-    "refs": [
-      "https://api.llama.fi/hacks"
-    ],
-    "note": "DefiLlama/Bitquery: a zero-amount withdrawal passed b14g's amount<=stake check and Core's staking module treated 0 as withdraw-all; 97.0m CORE (about $1.47m), of which 68.1m was recovered by a hard fork.",
-    "missing": [
-      "whether the defect is in b14g EVM code or in the Core staking system contract",
-      "no record yet"
-    ]
-  },
   "eip155:137:0x3d5ab4af9c2ec7611230d862f7e28237fdd8070a58f8a38a862ea960dea912b3": {
     "name": "Firebird ReserveFund public sellTokensToUsdc swaps with amountOutMin 1",
     "date": "2023-06-09",
@@ -350,6 +339,20 @@
     ],
     "missing": [
       "no record yet"
+    ]
+  },
+  "eip155:1:0x0cefa3282d9941e918c136fa5699a7e1cda1b94d427d5d3102bed0ba51561a65": {
+    "name": "Vara Bridge MessageQueue future-block merkle roots",
+    "date": "2026-10-19",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "eip155:1:0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962",
+      "eip155:1:0x946b10c9a5b330dbe7baa822b1c31640428e6aa7305bd6572a123e92e8e615a6",
+      "https://etherscan.io/address/0xadf9f599277f41907cf86109833d1601b433dc5b#code"
+    ],
+    "note": "MessageQueue proxy 0x8e01fbf136ca97627ca241db9eff1dfe3f2195f6, implementation 0xadf9f599 (verified, upgraded in 0xfcd57539 at block 25894090, unchanged since), verifier 0xb7142e82ceead0df5d0b3507240a503e99e1881e. submitMerkleRoot(blockNumber, root, proof) is permissionless: it checks blockNumber <= _maxBlockNumber + 57600 and a Plonk proof over public inputs (root>>64, (root&2^64-1)<<128 | blockNumber<<96); there is no submitter key. Attacker EOA 0xaccd3a55dec1ccc6c9cfd9f5a5ad078bd35b8b6e submitted roots for Vara blocks 37,070,000 (0xe80324eb, block 26229601), 37,071,000 (0x6c746f43, 26229831) and 37,072,000 (0x1ca3b011, 26230060) while the honest relayer 0x7cea82fd was at Vara block 37,032,325 (0x8021e64a, 26229599): round-numbered blocks about 38k ahead of finality, which no honest prover could prove. It then processed messages against them: 0x0cefa328 (26229643, 0.046047 WETH from ERC20Manager 0x16fcff97), 0x946b10c9 (26229876, 12,500 USDT), 0x9cd5178d (26230121, 276 USDT); about $12.9k. Observer 0xe01a2b14 called challengeRoot() repeatedly from block 26233002. The attacker had bridged small amounts to Vara via 0x16fcff97.1e324b52 at blocks 26172351 and 26172759. Earliest exploit is 0x0cefa328, not the queue's 0x946b10c9. Because the root is a free public input, only a verifier/circuit soundness failure (EVM: record, like the Aztec verifier records) or a forged GRANDPA finality signed by compromised Vara validator keys (keys: exclude) can explain the accepted proofs. Checked: verifier.safeVerifyProof(proof of 0xe80324eb, public inputs) at block 26229600 returns true for the submitted (root, block 37070000) and false when the root's lowest bit or the block number is changed, so the verifier binds its public inputs and the proof is a valid proof of the statement as the circuit defines it.",
+    "missing": [
+      "whether the circuit behind verifier 0xb7142e82 is unsound (accepts a GRANDPA finality it should reject, an EVM-encoded verifier defect: record) or Vara validator keys signed a fake future block (keys: exclude); the verifier is not malleable in its public inputs (checked). Next: a Gear/Vara post-mortem or the Vara-Eth bridge prover repo (gear-tech/gear ethereum bridge circuits) for an issue/fix around 2026-10-19, and whether a new verifier or validator-set rotation followed; then record with anchor 0x0cefa328 or exclude"
     ]
   },
   "eip155:1:0x19142ec9ed9030b70ba6fa1f353b69db4559982a2923aba26941d98376d880d7": {
@@ -413,19 +416,6 @@
       "no record yet"
     ]
   },
-  "eip155:1:0x7310af5d53e08259915bc3547daf343d188b9c36db8dd6b3ff3b5e70565e88df": {
-    "name": "Ankr Bridge forged withdrawal receipts",
-    "date": "2026-11-09",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "https://hacked.slowmist.io/"
-    ],
-    "note": "DefiLlama/SlowMist: five forged withdrawal receipts reusing one redeemed Optimism deposit, each with valid trusted-signer signatures. Reported loss $304.5k.",
-    "missing": [
-      "signer (offchain) versus contract cause",
-      "no record yet"
-    ]
-  },
   "eip155:1:0x83bac5d4b222b97f9734637c072589da648941b8a884ce1a61324dc0449e6a06": {
     "name": "Gondi Sell & Repay Purchase Bundler moves approved NFTs without caller check",
     "date": "2026-03-09",
@@ -440,19 +430,6 @@
       "confirm 0xc10472ac is the Purchase Bundler, read its verified source for the missing caller check and its deployment/route reset",
       "scan the bundlers (Ethereum and HyperEVM) for earlier drains and list the ~40 campaign txs",
       "value the 78 NFTs at sale proceeds or floor at transfer time (rule 12)"
-    ]
-  },
-  "eip155:1:0x946b10c9a5b330dbe7baa822b1c31640428e6aa7305bd6572a123e92e8e615a6": {
-    "name": "Vara Bridge MessageQueue future-block merkle roots",
-    "date": "2026-10-19",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "eip155:1:0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962"
-    ],
-    "note": "DefiLlama: the Ethereum MessageQueue accepted merkle roots for future Vara blocks (root submission 0xe80324eb). Reported loss $12.8k.",
-    "missing": [
-      "whether the root was accepted through a verifier defect or a compromised submitter key",
-      "no record yet"
     ]
   },
   "eip155:1:0x95c1604789c93f41940a7fd9eca11276975a9a65d250b89a247736287dbd2b7e": {
@@ -1019,17 +996,6 @@
       "Confirm whether 0x2fca661c's 2022 sequences are extractive and unaffiliated and find the earliest. Then rebuild the Bearn record at that anchor with the Nov 2022 and Dec 2023 txs in its campaign and gross depletion across all; keep the swap-path setter 0x5f94eff7 as the reset."
     ]
   },
-  "eip155:8453:0x08f1a363ad7611801860c8b06638de4322c85970faf0a4b3cbd38fd2328d618b": {
-    "name": "Aramid bridge claim signature replay",
-    "date": "2026-11-21",
-    "refs": [
-      "https://hacked.slowmist.io/"
-    ],
-    "note": "SlowMist: claim() signatures do not cover the proof tuple used as the duplicate-claim key, so one signed transfer was replayed 16 times. Reported loss $8.5k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
   "eip155:8453:0x37987c6c821c4a6c3fbb5c294ffd81b14bd6e1e5d94f71e7da8590a6fb646c78": {
     "name": "StackMarket bonding-curve buy charges fees on the refunded ETH",
     "date": "2026-08-20",
@@ -1440,12 +1406,14 @@
     "name": "Edel Finance EDEL theft",
     "date": "2026-11-12",
     "refs": [
-      "https://api.llama.fi/hacks"
+      "https://api.llama.fi/hacks",
+      "https://hacked.slowmist.io/",
+      "https://x.com/edeldotfinance/status/2127021248500912597",
+      "https://www.coingabbar.com/en/edel-finance-news-edel-theft-spot-markets-audit"
     ],
-    "note": "DefiLlama: about $300k of EDEL stolen and sold; chain and mechanism undisclosed.",
+    "note": "Edel's statement (X 2127021248500912597, 2026-11-29, read through api.fxtwitter.com): 'While raising funds for Edel ... we fell victim to a theft of $EDEL tokens, resulting in the recent sell-off', calling it 'avoidable' with 'leadership takes full ownership'; an earlier post put it at about $300k and a follow-up said the tokens were sold or blocked by exchanges, post-mortem promised but not published (Coingabbar 2026-11-30, which lists the method as not disclosed and a contract exploit as not established). DefiLlama: Protocol Logic / Unknown, Ethereum, $300k, chain and method undisclosed. EDEL is multichain (CoinGecko 'edel'): Ethereum and BSC 0xbf59dbc154421a7b37f4f2841e11f4ed2a1dee7c, Base 0xfb31f85a8367210b2e4ed2360d2da9dc2d2ccc95, Robinhood 0x88c4c42ed68584ff02f5a00d5d3d985108a3961c, Solana 5g6wVay8NYQ5Tspo4irj9YqSFfQoPDW7apkX352N29PP. A scan of EDEL transfers on Ethereum (blocks 26380784-26409492), BSC and Base for 2026-11-10..14 shows no obvious single drain; BSC shows bridge-style mints from 0x0 to 0xd94db16a. The wording points to theft of team-held tokens during an OTC/fundraising process (offchain/keys), not a contract defect.",
     "missing": [
-      "chain, transaction and mechanism",
-      "no record yet"
+      "the theft mechanism: Edel's promised post-mortem (or the addresses the team named to exchanges); if it confirms a team-wallet or fundraising-counterparty theft, exclude as offchain/keys; only a contract defect in EDEL's token or bridge would make it a record"
     ]
   }
 }
