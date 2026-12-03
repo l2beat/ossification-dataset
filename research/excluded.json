@@ -438,6 +438,20 @@
     "rule": "keys",
     "reason": "DefiLlama classifies the $26.4k loss as a private key compromise."
   },
+  "bsc:2026-09-11:symbiosis-btc-bridge-sybtc-mint": {
+    "name": "Symbiosis Bitcoin bridge unbacked syBTC mint",
+    "date": "2026-09-11",
+    "rule": "offchain",
+    "reason": "The inflated amount was computed and signed offchain; the EVM contracts minted exactly what the MPC signed. In the first 2^62 mint on BNB Chain, 0xa29f937a (block 121198105, 04:28:40 UTC), relayer 0x67f9b3e5 called BridgeV2 0xb8f275fb.receiveRequestV2Signed. The signature recovers to the bridge's own MPC address 0x855eeeae34d08597db031094efbd8b6d15f849f6 (BridgeV2.mpc()), and the signed payload, Synthesis 0x6b1bbd30.metaMintSyntheticTokenBTC, already carries amount 4,611,686,018,427,388,234 = 2^62 + 330 sat with a zero stable bridging fee. Synthesis then minted that amount of syBTC 0xa67c48f8 to 0x025122b6. The 330-sat deposit plus the subtracted negative fee was thus computed before signing, in Symbiosis's Bitcoin-side relayer/MPC software, which misread the BTC transaction's sender, treated the attacker as an authorised depositor and bridge administrator, and let it set a negative minimum fee (CoinDesk: https://www.coindesk.com/tech/2026/09/15/a-hacker-turned-25-cents-of-bitcoin-into-46-billion-fake-btc-tokens-on-a-defi-bridge). Symbiosis is rewriting that Bitcoin-side software. No EVM code check failed.",
+    "refs": [
+      "https://news.bitcoin.com/another-bitcoin-bridge-broke-and-this-time-billions-were-minted/",
+      "https://www.coindesk.com/tech/2026/09/15/a-hacker-turned-25-cents-of-bitcoin-into-46-billion-fake-btc-tokens-on-a-defi-bridge",
+      "https://x.com/symbiosis_fi/status/2099566361940795831",
+      "https://hacked.slowmist.io/",
+      "https://api.llama.fi/hacks",
+      "eip155:56:0xa29f937a2f455d1add3bbe5e343a91f8846456e65d33cc0f1cc7b4b7df790231"
+    ]
+  },
   "bsc:2026-10-07:79th-vault-operator-key-compromise": {
     "name": "79th Vault operator key compromise",
     "date": "2026-10-07",
@@ -1055,6 +1069,18 @@
     "rule": "keys",
     "reason": "The drain ran through an attacker-authored implementation installed by the legitimate ProxyAdmin, twelve seconds before use. The first leg is a plain ERC20 transfer of 6,045,060.xx H (token proxy 0xcf5104d094e3864cfcbda43b82e1cefd26a016eb) from the Humanity hot wallet 0x0fd9c51999ae46a0e1b21a235e0a529bbcc4612a to 0x9e995952ef7665b243eeef0693acd7fed7150504 at block 25274211, 2026-06-08T17:32:23Z (0x94a4b4a37439ad5c01a84b504c7f58eb5c2ab560352f147f78e62802bf4ee015). The bridge TransparentUpgradeableProxy 0x44f161ae29361e332dea039dfa2f404e0bc5b5cc, created 2025-06-20T18:56:35Z with implementation 0xfe1a06260b3b68f49862ae5d617686d78f454dea, then emits exactly one further Upgraded event, to 0xee1bd9356fe66591f600d5769f3e0e03f012cafa at block 25274909, 2026-06-08T19:52:11Z (0xca98624bf0425cba8fa89081be6981e34d7b3023f810350d0a0158de0eb4c551); the very next block carries 0xa665998ca9a2fcfe66d687647edede62c7acd554c7d35ea13c93788b8a129e5b, in which 0xd1ea823d421e0c829ee11f772af487fd352678ea calls execute(address) (0x4b64e492) on that fresh implementation to sweep the escrow. The H token proxy was likewise upgraded to 0xa4dcfaf7a2c0a533bc00a8a6d93b9f25f4583bb7 at 2026-06-09T01:05:11Z and restored to its original implementation 0x761c06a46d3c85ecd87cf6917b3de329b95829be on 2026-06-22. On BNB Chain the same proxy address 0x44f161ae29361e332dea039dfa2f404e0bc5b5cc was made to mint 100,000,000 H per call via mint(address,uint256) (for example 0x5a8f82f1064a7846ab3eb77bd1d36ec52dfd773c3957ad0aeea28da95fe9c5fb). The published account is that a director's laptop was infected through a spear-phishing email impersonating Bithumb, giving the attacker seven production keys backed up a year earlier and never rotated - three of six signers on the Ethereum Safe, three of five on the BSC Safe, and the ProxyAdmin on both chains, which had no timelock. DefiLlama records private key compromise, Ethereum and BSC, about 32m USD. Access control was satisfied throughout, so no executed code failed an invariant."
   },
+  "eip155:1:0xa6b23e579b004e47657fd8f963a1f5732c5063a7d6eb7f9d7b185cd05d487178": {
+    "name": "Gonka AI bridge group-key rotation",
+    "date": "2026-11-18",
+    "rule": "offchain",
+    "reason": "The verified Gonka BridgeContract 0x972a7a92d92796a98801a8818bcf91f1648f2f68 accepts submitGroupKey(epochId, key, sig) only for the next epoch, and only when _verifyTransitionSignature passes. That check is an EIP-2537 BLS pairing over keccak256(previousEpochId, GONKA_CHAIN_ID, new key) against the previous epoch's stored group key. In the anchor 0xa6b23e57 (block 26443607), 0x6650a1cb submitted epoch 462 (0x1ce), and the check passed against the epoch-461 key. That key had been submitted the usual way by validator 0xa84b8214 in 0xfa7a7165 (block 26436648), continuing a daily chain of rotations by several validators. The new key therefore carried a valid threshold signature from the previous Gonka validator group. The rotation was authorized by the offchain group signing on the Gonka chain, through a manipulated key ceremony or compromised shares; no flaw in the Ethereum verification is evidenced. The same address then withdrew with signatures under the new key (e.g. 0x37ac0f3d, 884,150.87 USDT). Reports put the loss at about $1.05m and leave the cause of the rotation under investigation (https://www.kucoin.com/blog/gonka-ethereum-bridge-exploit-bls-key-wgnk).",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.kucoin.com/blog/gonka-ethereum-bridge-exploit-bls-key-wgnk",
+      "eip155:1:0x37ac0f3d9b8ed415fa025f04fe61a6305f3569636c5b32e226800106f8d8e492",
+      "eip155:1:0xfa7a7165df7d39e4fa8e964287b24aaf2573452e02c908b1789902593cea3be7"
+    ]
+  },
   "eip155:1:0xa6d7cf63c4bac8902b3006f8395b3cc2b43e87a64529742509952675e18ed3b6": {
     "name": "Demex bridge forged nLEND token-deployment report",
     "date": "2026-09-25",
@@ -1338,6 +1364,18 @@
       "eip155:43114:0x2143623eb395ee68216f277bf2460702a6d3cbb7f2468065cd8699e20cb3d006",
       "eip155:43114:0xd2916fecdf3f0749692830918bd0ac8059c4d87e62d174181e609a7076911afc",
       "eip155:43114:0xfefcb3298b0c33e2d3c94c0b9d98762181f0f3eb768cf9f99ad6ca559d37cb37"
+    ]
+  },
+  "eip155:4663:0x285333d00a4b553dbc6a325269e4c6fa901c9f3d7cc8cdde4c20f17ac01c4aa0": {
+    "name": "Arcus Perps subaccount-transfer underflow",
+    "date": "2026-11-10",
+    "rule": "offchain",
+    "reason": "Arcus keeps trading and subaccount balances on its offchain sidechain; its Robinhood Chain contracts only custody funds and pay withdrawals that validators finalized. OpenZeppelin's audit of arcus-xyz/rootchain-contracts (https://www.openzeppelin.com/news/arcus-rootchain-contracts-audit) says the exchange 'executes fully off-chain, on the sidechain', that CheckpointManager 'defers semantic validity to the validator' and only authorizes BridgeVault payouts from finalized validator batches, and that security rests on honest validators. Arcus and CertiK place the bug, an integer underflow in subaccount transfers, in that internal accounting, so the inflated balance was approved offchain (https://cryptobriefing.com/arcus-integer-underflow-exploit-usdg/). Onchain the anchor 0x285333d0 (block 110568019) is executor EOA 0xc161636b (nonce 39723) calling 0xd28dfa6e(39756) on vault 0x14b107cf, which pays a queued withdrawal of 500,000 USDG to the exploiter's 0xefbf4425. The contracts paid validator-approved withdrawals as designed, and the onchain rate limit held about $3m more. Arcus covered the 2,234,391 USDG shortfall from its treasury.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.openzeppelin.com/news/arcus-rootchain-contracts-audit",
+      "https://cryptobriefing.com/arcus-integer-underflow-exploit-usdg/",
+      "https://coinedition.com/arcus-dex-exploit-how-an-accounting-bug-allowed-hackers-to-drain-2-23-million/"
     ]
   },
   "eip155:5000:0x6c8fb4484afd4e85bda104f3f089315c2f7ea89610b9ebb2f6829d7f33a1deef": {
@@ -1863,6 +1901,18 @@
       "eip155:8453:0xf7d1237a70fb98eaa4b887da8b705767b06ad021ae8f2037e076aa340d55ef8d",
       "eip155:8453:0xfabc2d82c163d0c6e871cfd0246c9d949e910493689e0617b9bb3484aa40e619",
       "eip155:8453:0xde9ffe40ee34d600f4f99abde2ee3edc9143d0e9b1690ac5d5eb3f4745f39513"
+    ]
+  },
+  "eip155:8453:0x4b3061fef8f16796f632e3563bc034809eed74c1a6e46bd6481ea99e30db4966": {
+    "name": "B18 TimeBank withdrawLevelReward voucher payout",
+    "date": "2026-11-17",
+    "rule": "offchain",
+    "reason": "B18's backend signer issued two level-reward vouchers to the attacker, and the contract redeemed them as designed. The attacker 0x28189eae registered on 2026-11-15 and redeemed two vouchers on the voucher contract 0x17955f8e: 0x11429f0a (block 57896118) for 560,000 B18 and 0xf16c8483 (block 58607521) for 790,000 B18. In both, verifier 0x3e0b800e recovered the project's authorised signer 0x42eafa95c7b99c6a18e851d59ca7b1addab2a1cc, the same signer that signs ordinary users' vouchers. The verifier marked each voucher used, and the contract stored the cumulative 790,000 B18 entitlement. Since block 56,000,000 no other address received a voucher above 1,381 B18. The anchor 0x4b3061fe is a plain withdrawLevelReward(790000e18) on TimeBank 0x654520c9, which converted the credited entitlement into 404,540.47 USDC. The signature check, cumulative accounting and replay protection all held. The fault is in offchain voucher issuance, a backend bug or a compromised signer, not in executed EVM code. Reports (https://phemex.com/news/article/b18-protocol-on-base-network-hit-by-attack-404k-usdc-stolen-via-reward-voucher-exploit-103960) describe the attacker redeeming 'signed tier reward vouchers'.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://phemex.com/news/article/b18-protocol-on-base-network-hit-by-attack-404k-usdc-stolen-via-reward-voucher-exploit-103960",
+      "eip155:8453:0x11429f0a8a21a3132e0247d06346020d5d09bae464fa8ac8df32bd2ad2969ab2",
+      "eip155:8453:0xf16c8483b2bc878b7d8d12ed327b3f4b29c5d35327312a7ec07b619bb9af4f9f"
     ]
   },
   "eip155:8453:0x4fdbbc5e7d18e92790a6b21d6711a12a5cbb0557b829efde3901e682cd73cd88": {
