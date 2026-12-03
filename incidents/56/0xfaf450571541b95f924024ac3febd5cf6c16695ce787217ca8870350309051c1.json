@@ -1,0 +1,82 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Port3 Network",
+  "name": "PORT3 CATERC20 owner-signature check passes zero-address recovery after renounce",
+  "summary": "Port3's PORT3 token 0xb4357054 (CATERC20, a Wormhole-bridged ERC20) gates registerChain, registerChains and updateFinality with onlyOwnerOrOwnerSignature, which accepts a signature when ecrecover's result equals owner() and never rejects address(0). Once the owner renounced ownership, any malformed signature, which ecrecover maps to address(0), authorised a caller to register its own emitter for a Wormhole chain. bridgeIn then minted PORT3 for any genuine Wormhole message from that emitter. Attacker 0xb13a503d registered its Arbitrum contract 0x92d7af0a as chain 23's PORT3 with an all-zero signature in the anchor, minted 1,000,000,000 PORT3 with bridgeIn 0x34c17a91 two hours later, and sold about 162.75m through 0x2102ab11 into the PORT3/WBNB PancakeSwap v3 pool 0x24814dfc. Over the next days more than a dozen other senders registered emitters the same way and minted up to 1e59 PORT3, selling it into every PORT3 pool on BSC.",
+  "targets": [
+    {
+      "address": "0xb4357054c3da8d46ed642383f03139ac7f090343",
+      "reset": {
+        "kind": "config",
+        "tx": "0x1ba2d3e89083adb93cdd306b3d74cb1ec6d7c0e5a33e1803f0abd255a5c117db",
+        "address": "0xb4357054c3da8d46ed642383f03139ac7f090343",
+        "call": "0x8da5cb5b"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 464173.86,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "228369.477518195170172897",
+        "usd": 228250.49
+      },
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "201.741488316202617086",
+        "usd": 167039.01
+      },
+      {
+        "symbol": "BNB",
+        "amount": "58.558253515574321389",
+        "usd": 49370.69
+      },
+      {
+        "token": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+        "symbol": "USDC",
+        "amount": "17950.411851538031968587",
+        "usd": 17946.1
+      },
+      {
+        "token": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "symbol": "USD1",
+        "amount": "823.64814202182438653",
+        "usd": 822.42
+      },
+      {
+        "token": "0x000ae314e2a2172a039b26378814c252734f556a",
+        "symbol": "ASTER",
+        "amount": "629.295302327496403369",
+        "usd": 745.15
+      },
+      {
+        "token": "0xb4357054c3da8d46ed642383f03139ac7f090343",
+        "symbol": "PORT3",
+        "usd": 0
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://blog.verichains.io/p/the-port3-exploit-how-a-missing-ecrecover",
+    "https://bscscan.com/address/0xb4357054c3da8d46ed642383f03139ac7f090343#code",
+    "eip155:56:0x34c17a91b2f2ccd5973ecd49c20cc3c0939c5d8eaeeb740e9dec97fb1345e1da"
+  ],
+  "campaign": [
+    {
+      "chainId": 56,
+      "count": 656,
+      "from": 69120362,
+      "to": 69717764,
+      "selection": "Successful registerChain (0x2c5485f4) and registerChains (0x7d557a3f) calls to PORT3 0xb4357054c3da8d46ed642383f03139ac7f090343 from the token's BscScan transaction list (owner() is zero, so every one used a forged signature), together with every transaction emitting the token's bridgeInEvent (topic 0xdf5e04c9235e5b4ddaec2baee15dc9c74de339075fa433a8dd25ebbc0719857b) after the anchor, from the token's logs; the anchor excluded."
+    }
+  ],
+  "notes": [
+    "Reset: the owner Safe 0x0b75a663 called renounceOwnership in 0x1ba2d3e8 (block 49524278, 2025-05-12), setting owner() to zero. The zero-address comparison was in the code since deployment 0x3f6af526 (block 33889872), but only this privileged action made it exploitable, and later transactions exploited it (rule 1). The forged registration is the defect's first use, and the bridgeIn mints rely on the state it wrote, so the anchor is the registration rather than the first mint 0x34c17a91, by analogy with rule 10's unprotected initializer.",
+    "Earliest exploit: the token's full BscScan transaction list from deployment to the anchor holds no registerChain or registerChains call, tokenContracts() was zero for every chain checked at the renounce and just before the anchor, and the 126 bridgeIn mints after the renounce and before the anchor (last at block 65719368) all came from chains 2 and 5, where the PORT3 emitter is the token's own address and needs no registration. The anchor's registration used validTill 9999999999 and a 65-byte all-zero signature. Copycats kept registering and minting until block 69717764; a second 1,000,000,000 PORT3 reached the attacker in 0xdd493077.",
+    "Loss (rules 11-12): the minted PORT3 had no backing and its sale crashed the price, so it is valued at what the sellers realised: the depletion of the PORT3 venues in the 647 transactions in which PORT3 left a recipient of a post-anchor bridgeIn mint (13 addresses) or one of the three wallets they forwarded minted PORT3 to (0xa7f87c9b, 0x3059554a, 0xcd6b9800), from the token's Transfer logs over blocks 69114275 to 69400000. Victims are the PORT3/WBNB PancakeSwap v3 pool 0x24814dfc, the USDT/PORT3 pool 0xf94a160d, the KABOSU/PORT3 pool 0xb2bcbb01 and the PancakeSwap Infinity Vault 0x238a3588 and Uniswap v4 PoolManager 0x28e2ea09, which hold PORT3 pools, netted together per asset within each transaction (loss.mjs). The PORT3/WBNB pool 0x24814dfc lost 203.52 WBNB in these transactions, 200.91 of it to the first attacker's 15 sales; the copycats 0x7c2f4bbd, 0xaaca2df5, 0x265fd555 and 0x89a036bf realised most of the rest, largely from dip buyers' USDT. DefiLlama's 166k USD and Verichains' 144.53 BNB cover the first attacker only. The 1,837,250,000 PORT3 the first attacker sent to 0x\u2026dEaD and the copycats' unsold mints are not valued."
+  ]
+}

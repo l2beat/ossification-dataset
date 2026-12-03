@@ -1067,6 +1067,16 @@
     "rule": "privileged",
     "reason": "Immunefi's postmortem (https://medium.com/immunefi/sharedstake-insider-exploit-postmortem-17fa93d5c90e) says the SmartTimelock call() bypass could only be used by the timelock beneficiary, and a SharedStake insider used it. On chain, the first tx (block 12663857) is sent by 0xf6827e678f2d8f7656e577842a84b602db202eec, which equals beneficiary() of SmartVesting 0x6d0f6ec8...; it makes the timelock approve 1,000,000 SGT (0x84810bcf08744d5862b8181f12d17bfd57d3b078) to itself. The later tx 0x68dcf70e... is sent by 0xa1feaf41d843d53d0f6bed86a8cf592ce21c409e, owner() of the timelocks. Only privileged recipients could exercise it (also PRIVILEGED_ACTION)."
   },
+  "eip155:1:0x95c1604789c93f41940a7fd9eca11276975a9a65d250b89a247736287dbd2b7e": {
+    "name": "Peapods Finance ppPP pod flash-and-bond reentrancy",
+    "date": "2024-01-29",
+    "rule": "no-loss",
+    "reason": "In 0x95c16047 (block 19109730) attacker 0x835d4928's contract 0xbed4fbf7 called the ppPP pod 0xdbb20a97's flash() 20 times for its PEAS, paying the 10 DAI fee each time, and bonded the borrowed PEAS back inside each callback so the loan's balance check passed while ppPP was minted to it, then debonded and sold the PEAS (DeFiHackLabs PoC, https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-01/PeapodsFinance_exp.sol). The pod's PEAS balance fell from 618.47 to 570.14 (48.34 PEAS, about 529 USD at DefiLlama's 10.94 USD per PEAS for that block) and stayed there; the attacker sold for 249.55 DAI against 200 DAI of flash fees paid to the pod's reward contract 0x37b87ba4, and its contract's only other value-moving transaction is the 259.55 DAI withdrawal 0xf3cdf463. Victims lost under 1,000 USD (rule 3).",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-01/PeapodsFinance_exp.sol",
+      "eip155:1:0xf3cdf46313cc19b26e177330a3a0f35892ea26286d7456849a3b32fcfae0e562"
+    ]
+  },
   "eip155:1:0x967aa34c69b7775c718545c7f94d92e965eb5fc553c0f27f6f1a9c65c93ac156": {
     "name": "Token of Power Aragon Voting snapshot takeover",
     "date": "2026-06-09",
@@ -2437,7 +2447,12 @@
     "name": "R0AR staking contractor storage backdoor",
     "date": "2025-04-16",
     "rule": "privileged",
-    "reason": "R0AR's statement (https://www.theblock.co/press-releases/351357/1r0r-contract-exploited-by-external-developer-r0ar-responds-with-buyback-program) and SlowMist's April report (https://slowmist.medium.com/slowmist-monthly-security-report-april-estimated-losses-at-26-4-million-0f64e8a9f904) show a trusted external contractor deployed R0ARStaking with deployment-time storage writes inflating user.amount for his own address, then called the emergency withdrawal to take about 780k USD of ETH through Tornado Cash. The failing code was an author-planted backdoor, not a defect an outside caller could exercise."
+    "reason": "R0AR's statement (https://www.theblock.co/press-releases/351357/1r0r-contract-exploited-by-external-developer-r0ar-responds-with-buyback-program) and SlowMist's April report (https://slowmist.medium.com/slowmist-monthly-security-report-april-estimated-losses-at-26-4-million-0f64e8a9f904) show a trusted external contractor deployed R0ARStaking with deployment-time storage writes inflating user.amount for his own address, then called the emergency withdrawal to take about 780k USD of ETH through Tornado Cash. The failing code was an author-planted backdoor, not a defect an outside caller could exercise.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-04/Roar_exp.sol",
+      "https://x.com/CertiKAlert/status/1912430535999189042",
+      "eip155:1:0xab2097bb3ce666493d0f76179f7206926adc8cec4ba16e88aed30c202d70c661"
+    ]
   },
   "ethereum:2025-04-27:quantmaster": {
     "name": "QuantMaster backdoor contract",
