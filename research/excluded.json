@@ -414,6 +414,17 @@
     "rule": "keys",
     "reason": "SlowMist's alert and DeBot's statement reported by Bitget News (https://www.bitget.com/news/detail/12560605124233, https://www.bitget.com/news/detail/12560605124368) say an intrusion from a Japanese data center detected on 2025-12-09 exposed private keys of DeBot trading-bot wallets created before 2025-12-10; the attacker drained about 255k USD from those wallets, consolidating on BNB Chain and routing through Tornado Cash, and DeBot compensated users. The victims are custodial EOAs emptied with stolen keys."
   },
+  "bsc:2025-12-12:zerobase-frontend": {
+    "name": "ZEROBASE frontend",
+    "date": "2025-12-12",
+    "rule": "offchain",
+    "reason": "ZEROBASE's notice (https://www.kucoin.com/news/insight/USDT/693c189ced5e01000737e371) says a phishing contract on BSC, 0x0dd28fd7d343401e46c1af33031b27aed2152396, falsely presented itself as the official ZEROBASE interface and collected users' USDT approvals; SlowMist's founder reported the frontend as hacked (https://www.kucoin.com/news/flash/security-alert-zerobase-frontend-hacked-user-assets-stolen) and DefiLlama describes a malicious contract impersonating the frontend that drained hundreds of wallets (about $250k, one user $123k). No ZEROBASE contract is named as compromised; the loss is approvals granted to an attacker's contract through a phishing or compromised frontend.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.kucoin.com/news/insight/USDT/693c189ced5e01000737e371",
+      "https://www.kucoin.com/news/flash/security-alert-zerobase-frontend-hacked-user-assets-stolen"
+    ]
+  },
   "bsc:2026-02-25:holdstation-app-update-supply-chain-injection": {
     "name": "Holdstation app-update supply-chain injection",
     "date": "2026-02-25",
@@ -891,6 +902,16 @@
     "refs": [
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2022-02/BuildF_exp.sol",
       "eip155:1:0x60309986e6488dd1d93c5303e6f8b5fdd946dfaa4b1cb037137ba11832a3a10c"
+    ]
+  },
+  "eip155:1:0x57463979c56a133b522ac073f81d3c6712372d8ee83a5f6c4a9e5f05916029db": {
+    "name": "Unknown Ethereum contract 0x57463979 (sil position holder 0xf659c5ca)",
+    "date": "2025-10-15",
+    "rule": "no-loss",
+    "reason": "The transaction (block 23579845) does exercise a defect: the unverified contract 0xf659c5ca29ed6ba948d0ce27768b3ddc43da8b62 (created 2021-01-15 by 0x8fa9092b) let the attacker's contract call its approveERC20(address,address,uint256) and withdrawAll(address,uint256,uint256), closing its YFI position in Keep3r's SushiswapV2SingleSidedILProtection (sil, 0xbcda9e0658f4eecf56a0bd099e6dbc0c91f6a8c2) and pulling the released YFI. But that position was nearly underwater: lp 807821211577790 sil/YFI SLP against 13,882.76 sil borrowed; withdrawal returned 0.822518 YFI and 8,608.73 sil, and sil.shortFallInToken(YFI, 0xf659c5ca, lp) at block 23579844 was 0.775153 YFI, so the owner's equity was about 0.0474 YFI (about $232 at loss.mjs's $4,902.7 per YFI). The attacker covered the 5,274 sil shortfall with 5,334.52 sil flash-swapped from the sil/WBTC SLP 0x2a11ccfb for 0.02774838 WBTC, sold the 0.822518 YFI for 0.03552715 WBTC and kept 0.00777877 WBTC ($874.43 per loss.mjs) plus 49.82 sil; the attacker EOA is 0x502019188b1043791f4fa27ae60f6421359ee64c. Neither the victim's equity nor the attacker's take reaches $1,000. The $120k reported by BlockSec's incident feed matches valuing sil at DefiLlama's $2.28, while the sil/WBTC pool priced it near $0.58 at the block.",
+    "refs": [
+      "https://etherscan.io/tx/0x57463979c56a133b522ac073f81d3c6712372d8ee83a5f6c4a9e5f05916029db",
+      "https://etherscan.io/address/0xbcda9e0658f4eecf56a0bd099e6dbc0c91f6a8c2#code"
     ]
   },
   "eip155:1:0x585d8be6a0b07ca2f94cfa1d7542f1a62b0d3af5fab7823cbcf69fb243f271f8": {
@@ -2399,6 +2420,17 @@
     "date": "2025-10-30",
     "rule": "keys",
     "reason": "DefiLlama records classification 'Frontend & Infrastructure', technique 'Key Leaked via Infrastructure', 11.4m USD, across Ethereum, Arbitrum, Base and Solana. Garden is an intent-based cross-chain swap protocol whose solvers hold their own inventory and sign fills; the compromise was of a solver's operational infrastructure, so the attacker moved solver-owned capital with a stolen key rather than defeating any invariant of Garden's HTLC contracts. The Solana leg is outside eip155. This is a different event from the 2026-07-26 Garden database breach (450k USD), which DefiLlama lists separately. No Garden contract was drained by an attacker without the solver's key, so there is no defect-bearing victim contract; if a later postmortem shows the settlement contracts released escrowed user funds on a signature they should have rejected, the lead should be reopened."
+  },
+  "ethereum:2025-11-20:dexmax-ai": {
+    "name": "Dexmax AI",
+    "date": "2025-11-20",
+    "rule": "offchain",
+    "reason": "GoPlus' alert as reported by TechFlow/KuCoin (https://www.kucoin.com/news/flash/dmt-airdrop-linked-to-theft-of-over-130-000-in-user-assets) and HashNews/KuCoin (https://www.kucoin.com/news/flash/over-1-000-dmt-airdrop-users-report-stolen-funds-goplus-issues-security-alert) says users claiming the DMT airdrop on Dexmax's site were induced to sign extra token authorizations, which were then used to move their assets (about $130k, bridged to Ethereum and sent mostly to HitBTC); the project's X account and website went offline. DefiLlama classifies it as token approval abuse. The losses came from approvals users were tricked into granting to the drainer, not from a defect in any contract the users meant to use; no source names a vulnerable contract.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.kucoin.com/news/flash/dmt-airdrop-linked-to-theft-of-over-130-000-in-user-assets",
+      "https://www.kucoin.com/news/flash/over-1-000-dmt-airdrop-users-report-stolen-funds-goplus-issues-security-alert"
+    ]
   },
   "ethereum:2025-12-25:trust-wallet-browser-extension-2-68-malicious-release": {
     "name": "Trust Wallet browser extension 2.68 malicious release",

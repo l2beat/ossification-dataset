@@ -1,0 +1,39 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "MSCST",
+  "name": "MorningStar public releaseReward() dumps MSC into the GPC/WBNB pool",
+  "summary": "MorningStar 0x91334d03, the MSC staking contract, exposes releaseReward(fee) as a public function with no access control. It sells half of fee from the contract's own MSC balance for GPC with no minimum output, sends the GPC straight into the GPC/WBNB PancakeSwap pair 0x12dabfce and calls sync() on it, then pays the other half to the profit wallet. Any caller can thus pick the moment and size of a large one-sided GPC donation to that pair. The attacker's contract 0x1e70f17d flash-borrowed 46,841,803.22 GPC from the pair 0xe3cba5c0 and sold it into the GPC/WBNB pair for 205.64 WBNB. It then called releaseReward() with the contract's whole balance, 13,329,580.01 MSC, which delivered 71,551,581.42 GPC into the pair and synced it. It bought back 46,959,201.22 GPC for 55.89 WBNB, repaid the flash loan and kept 149.74 WBNB.",
+  "targets": [
+    {
+      "address": "0x91334d03dd9b9de8d48b50fe389337eeb759aeb1",
+      "reset": {
+        "kind": "config",
+        "tx": "0x2f1ccfeecfc1a8434134c88fed087170fc95c5f4cb32aa95a931bd4242253204",
+        "address": "0x91334d03dd9b9de8d48b50fe389337eeb759aeb1",
+        "slot": "0x16"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 129974.7,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "149.743967145038025112",
+        "usd": 129974.7
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://blog.verichains.io/p/mscst-flash-loan-attack-price-manipulation",
+    "https://bscscan.com/address/0x91334d03dd9b9de8d48b50fe389337eeb759aeb1#code",
+    "eip155:56:0xbe747ef90ac72e3453efb9d67d1ce5100e1c38197a69cb39a76ea84ea45c4f65"
+  ],
+  "notes": [
+    "Reset: MorningStar is not upgradeable; it was deployed at block 73018177 (0xa1e71dff) with msc unset, so releaseReward() could not swap or transfer anything. The owner's setMsc() (0x2f1ccfee, block 73018859, 2025-12-26) wrote the MSC token address to slot 0x16 and approved the router for it, which first made the exploited path usable (rule 8). The owner renounced ownership at block 73022583; resets.mjs finds no other change before the anchor.",
+    "Earliest exploit and campaign: campaign.mjs traced every candidate transaction into MorningStar from the setMsc() block to the anchor and found no earlier external releaseReward() call; unstake() calls it internally with a tenth of each withdrawal, which is its intended use. MorningStar's only direct releaseReward() call, by 0xc2c265e9 at block 73712074 (0xbe747ef9, in refs), released 17,395.87 MSC in a transaction with no other trade, extracting nothing, so it is not counted as an exploit. Verichains' write-up shows another hash in its text but links this transaction.",
+    "Loss: the GPC/WBNB pair 0x12dabfce lost 149.74 WBNB net of the 55.89 WBNB the attacker paid back, out of 321.78 WBNB before the anchor (loss.mjs), valued at DefiLlama's $867.98 per BNB. Its LPs received 71.43m GPC in exchange, which is not subtracted (rule 11). MorningStar's 13.33m MSC is not counted separately: half bought the GPC that the attacker extracted as this WBNB, and half went to MorningStar's own profit wallet 0x6278fa23. The total matches Verichains' and DefiLlama's $129.9-130k."
+  ]
+}

@@ -34,6 +34,7 @@ const PUBLIC_RPC = {
   314: 'https://filfox.info/rpc/v1',
   1868: 'https://rpc.soneium.org',
   204: 'https://opbnb-mainnet-rpc.bnbchain.org',
+  252: 'https://fraxtal.drpc.org',
   369: 'https://rpc.pulsechain.com',
   999: 'https://rpc.hyperliquid.xyz/evm',
   1030: 'https://evm.confluxrpc.com',

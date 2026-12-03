@@ -1,0 +1,54 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "dTRINITY dLEND",
+  "name": "dLEND Odos swap adapter spends any user's aToken approval",
+  "summary": "dLEND's OdosLiquiditySwapAdapter, a collateral-swap helper for dTRINITY's Aave v3 fork, takes the position owner as a caller-supplied field (liquiditySwapParams.user) of swapLiquidity() and never checks it against msg.sender. Any caller can therefore pull that user's aTokens through the approval the user gave the adapter, withdraw the collateral and route it through caller-supplied Odos swapData, which only has to return the newCollateralAmount the caller also chooses. The attacker's contract 0xde8558c9 flash-minted 40,000 dUSD and ran three such swaps on Fraxtal: it took 25,660.57 ddUSD from 0x48a906fc, repaid 31,175.78 dUSD of debt for 0xc51fefb9 and took its 9.47 dsfrxETH, and repaid 6,726.37 dUSD of debt for 0xc5f87926 and took its 7,092.03 dsUSDe, depositing back only 387.14 ddUSD, 1 wei of dsfrxETH and 1.00 dsUSDe respectively. 871 seconds later the same EOA and contract repeated it on Sonic against the OdosLiquiditySwapAdapterV2 0x9ee939dd, which carries the same unchecked user field, taking 35,125 dLEND-wstkscUSD from 0xc51fefb9 and 0xf0ab950c after repaying their dUSD and dS debt.",
+  "targets": [
+    {
+      "address": "0x95c0afea3f48d4e3a5fe51b62e8b9f8538b8ff11",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xb9eef52e5f22d46db2dc412fe1fc645a59b1fe8f5f67b7600251aea604d2e581"
+      }
+    }
+  ],
+  "campaign": ["eip155:146:0xa6aef05387f5b86b1fd563256fc9223f3c22f74292d66ac796d3f08fd311d940"],
+  "loss": {
+    "usd": 46197.04,
+    "assets": [
+      {
+        "token": "0x29d0256fe397f6e442464982c4cba7670646059b",
+        "symbol": "ddUSD",
+        "amount": "25273.426833",
+        "usd": 25236.96
+      },
+      {
+        "token": "0x1f075573e3eb0d7b2d10266ba8c2c2449fa862f7",
+        "symbol": "dsfrxETH net of variableDebtdUSD",
+        "usd": 11904.74
+      },
+      {
+        "token": "0x12ed58f0744de71c39118143dcc26977cb99cdef",
+        "symbol": "dsUSDe net of variableDebtdUSD",
+        "usd": 1792.57
+      },
+      {
+        "chainId": 146,
+        "token": "0x10451579fd6375c8bee09f1e2c5831afde9003ed",
+        "symbol": "dLEND-wstkscUSD net of dLEND-variableDebt-dUSD and dLEND-variableDebt-dS",
+        "usd": 7262.77
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://revoke.cash/exploits/dtrinity-dlend",
+    "https://x.com/dTRINITY_DeFi/status/1972175656361644448",
+    "https://x.com/dTRINITY_DeFi/status/1972564217904644557"
+  ],
+  "notes": [
+    "Reset: the adapter 0x95c0afea is not upgradeable and has run the same code since its deployment (0xb9eef52e, block 20415789, 2025-05-19); resets.mjs finds no later change. The exploit needs no configuration beyond the victims' own approvals to the adapter, which only set exposure (rule 8). dTRINITY's post-mortem names the unchecked user parameter as the root cause on both chains and adds that the Sonic adapter also exempted same-asset swaps from its sanity checks.",
+    "Earliest exploit and campaign: the attacker EOA 0x0a69c298 deployed 0xde8558c9 on Fraxtal at block 26100169 and on Sonic at block 48500689 and sent one exploit transaction on each chain; the Fraxtal one (block 26100307, 2025-09-27 22:15:25 UTC) precedes the Sonic one (block 48500826, 22:29:56 UTC). campaign.mjs lists 88 earlier swapLiquidity calls into 0x95c0afea, and 14 earlier calls into the Sonic V2 adapter 0x9ee939dd before the Sonic transaction, none of them pulling a third party's aTokens. Every successful direct swapLiquidity call to the dLEND swap adapters dTRINITY listed (Fraxtal 0x95c0afea, 0xa860d1f0 and 0x9a8af808; Sonic 0x951ed02c, 0x6df9a77c, 0x9ee939dd and 0xb7c8b7c2; 308 calls) names its own sender as user. dTRINITY reports no other attack transaction.",
+    "Loss: per victim, the aTokens the adapter took, valued at the underlying's DefiLlama price, minus the debt the attacker repaid for that victim in the same transaction (a liability, rule 11). Fraxtal, at the anchor: 0x48a906fc lost 25,273.43 ddUSD net of a 387.14 ddUSD deposit back (dUSD $0.998557); 0xc51fefb9 lost 9.4703 dsfrxETH ($43,035.53 at sfrxETH $4,544.24) less 31,175.78 dUSD of debt ($31,130.79); 0xc5f87926 lost 7,091.03 dsUSDe net of a 1.00 dsUSDe deposit back ($8,509.24 at sUSDe $1.20) less 6,726.37 dUSD of debt ($6,716.67). Sonic: 0xc51fefb9 lost 26,243.75 dLEND-wstkscUSD ($26,770.34 at $1.020065) less 21,440.46 dUSD of debt ($21,418.29 at $0.998966); 0xf0ab950c lost 8,881.17 dLEND-wstkscUSD ($9,059.38) less 7,132.24 dUSD ($7,124.86) and 100.00 dS of debt ($23.78 at the wS price $0.237823; DefiLlama has no dS price). loss.mjs prices neither Fraxtal nor these aTokens, so the netting was done by hand from the receipts. dTRINITY's post-mortem reports $56k across both chains and says all affected wallets belonged to its team members, who had granted large approvals while testing; it does not say how it valued the positions."
+  ]
+}

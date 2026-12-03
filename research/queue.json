@@ -220,30 +220,6 @@
       "no record yet"
     ]
   },
-  "bsc:2025-11-23:port3-nexa-bridge": {
-    "name": "Port3 / NEXA bridge",
-    "date": "2025-11-23",
-    "note": "boundary-condition access-control failure and unauthorized mint. Reported loss $830k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "bsc:2025-12-12:zerobase-frontend": {
-    "name": "ZEROBASE frontend",
-    "date": "2025-12-12",
-    "note": "frontend compromise and malicious approvals. Reported loss $123k reported.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "bsc:2025-12-28:mscst": {
-    "name": "MSCST",
-    "date": "2025-12-28",
-    "note": "DefiLlama: improper access control, BSC. Reported loss $129.9k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
   "bsc:2026-05-12:iexcbp": {
     "name": "IEXCBP",
     "date": "2026-05-12",
@@ -609,6 +585,22 @@
       "no record yet"
     ]
   },
+  "eip155:20:0x80cb9d3e20beb062613a1ba5f3dc60ee05388bde3111c841e95003ac73ef9e5f": {
+    "name": "FilDA on Elastos Smart Chain, Glide LP collateral price manipulation",
+    "date": "2025-12-26",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://blog.elastos.net/?p=10013",
+      "https://esc.elastos.io/tx/0x80cb9d3e20beb062613a1ba5f3dc60ee05388bde3111c841e95003ac73ef9e5f"
+    ],
+    "note": "Candidate exploit tx 0x80cb9d3e20beb062613a1ba5f3dc60ee05388bde3111c841e95003ac73ef9e5f, ESC (chain 20) block 34534639, ts 1766747115 (2025-12-26 11:05 UTC), from EOA 0xd3651037f719cc3f38ef819f919972e04a0762d4 to its contract 0x3b59ecbd7f07a954c4657e72143e78f67a0e182a (deployed 0xfad94354, block 34534480), selector 0x1c6ce747. Token transfers (Blockscout https://esc.elastos.io/api/v2/transactions/<tx>/token-transfers): gathers 178,200 WELA (0x517e9e5d) from four addresses and 51 ETH (0x802c3e83) from 0x1117cdb6, adds liquidity to the Glide WELA/ETH LP 0xa86883c2405f4557d2242df47b220c54d0d611e4, supplies LP to FilDA's fWELA-ETHLP market 0xafbfcbf4d52030cd9ab582d29182e706c0cc7879 (the market stakes the LP in Glide's farm 0x7f5489f7 and receives GLIDE/SUGAR), then loops remove/add liquidity and borrows from fELA 0xf31ad464e61118c735e6d3c909e7a42daa1575a3 (WELA leaves fELA repeatedly). Follow-up txs by the same EOA: 0x39d9de16 (WELA withdraw), 0xc8030e2f (fELA mint), 0x3b881462 (borrow 0xc5ebeaec on fEthUSDC 0x7bc72d77), then several calls to 0xe235cbc8 (0x5d1e9307) and transfers out. Elastos' notice and DefiLlama: oracle path referencing Glide LP pricing, outflows of over 140,000 ELA and about 5,800 USDC (FilDA's early figure may be gross). RPC: https://api.elastos.io/esc (chain id 20; export RPC_URL_FOR_CHAIN_20) serves receipts and current state, but has no debug_traceTransaction and likely no archive state; Blockscout esc.elastos.io serves etherscan-style txlist/getLogs. No DeFiHackLabs PoC found.",
+    "missing": [
+      "Identify the defect: the FilDA price oracle used for fWELA-ETHLP (comptroller 'oracle()' of the market) and how it prices the Glide LP (spot reserves vs fair LP pricing); confirm the manipulation path from the tx's transfers.",
+      "Find the reset: when that LP-pricing oracle/source and the fWELA-ETHLP collateral factor were set (comptroller _setPriceOracle / _setCollateralFactor / _supportMarket events).",
+      "Find an ESC RPC with traces and archive state (none of api.elastos.io/esc, api2.elastos.io/esc, rpc.glidefinance.io tested for archive), or record checks as unverified; scan fWELA-ETHLP and fWELA-ethUSDCLP history for earlier manipulations.",
+      "Measure the loss: net ELA/WELA and USDC that left FilDA markets (fELA 0xf31ad464, fEthUSDC 0x7bc72d77, others) across the attacker's txs; loss.mjs has no chain-20 entry, so price by hand (ELA via DefiLlama coingecko:elastos)."
+    ]
+  },
   "eip155:250:0x64da8b8043b14fe93f7ab55cc56ccca2d190a59836a3f45dbb4b0a832e329cac": {
     "name": "Fantasm Finance Pool mints xFTM without FTM collateral",
     "date": "2022-03-09",
@@ -925,6 +917,21 @@
       "Confirm whether 0x2fca661c's 2022 sequences are extractive and unaffiliated and find the earliest. Then rebuild the Bearn record at that anchor with the Nov 2022 and Dec 2023 txs in its campaign and gross depletion across all; keep the swap-path setter 0x5f94eff7 as the reset."
     ]
   },
+  "eip155:56:0xfaf450571541b95f924024ac3febd5cf6c16695ce787217ca8870350309051c1": {
+    "name": "Port3 Network PORT3 (CATERC20) forged-signature chain registration and bridgeIn mint",
+    "date": "2025-11-22",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://blog.verichains.io/p/the-port3-exploit-how-a-missing-ecrecover",
+      "https://bscscan.com/address/0xb4357054c3da8d46ed642383f03139ac7f090343#code"
+    ],
+    "note": "Defect (verified source, CATERC20 at 0xb4357054c3da8d46ed642383f03139ac7f090343, deployed 0x3f6af526 block 33889872): onlyOwnerOrOwnerSignature accepts verifySignature(hash, sig, owner()), which compares ecrecover's result with owner() and never rejects address(0). The owner renounced ownership in 0x1ba2d3e89083adb93cdd306b3d74cb1ec6d7c0e5a33e1803f0abd255a5c117db (block 49524278, 2025-05-12, OwnershipTransferred to 0), so any invalid signature passed for registerChain/registerChains/updateFinality. A privileged action that set the vulnerable state (rule 1); proposed reset: config on that tx, call owner() 0x8da5cb5b. Attacker EOA 0xb13a503da5f368e48577c87b5d5aec73d08f812e (EIP-7702 style execute() calls on itself): registerChain 0xfaf45057 (block 69114275, ts 1763837032, the first successful register call after the renounce per the BscScan txlist of the token), registerChains 0xe3391f44 (69120362) and 0x75aca1c7 (69122943), then bridgeIn 0x34c17a91b2f2ccd5973ecd49c20cc3c0939c5d8eaeeb740e9dec97fb1345e1da (block 69124876) minting 1,000,000,000 PORT3. Its 11 direct swaps through 0xe95f6eae (e.g. 0xb801cbc4, pools 0x24814dfc PancakeV3 and 0x2102ab11) sold only 6.75m PORT3 for 62.39 WBNB; Verichains says it sold 156m PORT3 for 144.53 BNB in total (the rest likely via its execute() txs 0xdfdb6df7, 0x8ab78237, 0xf794d7b9, 0x301e3a79) and others report 837m burned. Copycats: from block 69128274 to about 69179069 more than a dozen other senders called registerChains/registerChain and bridgeIn successfully (e.g. 0xc6f7dc14, 0x7c2f4bbd 35 registerChains + 45 bridgeIn, 0xaaca2df5 61 + 347, 0x89a036bf, 0x44ea3576, 0xee6e0ec3, 0x265fd555, 0x85b0b8b5). Before 69114275 the only bridgeIn sender after the renounce was the legitimate relayer 0x50511dd0. campaign.mjs with the token as target is impractical (13k+ candidate transfer txs); use the BscScan txlist filtered by selectors 0x2c5485f4, 0x7d557a3f, 0x2d1fdb46 instead.",
+    "missing": [
+      "Decide the anchor: the attacker's first forged registerChain 0xfaf45057 (first use of the defect, by analogy with rule 10's initializer case) or its bridgeIn 0x34c17a91 (first mint); they are 2.2 hours apart.",
+      "List the campaign: every successful registerChain(s)/bridgeIn by a non-relayer sender from block 69114275 until the token stopped minting (team migrated to a new token), as transaction ids or a bundle with a selection rule.",
+      "Measure the loss (rule 11/12): WBNB/USDT that left the PORT3 pools (0x24814dfc, 0x2102ab11 and any other PORT3 pair) in the sale transactions of minted PORT3 by the attacker (including its execute() transactions) and by copycats; run loss.mjs with --tx for the sale transactions and the pools as --victims. DefiLlama reports $166k; Verichains gives 144.53 BNB for the attacker alone."
+    ]
+  },
   "eip155:8453:0xc2df72ff612c90e07c9e051e7772a39f31fb4ca9e61f5b705f921bffa26b36de": {
     "name": "TesseraSwap",
     "refs": [
@@ -933,14 +940,6 @@
     "note": "TesseraSwap sent out USDC before collecting the owed WETH in the callback with amountCheck=0, so the attacker bought the WETH cheaper and kept the spread. Target 0x55555522005bcae1c2424d474bfd5ed477749e3e. Reported loss about $20,000.",
     "missing": [
       "In the anchor TesseraSwap 0x3dbe077e7986657e95e1cc50089f17a5a4af0aae swapped 51,329 USDC for 24.04 WETH and netted about -$87, so this transaction is not where the reported ~$20k loss happened. Next: find TesseraSwap's other callback-ordering exploits (amountCheck=0) and measure its net outflows; the contract is 200 days old at the anchor."
-    ]
-  },
-  "elastos:2025-12-26:filda": {
-    "name": "FilDA",
-    "date": "2025-12-26",
-    "note": "DefiLlama: spot price manipulation, Elastos. Reported loss $166.8k.",
-    "missing": [
-      "no record yet"
     ]
   },
   "ethereum:2020-11-02:axion": {
@@ -1113,22 +1112,6 @@
       "no record yet"
     ]
   },
-  "ethereum:2025-10-14:unknown-ethereum-contract-0x57463979": {
-    "name": "Unknown Ethereum contract 0x57463979",
-    "date": "2025-10-14",
-    "note": "BlockSec incident API: access control issue, Ethereum, tx 0x57463979c56a133b522ac073f81d3c6712372d8ee83a5f6c4a9e5f05916029db. Reported loss $120k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "ethereum:2025-11-20:dexmax-ai": {
-    "name": "Dexmax AI",
-    "date": "2025-11-20",
-    "note": "DefiLlama: token approval abuse, Ethereum. Reported loss $130k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
   "ethereum:2026-05-04:smartcredit-leveraged-lido": {
     "name": "SmartCredit Leveraged Lido",
     "date": "2026-05-04",
@@ -1242,14 +1225,6 @@
     "name": "Cryptobottle",
     "date": "2024-10-24",
     "note": "contract exploit. Reported loss $527k aggregate.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "sonic:2025-09-28:dtrinity-adapters": {
-    "name": "dTRINITY adapters",
-    "date": "2025-09-28",
-    "note": "adapter-contract exploit. Reported loss $56k.",
     "missing": [
       "no record yet"
     ]
