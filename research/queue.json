@@ -3,60 +3,23 @@
     "name": "xPET",
     "date": "2024-02-16",
     "refs": [
-      "https://hacked.slowmist.io/?c=Arbitrum&page=3"
+      "https://hacked.slowmist.io/?c=Arbitrum&page=3",
+      "https://coinpaper.com/3377/drainer-steals-91-million-memecoin-with-zero-liquidity-major-incidents-from-past-week"
     ],
-    "note": "SlowMist: xPET's CEO tweeted that the newly launched PvP feature was exploited for 91.5 ETH (SlowMist writes $25,400 in the text and $254,000 as the amount); source tweet https://twitter.com/Michaeltalkhere/status/1758558740461306362 is deleted (fxtwitter 404). On-chain leads: XPET token 0x00cbcf7b3d37844e44b888bc747bdd75fcf4e555 (XPET/WETH pair 0x3a203ce98fcd273f85d7acd63dd91baae7fa3a27), deployer 0xd73e6b7c844d8e92e5444ca89dc938a64227751a (>10,000 txs), main game proxy 0x1b0d12879960a768d02bd223ef735d4231a15348 (unverified logic; ETH 42.35 at block 181157598 and 40.71 at 181824312, no internal ETH outflow above 1 ETH in blocks 180.5M-181.9M), four contracts the deployer created shortly before (0xf2ba6328745a3b75680d8761153db8fbada13354 block 180610755, 0x04a758a7994e8ff5c77b2fac9e43a9db6400e311 180935373, 0x603b259d2002ba9d3791a1954637485b0114eccd 181327407, 0xb79fc3dc369d485c8c58b90962c0af49cb8e8e98 181354649; no direct txs or token flows, likely implementations). Arbitrum blocks for 2024-02-16 00:00 and 2024-02-18 00:00 UTC: 181157598 and 181824312.",
+    "note": "Located on Arbitrum (Etherscan v2 API, ARBITRUM_RPC_URL). Coinpaper relays the xPET CEO: the flaw was in the POTION-to-BPET swap of the new PvP feature, letting the attacker withdraw excess BPET from the PvP contract after staking its own tokens. BPET token 0x6daf586b7370b14163171544fca24abcc0862ac5. PvP/game proxy 0xa3d462f44f8c9f1a85e9757d874db6646d4b7b7b (unverified; admin 0xa5eccf68 upgraded it via upgrade(proxy, impl) from deployer 0xd73e6b7c: to 0x04a758a7 at block 180935387, 0x603b259d at 181327420 (tx 0xe36ccf196c...), 0xb79fc3dc at 181354660 (tx 0xf7dab4d035...); current impl 0xa74c9bd4). Suspected attacker EOA 0x22518a5c1f3e29b01d8b04145953ce20d3c99f31 (funded by 0xc4b32d1d, active on the proxy since 2024-01-22 with swap(uint256) 0x94b918de and claim 0x3b439351): on 2024-02-16 it called swap repeatedly (e.g. 0x3b69d6ed..., 10,000-20,000 units each, blocks 181366505-181372347), claim 0x5d1b13fb (block 181349236, 24,550 BPET out), claim 0xf7c9dd4b (181354994, 4,000 BPET), claim 0x500713e7c025d5ab71e2446069a46a60009ef8060d2537bc4b29296c6f76f9d7 (block 181372940, 15:14 UTC, 420,000 BPET out of the proxy), sold BPET through OKX DEX router 0xf332761c (blocks 181373122-181373413) and sent exactly 91.5 ETH to 0x3493ff2e at block 181374971 (tx 0x0d747656...), matching SlowMist's 91.5 ETH. The proxy's BPET outflows in blocks 181.0M-181.9M total about 1.09M BPET to 0x22518a5c and under 100k to anyone else.",
     "missing": [
-      "Find the PvP contract and the exploit transaction: check the main proxy's EIP-1967 implementation history (which of the four contracts it upgraded to around 2024-02-14/16) and other proxies the deployer administers; then look for ~91.5 ETH (or WETH/XPET/BPET equivalent) leaving one of them on 2024-02-16 (Arbiscan internal txs / WETH Transfer logs). An archived copy of the CEO's tweet or xPET's Discord/X announcement would give the address directly."
+      "confirm the defect from the unverified implementation(s) 0x603b259d / 0xb79fc3dc (decompile swap 0x94b918de and claim 0x3b439351: does claim pay BPET for swapped POTION not backed by the caller's stake?), decide which claim is the anchor (the 24,550 BPET claim 0x5d1b13fb at block 181349236 ran 0x603b259d, the 420,000 claim ran 0xb79fc3dc) and whether 0x22518a5c's January claims were already exploits; then record with target 0xa3d462f4 (code per anchor), reset the upgrade that installed that code, and loss as the ETH realised from the BPET sales (about 91.5 ETH; BPET crashed under the sale, rule 12)"
     ]
   },
-  "arbitrum:2026-11-13:pool-party": {
-    "name": "Pool Party snapshot position rewrite",
-    "date": "2026-11-13",
-    "refs": [
-      "https://hacked.slowmist.io/",
-      "https://x.com/PoolParty_xyz/status/2121307902430359906"
-    ],
-    "note": "SlowMist (page 2, 2026-11-13 entry): the snapshot contracts that record user positions let the attacker rewrite its recorded position, deposit 10 USDC and withdraw whole pools; about $215k from 15 pools, 12 on Arbitrum and 3 on Base; Polygon and Robinhood Chain pools unaffected; team says fixed on all chains. Pool Party's X post 2121307902430359906 (read through api.fxtwitter.com) gives the window: 2026-11-13 01:34-03:38 UTC. No tx hash or contract address is public in either source; DefiLlama's 'Pool Party' protocol entry is an unrelated Canton AMM by Send, and web searches for PoolParty_xyz found nothing. Not in DeFiHackLabs src/test/2026-11.",
-    "missing": [
-      "the Pool Party contracts (pool and snapshot contracts) on Arbitrum and Base and the exploit transactions; next: read the rest of the @PoolParty_xyz thread or its site/docs for contract addresses (or ask the team), else scan Arbitrum blocks for 2026-11-13 01:34-03:38 UTC for txs that deposit exactly 10 USDC into a contract and withdraw its balance in the same or a following tx, then confirm 12 Arbitrum + 3 Base pools",
-      "no record yet"
-    ]
-  },
-  "base:2025-08:edenlayer-eden-bridge-deployment-solana-to-base": {
-    "name": "Edenlayer EDEN bridge deployment (Solana to Base)",
-    "date": "2025-08",
-    "note": "Base proxy reportedly launched with empty upgrade authorization, was taken over within three blocks, then received unrestricted minting logic nine days later. Searched 2026-12-03 without result: web search for Edenlayer/EDEN with Base, bridge, proxy, hijack or mint; DefiLlama hacks (no Edenlayer entry); DeFiHackLabs README; DexScreener lists no EDEN token on Base (Edenlayer's EDEN launched on Solana on 2025-05-15 per its Mirror post https://mirror.xyz/0x4bcADD492b83d75a005910B7CA5835dC2f243a31/ZRvLOjKdd3OIOiWRQGG0MI7nSLia0y6OvE7jS6jqBWo). The lead has no source URL; the takeover pattern matches the CPIMP uninitialized-proxy campaign Dedaub described in 2025.",
-    "missing": [
-      "find the original source of this lead (it has no ref) or the Base EDEN token/proxy address, e.g. from Wormhole NTT or Edenlayer docs, Basescan token search for 'EDEN', or Dedaub's CPIMP victim list; without an address or source, exclude as no-exploit",
-      "if found: anchor on the takeover initializer call (rule 10) and measure realised loss from the minted EDEN sales"
-    ]
-  },
-  "bsc:2024-12-12:maat": {
-    "name": "MAAT",
-    "date": "2024-12-12",
+  "bsc:2021-03-15:tsd-true-seigniorage-dollar": {
+    "name": "TSD (True Seigniorage Dollar) governance takeover",
+    "date": "2021-03-15",
     "refs": [
       "https://api.llama.fi/hacks"
     ],
-    "note": "DefiLlama lists 'MAAT Protocol' dated 2024-12-07 (timestamp 1733529600), chain Binance, 168,173 USD, Protocol Logic / Withdrawal Logic Flaw: withdrawals from the BSC Stargate strategy did not burn all shares, leaving 1 wei, so third parties could call redeem with minimal share input and drain funds. The queue's 2024-12-12 date and 240k figure have no source; SlowMist's BSC list (pages 5-6, 2024-12-10 to 2024-12-19) has no MAAT entry, DeFiHackLabs has no PoC, and web searches for MAAT plus Stargate, redeem or exploit found nothing.",
+    "note": "DefiLlama: the attacker bought over 33% of TSD governance tokens cheaply and passed a proposal replacing the token implementation with a malicious one, about 7.1m USD. Compare the governance-capture exclusions (privileged) unless the vote itself bypassed a defect.",
     "missing": [
-      "any onchain identifier: find MAAT Protocol's BSC vault/strategy contracts (project site, docs or X account, or BscScan label search for 'MAAT'), then its Stargate strategy's redeem calls around 2024-12-07 to locate the exploit tx",
-      "confirm the date (DefiLlama 2024-12-07 vs queue 2024-12-12) and loss once the tx is known"
-    ]
-  },
-  "bsc:2025-03-18:four-meme-second-incident": {
-    "name": "Four.Meme, second incident",
-    "date": "2025-03-18",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "https://invezz.com/news/2025/03/18/bnb-chains-four-meme-suspends-token-launches-following-exploit",
-      "https://www.blocktempo.com/?p=407121",
-      "https://decrypt.co/310388/meme-coin-launchpad-four-meme-falls-victim-to-another-exploit"
-    ],
-    "note": "Attack located (BSC RPC logs and traces). Attacker cluster: EOAs 0xde709ba59ccea6b0f2403475c03931a7512ea0b9 (deployer; funded the setup with 67.3 BNB and sent 205.841 BNB to 0x889d8348 at the end), 0x1f442b4ac52802efacace4d15b09b716f9eabc80, 0xe7adae6f26680dce26c9852e46675ed579baf56d; contracts 0xfafaf651a418d82686705ef8e798c57dba929804 (pre-buys), 0x4cddb635d276d262029e0529ab26c38303938055 (setup), 0xeeca7c49321dfe83aa029325772765f1bbd36317 (drain), 0x0b19ad5325eefd454f8b5f2d64988bde105f8049 (curve buys), all created at blocks 47556486-47556492. Steps per token: (1) pre-buys 0x5a3abc55..., 0xf414717f, 0x2dcae43b, 0xea05037d, 0x3ea044c4, 0x9fc423d3, 0x5e907071, 0x5f93b4ac (blocks 47556809-47561721; 0x1f442b4a via 0xfafaf651, 0xe564bedd) buy dust (1e-6 to 1e-5 tokens) through TokenManager2 0x5c952063 with the not-yet-created PancakeSwap V2 pair as recipient; (2) a setup tx by 0xe7adae6f via 0x4cddb635 (9778fd19, e.g. 0xff6e33ac at 47561823) creates the V2 pair and a V3 pool on 0x0bfbcf9f, wraps 67-192 BNB of its own into the pair and mints the LP to 0xeeca7c49; 0x0b19ad53 then buys out the next token's bonding curve (25 BNB in, refund back); (3) Four.meme's keeper 0x74d86638 calls addLiquidity (0x55110640) on TokenManager2 (implementation 0x4d46f7605cbd4ad40234243c8794a54c56354adc from upgrade 0x47059b13bd1e512e1c272828ace733a7a41cf25add7ca659e2d55090630c5be7, block 46762103; next upgrade 0x5e7e0cbd at 47569268 is the fix): its library 0x40f37d9a finds the V3 pool (getPool), falls back to the existing V2 pair, reads getReserves and sends 200m tokens plus 23.52 WBNB into it, minting the LP to 0xdead; (4) same block, 0xe7adae6f via 0xeeca7c49 (02ffc215) removes the attacker LP and sells the tokens back. 17 tokens/pairs, migrations 0xc0d7c7110b9b60d9be477db8d693b293d3486a4355e0d360d226ba08645a7d67 (block 47561713, first) to 0xe8d7a8e7 (47561873), one every 10 blocks; drains 0xbd2bed43523519bebab60a8304c63b48b018f1ee0b04e15b5f44a8eac0b89e6b (47561713) to 0x38133e2c (47561873); full lists reproducible as the 17 WBNB transfers from TokenManager2 in blocks 46762103-47569268 (there are no others) and the pairs' WBNB outflows to 0xeeca7c49. Flows: TokenManager2 put 399.84 WBNB into the 17 pairs; the drains' net pair WBNB outflow minus the attacker's own setup deposit is 362.595 WBNB; 0x0b19ad53's net curve deposits into TokenManager2 are 238.426 BNB over 18 buys (47561714-47562139; the buys at block N+1 complete the curve migrated at N+10, the last two at 47561874 and 47562139 were not followed by drains); the cluster's BNB+WBNB went from 67.90 (block 47561700) to 217.38 (47561900), and 0x4cddb635 paid 2.04 BNB to 0x74c5f8c6 across the setups. WBNB was 627.88 USD (DefiLlama) at 47561713. No earlier exploit of this path: TokenManager2 sent no WBNB to any pair from block 45300000 to 47561712, and the 22 V2 migrations after the fix (from 47953438) went into pairs that saw only ordinary trading.",
-    "missing": [
-      "Rule 4 decision: the Feb 2025 record incidents/56/0x00e94786... is migration into attacker-pre-initialised V3 pools; here the post-fix implementation 0x4d46f760 falls back to V2 when a V3 pool exists and adds into an attacker-pre-funded V2 pair (funded via buyTokenAMAP to the pair address). Decide whether this is that flaw only partly fixed (extend the Feb record's campaign and loss) or a separate incident (new record anchored on 0xc0d7c711 or on the first pre-buy 0x5a3abc55, target 0x5c952063 code 0x4d46f760, upgrade reset 0x47059b13).",
-      "Loss reconciliation (rule 11): victim depletion = 362.595 WBNB minus the attacker's own curve deposits for the 17 drained tokens (16 matched 0x0b19ad53 buys total 208.843 BNB, giving about 153.75 WBNB), but the cluster's measured gain is 149.48 BNB plus 2.04 BNB in bribes plus 16.88 BNB in an unrecovered extra buy, a gap of about 14.6 BNB; trace one setup and one 0x0b19ad53 buy to find who completed token 1's curve (pair 0x738be9f1, token 0xcf6ebd8d) and any flows missed before writing the loss."
+      "confirm the proposal path onchain and exclude under privileged, or record if a contract defect let the vote pass"
     ]
   },
   "eip155:137:0x3d5ab4af9c2ec7611230d862f7e28237fdd8070a58f8a38a862ea960dea912b3": {
@@ -71,20 +34,6 @@
       "reset: find the tx that set publicAllowed true (read publicAllowed() at blocks before 21198617 and before 43725408; if it was set after 0x2c06ef9e, that config write is the reset, otherwise the upgrade 0x2c06ef9e at block 21198617 is)",
       "loss: per transaction, the ReserveFund's (and ProtocolFeeRemover's / WMATIC-HOPE LPs') net depletion after netting the WMATIC and HOPE the attacker itself pushed through the WMATIC/HOPE pair and the fee-LP burn in the same transaction (rule 11), over the whole campaign from 0x3d5ab4af to block 49419073; WETH/WBTC/ICE/TITAN sales need pricing too",
       "attribution: list the senders of the ~100 sandwiched transactions and confirm none is Firebird's strategist/owner (its own sellTokensToUsdc calls through the thin pair would be the defect without an attacker)"
-    ]
-  },
-  "eip155:1:0x0cefa3282d9941e918c136fa5699a7e1cda1b94d427d5d3102bed0ba51561a65": {
-    "name": "Vara Bridge MessageQueue future-block merkle roots",
-    "date": "2026-10-19",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "eip155:1:0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962",
-      "eip155:1:0x946b10c9a5b330dbe7baa822b1c31640428e6aa7305bd6572a123e92e8e615a6",
-      "https://etherscan.io/address/0xadf9f599277f41907cf86109833d1601b433dc5b#code"
-    ],
-    "note": "MessageQueue proxy 0x8e01fbf136ca97627ca241db9eff1dfe3f2195f6, implementation 0xadf9f599 (verified, upgraded in 0xfcd57539 at block 25894090, unchanged since), verifier 0xb7142e82ceead0df5d0b3507240a503e99e1881e. submitMerkleRoot(blockNumber, root, proof) is permissionless: it checks blockNumber <= _maxBlockNumber + 57600 and a Plonk proof over public inputs (root>>64, (root&2^64-1)<<128 | blockNumber<<96); there is no submitter key. Attacker EOA 0xaccd3a55dec1ccc6c9cfd9f5a5ad078bd35b8b6e submitted roots for Vara blocks 37,070,000 (0xe80324eb, block 26229601), 37,071,000 (0x6c746f43, 26229831) and 37,072,000 (0x1ca3b011, 26230060) while the honest relayer 0x7cea82fd was at Vara block 37,032,325 (0x8021e64a, 26229599): round-numbered blocks about 38k ahead of finality, which no honest prover could prove. It then processed messages against them: 0x0cefa328 (26229643, 0.046047 WETH from ERC20Manager 0x16fcff97), 0x946b10c9 (26229876, 12,500 USDT), 0x9cd5178d (26230121, 276 USDT); about $12.9k. Observer 0xe01a2b14 called challengeRoot() repeatedly from block 26233002. The attacker had bridged small amounts to Vara via 0x16fcff97.1e324b52 at blocks 26172351 and 26172759. Earliest exploit is 0x0cefa328, not the queue's 0x946b10c9. Because the root is a free public input, only a verifier/circuit soundness failure (EVM: record, like the Aztec verifier records) or a forged GRANDPA finality signed by compromised Vara validator keys (keys: exclude) can explain the accepted proofs. Checked: verifier.safeVerifyProof(proof of 0xe80324eb, public inputs) at block 26229600 returns true for the submitted (root, block 37070000) and false when the root's lowest bit or the block number is changed, so the verifier binds its public inputs and the proof is a valid proof of the statement as the circuit defines it.",
-    "missing": [
-      "whether the circuit behind verifier 0xb7142e82 is unsound (accepts a GRANDPA finality it should reject, an EVM-encoded verifier defect: record) or Vara validator keys signed a fake future block (keys: exclude); the verifier is not malleable in its public inputs (checked). Next: a Gear/Vara post-mortem or the Vara-Eth bridge prover repo (gear-tech/gear ethereum bridge circuits) for an issue/fix around 2026-10-19, and whether a new verifier or validator-set rotation followed; then record with anchor 0x0cefa328 or exclude"
     ]
   },
   "eip155:1:0x6c8aed8d0eab29416cd335038cd5ee68c5e27bfb001c9eac7fc14c7075ed4420": {
@@ -319,27 +268,16 @@
       "Loss: net USDT0 depletion of 0x5d6084bf per transaction across the attacker's 0x2afcf480, 0xc3490263, 0xba7f9f7c, 0x6d15870c, 0x022305cf and 0xf3fef3a3 calls (loss.mjs, victims = 0x5d6084bf); CertiK says about $490k for 2024-10-24."
     ]
   },
-  "unknown:2025-04-11:next-earth": {
-    "name": "Next Earth",
-    "date": "2025-04-11",
-    "note": "contract exploit. Reported loss $17k. Searched 2026-12-03 without result: DefiLlama hacks has no Next Earth entry (nearest 2025-04 entries are R0AR, Numa, KiloEx, ZKsync); DeFiHackLabs src/test/2025-04 and README have no Next Earth/NXTT test; web search finds no report (only the unrelated EarthMeta EMT exploit). Next Earth is a Polygon metaverse whose token is NXTT; the lead has no source URL.",
-    "missing": [
-      "find the lead's original source (SlowMist Hacked or an X alert from 2025-04-11) giving the chain, contract or transaction; if none exists, exclude as no-exploit",
-      "if Polygon: list NXTT and Next Earth land/marketplace contract outflows on 2025-04-11 to find the exploit transaction"
-    ]
-  },
-  "unknown:2026-11-12:edel-finance": {
-    "name": "Edel Finance EDEL theft",
-    "date": "2026-11-12",
+  "zetachain:2024-09-20:ocelotdex": {
+    "name": "OcelotDex infinite mint on ZetaChain",
+    "date": "2024-09-20",
     "refs": [
-      "https://api.llama.fi/hacks",
-      "https://hacked.slowmist.io/",
-      "https://x.com/edeldotfinance/status/2127021248500912597",
-      "https://www.coingabbar.com/en/edel-finance-news-edel-theft-spot-markets-audit"
+      "https://api.llama.fi/hacks"
     ],
-    "note": "Edel's statement (X 2127021248500912597, 2026-11-29, read through api.fxtwitter.com): 'While raising funds for Edel ... we fell victim to a theft of $EDEL tokens, resulting in the recent sell-off', calling it 'avoidable' with 'leadership takes full ownership'; an earlier post put it at about $300k and a follow-up said the tokens were sold or blocked by exchanges, post-mortem promised but not published (Coingabbar 2026-11-30, which lists the method as not disclosed and a contract exploit as not established). DefiLlama: Protocol Logic / Unknown, Ethereum, $300k, chain and method undisclosed. EDEL is multichain (CoinGecko 'edel'): Ethereum and BSC 0xbf59dbc154421a7b37f4f2841e11f4ed2a1dee7c, Base 0xfb31f85a8367210b2e4ed2360d2da9dc2d2ccc95, Robinhood 0x88c4c42ed68584ff02f5a00d5d3d985108a3961c, Solana 5g6wVay8NYQ5Tspo4irj9YqSFfQoPDW7apkX352N29PP. A scan of EDEL transfers on Ethereum (blocks 26380784-26409492), BSC and Base for 2026-11-10..14 shows no obvious single drain; BSC shows bridge-style mints from 0x0 to 0xd94db16a. The wording points to theft of team-held tokens during an OTC/fundraising process (offchain/keys), not a contract defect.",
+    "note": "DefiLlama: OcelotDex, a DEX gateway on ZetaChain (EVM, chain 7000), lost about 4.9m USD when its minting function failed to enforce supply caps and minted unbacked tokens; DefiLlama lists the chain as Ethereum.",
     "missing": [
-      "the theft mechanism: Edel's promised post-mortem (or the addresses the team named to exchanges); if it confirms a team-wallet or fundraising-counterparty theft, exclude as offchain/keys; only a contract defect in EDEL's token or bridge would make it a record"
+      "exploit transaction and minting contract on ZetaChain (or Ethereum)",
+      "no record yet"
     ]
   }
 }

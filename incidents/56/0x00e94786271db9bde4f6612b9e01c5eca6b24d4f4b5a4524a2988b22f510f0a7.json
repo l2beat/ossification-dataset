@@ -2,7 +2,7 @@
   "$schema": "../../schema/incident.schema.json",
   "protocol": "Four.meme",
   "name": "Four.meme launchpad liquidity migration into pre-initialized pools",
-  "summary": "The launchpad's addLiquidity() migration accepted an existing PancakeSwap V3 pool without checking its initialized price, so attackers pre-created pools at manipulated sqrtPriceX96 values and swapped out the WBNB deposited during migration.",
+  "summary": "The launchpad's addLiquidity() migration accepted an existing pool without checking its price: attackers pre-created PancakeSwap V3 pools at manipulated sqrtPriceX96 values and swapped out the WBNB deposited during migration (February 2025); after the partial fix, migration fell back to an existing V2 pair, so attackers pre-funded pairs at a manipulated ratio, had the keeper add 23.52 WBNB into each, then removed their LP and sold the tokens back for the deposited WBNB (March 2025).",
   "targets": [
     {
       "address": "0x5c952063c7fc8610ffdb798152d69f0b9550762b",
@@ -14,25 +14,32 @@
     }
   ],
   "loss": {
-    "usd": 233333.06,
+    "usd": 331159.75,
     "assets": [
       {
         "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
         "symbol": "WBNB",
-        "amount": "367.359656702730835025",
-        "usd": 233333.06
+        "amount": "523.179854105168276645",
+        "usd": 331159.75
       }
     ]
   },
   "refs": [
     "https://securrtech.medium.com/the-four-meme-exploit-a-deep-dive-into-the-183-000-hack-6f45369029be",
     "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-02/FourMeme_exp.sol",
-    "eip155:56:0x6d87fcaabfa5402fe88fd616c615aae81d517961030d08805928972b23deb827"
+    "eip155:56:0x6d87fcaabfa5402fe88fd616c615aae81d517961030d08805928972b23deb827",
+    "https://decrypt.co/310388/meme-coin-launchpad-four-meme-falls-victim-to-another-exploit",
+    "https://invezz.com/news/2025/03/18/bnb-chains-four-meme-suspends-token-launches-following-exploit",
+    "https://www.blocktempo.com/?p=407121",
+    "https://api.llama.fi/hacks",
+    "eip155:56:0x47059b13bd1e512e1c272828ace733a7a41cf25add7ca659e2d55090630c5be7",
+    "eip155:56:0x5e7e0cbdc14f743953dffc077f03f3ef2d9cf645514fc667ee5800e7c457da8c"
   ],
   "notes": [
     "The anchor and the other migrations were sent by Four.meme's migration keeper 0x74d86638, but each ran the defect on a pool attacker EOAs 0x010fc97c/0x907004b6 had pre-initialized, and the BNB went to unaffiliated drainers, so they are exploit transactions, not affiliated rescues (rule 5).",
-    "Campaign: every keeper migration that deposited 1 wei of token into a pre-initialized pool (74 in total, none before the anchor or after block 46557131) and, per pool, the first swap taking at least half its WBNB; earlier attacker pool setups never migrated.",
-    "Loss is what those first drains took from the 68 drained pools (loss.mjs, pools as victims). Six pools drained later (about 7 BNB) and the locker's 0.4% fee are left out; measured at the launchpad instead, the deposits into the 74 pools total 376.06 BNB."
+    "Campaign: every keeper migration that deposited 1 wei of token into a pre-initialized pool (74 in total, none before the anchor or after block 46557131) and, per pool, the first swap taking at least half its WBNB; earlier attacker pool setups never migrated. Then the March 2025 leg: the 17 keeper migrations 0xc0d7c711 (block 47561713) to 0xe8d7a8e7 (47561873), one every 10 blocks, each followed in the same block by the drain sent by 0xe7adae6f through 0xeeca7c49, 0xbd2bed43 to 0x38133e2c; these are the only WBNB transfers from TokenManager2 to a pair between the upgrade 0x47059b13 (block 46762103) and the fix 0x5e7e0cbd (47569268).",
+    "Loss is what those first drains took from the 68 drained pools (loss.mjs, pools as victims). Six pools drained later (about 7 BNB) and the locker's 0.4% fee are left out; measured at the launchpad instead, the deposits into the 74 pools total 376.06 BNB. The March leg adds 155.820 WBNB ($97,826.69 at DefiLlama prices per drain, about $627.5-628.2). Per pair: the drain's WBNB outflow minus the attacker's own funding of that pair, which its LP removal returned (362.595 WBNB over the 17 pairs: 2,661.83 out, 2,299.23 funding), minus the attacker's bonding-curve purchase that completed that pair's curve (0x0b19ad53's BNB into TokenManager2 less refund and fees, i.e. what entered the curve reserve and so the 23.52 WBNB Four.meme deposited; 206.78 BNB over 16 pairs, none for the first pair 0x738be9f1). Both are attacker deposits taken back (rule 11). Without the curve subtraction the March leg would be 362.595 WBNB ($227,648.61).",
+    "The February fix was partial (rule 4): the proxy was upgraded from block 46558980 on, and implementation 0x4d46f760 (upgrade 0x47059b13, block 46762103) skipped a V3 pool that already existed but then added liquidity into the existing PancakeSwap V2 pair at its reserves. Attacker 0x1f442b4a pre-bought dust through TokenManager2 with the not-yet-created pair as recipient (from 0x5a3abc55, block 47556809), 0xe7adae6f's setup via 0x4cddb635 created the V2 pair and a V3 pool and funded the pair with 67-192 WBNB, 0x0b19ad53 completed the next token's bonding curve, and Four.meme's keeper 0x74d86638 migrated 200m tokens plus 23.52 WBNB into the pair with the LP to 0xdead. The March transactions ran implementation 0x4d46f760, not the anchor's 0xb28723a1; the target stays what the anchor executed (rule 6), so the age is unchanged. Upgrade 0x5e7e0cbd (block 47569268, implementation 0xf6788669) fixed it."
   ],
   "campaign": [
     "eip155:56:0x4e07e467db731dc2716ebca14e05e1dd63b6ca8e5edc894a4892e5e7d077c2b8",
@@ -173,6 +180,40 @@
     "eip155:56:0xbefa056df5270e464a7138680756ca1c3112767a8e2b5df3e17550131f19d2d0",
     "eip155:56:0x1926ce6836051f7fa6c5627ec1144d98bc5f524a229384e30e22b6e2e1255fbe",
     "eip155:56:0x07afc22927870e319d26d7bb987e7ed1e791e6c8eaba9d73ec41f03095333f6a",
-    "eip155:56:0x37ad7d1a4b9203fcc088c147c27b85cded99907f99fed41a16d377dc2278d5b2"
+    "eip155:56:0x37ad7d1a4b9203fcc088c147c27b85cded99907f99fed41a16d377dc2278d5b2",
+    "eip155:56:0xc0d7c7110b9b60d9be477db8d693b293d3486a4355e0d360d226ba08645a7d67",
+    "eip155:56:0xbd2bed43523519bebab60a8304c63b48b018f1ee0b04e15b5f44a8eac0b89e6b",
+    "eip155:56:0xfb2044dc11c55baa162b7d5090d46b197b02cbb915dfc0fc55253aaf994a5224",
+    "eip155:56:0x0244d10a9231424c8b0f7beb62ada700082cf10d6e657889bd478fa760210c0e",
+    "eip155:56:0x7f87a7cd02bbdab255c6245942502d958caabd7eea3da845b41bfeb499118932",
+    "eip155:56:0xd9177f643e29fea98a609a9a82cd97bb843f914e3eddf4fbaa6f0da7b5824f3d",
+    "eip155:56:0x82e4c4ced68741a511e8bd0567f4b1348e35118b1f9da7613c51869aa7b9d015",
+    "eip155:56:0x4c6287c08c448d19592e39283dc748107056246e4f875ce21ecba6514e36e301",
+    "eip155:56:0xa5405d29996d82d1e33aa7c47ef178d83ba7f69fd0732dd77da1965dfdfab428",
+    "eip155:56:0xcf8ce53f7ca2941779df545d19e6adec5875aa9cca2f132c78e35020c29b6d0a",
+    "eip155:56:0xb134e16802367f3facbbaded3eb399f2326eb3cb4152ac01cea9926e52673ce9",
+    "eip155:56:0xf60a2ce264e5b267c01e7112afbff972eefcbbc385aa51ca4bca0caf67a512bd",
+    "eip155:56:0x3c05a55b6dca6b767930c42919c9918375d3a9f4cc3e1b5aaa3339c7d846f454",
+    "eip155:56:0xa1f27e3799093e1dd22b7c448eb4e63c2bbc0030333d09f897aece5b39833fb8",
+    "eip155:56:0x3cab6009dc2499287c667e8a6dbc03450be4a515b14ab5adfa31b5b59dc5c085",
+    "eip155:56:0xb7ec56bd5bf0002502c36adda07e3e7e98c41b002ce0a1563bb1a5e98aa455a2",
+    "eip155:56:0x75be059433c032b921ac17d15db3f6cf69af75b772314e0d52b75ef9161acbe0",
+    "eip155:56:0x894cc218cef3018fb16605a211a5556ce2238d69ef5e84019eda938ebcaae1aa",
+    "eip155:56:0xe33aa09409fea0568592af3b96afd321a6fd6bb9da3a157af636c868323fc8d0",
+    "eip155:56:0x10a129e9160187ed6ad4c8ef2ad5bdb9afebc8bc3426e0ef5a8306e9cb7ee892",
+    "eip155:56:0x6bb1b3744d07e45a5856446d0dc2658d97091bfaf7260f7da34ae7762b93de8d",
+    "eip155:56:0x42f9aa3121e3bfdb437042f72214382dded7516121ecca894b586c33921c5c7c",
+    "eip155:56:0xa2715ba161e6bfe4b24996c59d38866a545519c44307d352f84d0d3ac181c33e",
+    "eip155:56:0x58b5755ee423eba4b459098d6542b9a995d983ef40d7a7cc77bf70ba53e6ba69",
+    "eip155:56:0x3593c50975adaf62b0def4e247c65381494903da30c71cf699de6457ff925d8f",
+    "eip155:56:0x36e18c97ada9bbb5861cd0a3b370b9f3ffed9f06bd34a6bba7199be28e6c7b04",
+    "eip155:56:0xd3d86b3ae660a205140679caeca76831b8382a0f19c7e137c0ae4609ed31149c",
+    "eip155:56:0x93ef6db2697ff87bd0ba7a006716e12d0349a177b135d0ec4211534c2c408e52",
+    "eip155:56:0xb516476af168c20a6a7baaf0441d5084676efedb33a096fd0e6e0c015f193c1c",
+    "eip155:56:0xb4d28a30561306940ec726726f3a43fe8426e9180372bd6d25d6e378b22d190e",
+    "eip155:56:0x3f4075a225623ed7b5670034aaa10783475caa1597e1a6905b3b0695935ad1ec",
+    "eip155:56:0xc43ea1b79b14336bc06288120fb83410f2eddd05c20cae50f0f59f01a923857c",
+    "eip155:56:0xe8d7a8e70d82e7e71505f863ef6bd3519ed1cad1334a4988a02f0d99382c6d51",
+    "eip155:56:0x38133e2c6c31e0c78be43ce9a7896dbbea271b0ffb25689fffd7a134e3886ca1"
   ]
 }

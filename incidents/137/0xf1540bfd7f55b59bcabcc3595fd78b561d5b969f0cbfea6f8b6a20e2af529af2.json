@@ -1,0 +1,40 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Next Earth",
+  "name": "Next Earth marketplace acceptOffer reentrancy refunds the offer before paying the seller",
+  "summary": "Next Earth's Polygon marketplace (proxy 0x2ca5281d, implementation 0x863bdbc3) transferred the NFT with safeTransferFrom in acceptOffer() before settling the offer, so the bidder's onERC721Received could call cancelOffer() and take its escrowed POL back, after which acceptOffer() still paid the seller and fees from the marketplace's pooled escrow. The attacker flash-borrowed WPOL from Balancer, offered it on its own NFT, accepted through its helper 0xd1004228, re-entered to cancel, and kept the seller payment.",
+  "targets": [
+    {
+      "address": "0x2ca5281d1968635e60dbd44d653a0caa4ff84b82",
+      "code": "0x863bdbc33a9d2f53e662804a229ee241bcf20fb0",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x72f12573fac4314d366ee076a287e7dadb2c41e98657f7d49096f92db0cd31f9"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 13162.62,
+    "assets": [
+      {
+        "token": "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
+        "symbol": "POL",
+        "amount": "76337.473891779676293819",
+        "usd": 13162.62
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:137:0x20d3831c1af2ec69e5fbbb3082113e1bb3b9522ba7954c93b99beed7bc4b0ecf",
+    "eip155:137:0x9aea1833b567b7e7a0cb48962c28c69842c822cbc819fbb3d0668b2704d41cf2"
+  ],
+  "refs": [
+    "https://hacked.slowmist.io/",
+    "https://x.com/SlowMist_Team/status/1909458997113164232"
+  ],
+  "notes": [
+    "SlowMist's alert (2025-04-08) names only the marketplace 0x2ca5281d; SlowMist Hacked lists Next Earth on Polygon as a reentrancy attack for $17,000. The exploit transactions are the only ones that combine makeOffer, acceptOffer and a nested cancelOffer: EOA 0x803bee5c through contract 0xaa982e9e and NFT-holding helper 0xd1004228 (both created by it at blocks 70015706 and 70015624) in the anchor, then through contract 0x6aefe2f3 in 0x20d3831c and 0x9aea1833. The other offer and cancel calls on the marketplace before and after (campaign.mjs) refund their own callers only.",
+    "Reset: the marketplace proxy has run implementation 0x863bdbc3 since upgrade 0x72f12573 (block 23150237, December 2021); no later upgrade before the exploit.",
+    "Loss is the marketplace's net native outflow in the three transactions (loss.mjs, marketplace as victim): the seller payment and the fees it sent to 0x402427d8 and 0xffc86332 came out of other bidders' escrowed POL, since the attacker's own offer was refunded by the re-entrant cancelOffer. The attacker's offer was funded with WPOL flash-borrowed from the Balancer vault and repaid in the same transaction. SlowMist's $17,000 is higher than the 76,337 POL ($13,163) measured here."
+  ]
+}

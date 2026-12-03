@@ -6679,8 +6679,8 @@
     "tx": "0x00e94786271db9bde4f6612b9e01c5eca6b24d4f4b5a4524a2988b22f510f0a7",
     "protocol": "Four.meme",
     "name": "Four.meme launchpad liquidity migration into pre-initialized pools",
-    "summary": "The launchpad's addLiquidity() migration accepted an existing PancakeSwap V3 pool without checking its initialized price, so attackers pre-created pools at manipulated sqrtPriceX96 values and swapped out the WBNB deposited during migration.",
-    "lossUsd": 233333.06,
+    "summary": "The launchpad's addLiquidity() migration accepted an existing pool without checking its price: attackers pre-created PancakeSwap V3 pools at manipulated sqrtPriceX96 values and swapped out the WBNB deposited during migration (February 2025); after the partial fix, migration fell back to an existing V2 pair, so attackers pre-funded pairs at a manipulated ratio, had the keeper add 23.52 WBNB into each, then removed their LP and sold the tokens back for the deposited WBNB (March 2025).",
+    "lossUsd": 331159.75,
     "codeAgeSeconds": 248856,
     "exploit": {
       "block": 46552826,
@@ -6699,7 +6699,7 @@
       "index": 60,
       "timestamp": 1738991019
     },
-    "claimsSha256": "92585e2670b6f4c6257cd8d8c2bc456b826a264bcc2c95953fef6b0461de1aab"
+    "claimsSha256": "188834332e805cb52d7e118f15b26c0d8d57b3b53fdb5e6b0fc94964a956398f"
   },
   {
     "id": "eip155:10:0x23dedff08b399e148874cac20026f4a12cfa5b4824cd1af4650f2c8ef0235266",
@@ -17717,6 +17717,33 @@
     "claimsSha256": "76da9e4d37afd2e5fb6489a0783ed707900038387ba5b268fd5a6da835ad812e"
   },
   {
+    "id": "eip155:56:0x9b406b5267c7d6a36cf3cca19b01dee2c79b18a87f74ae30579a1617b946e026",
+    "chainId": 56,
+    "tx": "0x9b406b5267c7d6a36cf3cca19b01dee2c79b18a87f74ae30579a1617b946e026",
+    "protocol": "MAAT",
+    "name": "MAAT StargateV2Strategy redeem burns rounded-down shares",
+    "summary": "Strategy._withdraw paid convertToAssets(shares) but burned convertToShares(assets) recomputed with floor rounding from msg.sender, ignoring the owner argument and never checking that a share was burned. After the vault's withdrawal left 1 share (block 44461556) and the vault deposited 287,103 USDT for 3,624 more, one share was worth 79.2 USDT and converted back to 0, so anyone could call redeem(1) on the BSC StargateV2Strategy 0x090f315d and receive 79.2 USDT without holding or burning shares. MEV bots, first 0x5a85e001 through 0x05046935, looped this until the strategy was empty.",
+    "lossUsd": 239977.46,
+    "codeAgeSeconds": 9666083,
+    "exploit": {
+      "block": 44636738,
+      "index": 1,
+      "timestamp": 1733491080
+    },
+    "target": {
+      "address": "0x090f315d54ea6c309c3556081eb2be0d7a9c7ca5",
+      "codeHash": "0xeaa6db620f12dd519e4505a1f26274350e03a4414cd235d526796583aac249aa"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x300b7fa3de08a8b88f8fc7979ccfb70c3a15293bffd40d3b99614390de9ce6ca",
+      "block": 41418119,
+      "index": 100,
+      "timestamp": 1723824997
+    },
+    "claimsSha256": "0e2e5f91415b34060ee5c688cb22d6d852d4431c6df75a7e2b3fc07089fb98fd"
+  },
+  {
     "id": "eip155:8453:0x9f906fcd8fceaa6745e8d1c004861dcfa9b5e6a893fe1e8c5d0013a4e982e6a8",
     "chainId": 8453,
     "tx": "0x9f906fcd8fceaa6745e8d1c004861dcfa9b5e6a893fe1e8c5d0013a4e982e6a8",
@@ -20533,6 +20560,34 @@
     "claimsSha256": "b9779deb2597bf55b7c9e0258ff6412163f5ed086cfcd04039126dd158acb804"
   },
   {
+    "id": "eip155:42161:0x7fca5abba1e2a60a06495105e23b9a3f7604735b9af8045d93abf3f86413376a",
+    "chainId": 42161,
+    "tx": "0x7fca5abba1e2a60a06495105e23b9a3f7604735b9af8045d93abf3f86413376a",
+    "protocol": "Pool Party",
+    "name": "Pool Party SnapshotManager investor position rewrite",
+    "summary": "SnapshotManager.syncInvestor(address, uint128 _initUniswapLiquidity, uint256) had no access control and, for an investor whose recorded uniswapLiquidity was zero, stored the caller-supplied _initUniswapLiquidity as that investor's position. After a normal 10 USDC deposit and withdrawal had zeroed its record, the attacker called it on each pool's snapshot contract (e.g. 0x3f720cfb, initUniswapLiquidity 0x2df608bd0bd53), deposited 10 USDC again through PoolPartyPositionManager and withdrew the whole pool position, swapped to USDC, from 12 pools on Arbitrum and 3 on Base.",
+    "lossUsd": 202731.13,
+    "codeAgeSeconds": 21821280,
+    "exploit": {
+      "block": 523731740,
+      "index": 1,
+      "timestamp": 1794536012
+    },
+    "target": {
+      "address": "0x3f720cfb30a7f696479b4ba4a3bf0f114093a1d1",
+      "code": "0xdcd1f04107c41bde837d159b1de97aa547dd6368",
+      "codeHash": "0x7a6b0bb59754b5965c76cf30f23460de46dd1cf134e34716690144988df79de3"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x7f2744d23028a34fede9978366399f1f06e2b219c7b737275b3c32ecf9636baa",
+      "block": 438595007,
+      "index": 15,
+      "timestamp": 1772714732
+    },
+    "claimsSha256": "c1df46f55e740cdaea8128f60606de4780cf171ca0d787994dae95e86dccb255"
+  },
+  {
     "id": "eip155:56:0xa0ff1de61793b0915038e644a2b45372be8d49e1060b6b2cd5e3482d7d4325ba",
     "chainId": 56,
     "tx": "0xa0ff1de61793b0915038e644a2b45372be8d49e1060b6b2cd5e3482d7d4325ba",
@@ -20616,6 +20671,33 @@
       "timestamp": 1720987763
     },
     "claimsSha256": "eefaa46c800caaea599cc5dd27bdcdf13e7796f100fc0e739186148019c4d4a2"
+  },
+  {
+    "id": "eip155:1:0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962",
+    "chainId": 1,
+    "tx": "0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962",
+    "protocol": "Vara Bridge",
+    "name": "Vara Bridge MessageQueue accepted proofs of non-canonical Vara merkle roots",
+    "summary": "MessageQueue.submitMerkleRoot is permissionless and relies only on PlonK verifier 0xb7142e82 to prove that a Vara block's message-queue merkle root was finalized. The verifier accepted the attacker's proofs for roots at Vara blocks 37,070,000, 37,071,000 and 37,072,000, about 38k blocks past finality, which canonical Vara never had; processMessage then released bridged WETH and USDT from ERC20Manager 0x16fcff97 against messages under those roots.",
+    "lossUsd": 12877.12,
+    "codeAgeSeconds": 22388616,
+    "exploit": {
+      "block": 26229601,
+      "index": 247,
+      "timestamp": 1792448807
+    },
+    "target": {
+      "address": "0xb7142e82ceead0df5d0b3507240a503e99e1881e",
+      "codeHash": "0x28726b00541eea6e5240cbf27d03dc9e95882946b8b9463e57acac41f2d65041"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0xd3a73abf0b038fef7e9544e29c62dce62aaa08317aca47225372d19254497d87",
+      "block": 24371238,
+      "index": 18,
+      "timestamp": 1770060191
+    },
+    "claimsSha256": "ca9a006046afaa3d6231f20545d85cc93b374629033594fe04a2bd8dce247364"
   },
   {
     "id": "eip155:56:0xcc71a3bb131c73462b0f25533070113a63c85e942a22e18bc945eec184eb5799",
@@ -25076,6 +25158,34 @@
       "timestamp": 1595549070
     },
     "claimsSha256": "a3355b7a9f7df4896fc452a5fc63450b903a797962da96c9ac4346c49d97995b"
+  },
+  {
+    "id": "eip155:137:0xf1540bfd7f55b59bcabcc3595fd78b561d5b969f0cbfea6f8b6a20e2af529af2",
+    "chainId": 137,
+    "tx": "0xf1540bfd7f55b59bcabcc3595fd78b561d5b969f0cbfea6f8b6a20e2af529af2",
+    "protocol": "Next Earth",
+    "name": "Next Earth marketplace acceptOffer reentrancy refunds the offer before paying the seller",
+    "summary": "Next Earth's Polygon marketplace (proxy 0x2ca5281d, implementation 0x863bdbc3) transferred the NFT with safeTransferFrom in acceptOffer() before settling the offer, so the bidder's onERC721Received could call cancelOffer() and take its escrowed POL back, after which acceptOffer() still paid the seller and fees from the marketplace's pooled escrow. The attacker flash-borrowed WPOL from Balancer, offered it on its own NFT, accepted through its helper 0xd1004228, re-entered to cancel, and kept the seller payment.",
+    "lossUsd": 13162.62,
+    "codeAgeSeconds": 103160495,
+    "exploit": {
+      "block": 70015726,
+      "index": 65,
+      "timestamp": 1744046673
+    },
+    "target": {
+      "address": "0x2ca5281d1968635e60dbd44d653a0caa4ff84b82",
+      "code": "0x863bdbc33a9d2f53e662804a229ee241bcf20fb0",
+      "codeHash": "0x1732375029fb8e1be0b693cb87cc9d1befa6a61e6cf66ef4e45b2f2a0a2daec1"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x72f12573fac4314d366ee076a287e7dadb2c41e98657f7d49096f92db0cd31f9",
+      "block": 23150237,
+      "index": 44,
+      "timestamp": 1640886178
+    },
+    "claimsSha256": "cdc445d9581bdce157845f385fb57fa4965c477e2e05278dc2211dcfd835b43b"
   },
   {
     "id": "eip155:1:0xc4ef3b5e39d862ffcb8ff591fbb587f89d9d4ab56aec70cfb15831782239c0ce",
