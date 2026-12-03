@@ -1,0 +1,94 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Bonzo Lend",
+  "name": "Supra pull-oracle verifier accepts a zero BLS signature for an unpopulated committee",
+  "summary": "Supra's pull oracle 0x41ab2059 on Hedera writes any pair price whose Merkle root passes requireHashVerified_V2(root, sigs, committee_id) in the verifier 0x2fa6dbfe, and takes committee_id from the caller's proof. The verifier implementation 0x63e0a27b reads committee_public_key[committee_id] without checking that the committee exists or that the key and signature are non-zero curve points; for committee 2, never populated, the key is all zeros, and the alt_bn128 pairing check of a zero signature against a zero key returns true. Attacker 0x9a496615 (Hedera 0.0.10633526) deposited 250 SAUCE into Bonzo Lend, then called verifyOracleProofV2 (0x03a02dfd) with committee 2, signature [0,0] and a SAUCE/WHBAR (pair 425) price of 1e30 in 0xd50c55e2, which Bonzo's Supra adapter read as SAUCE's price. Ten and twenty seconds later it borrowed 6,634,528.20 USDC (0xa62a9b77) and 34,518,389.36 WHBAR (0xf45426fe) from the Bonzo LendingPool 0x236897c5 against the 250 SAUCE. While the forged price was live, until Supra's relayer restored it in 0xdd8b5865 at 01:36 UTC, a second wallet borrowed HBARX, WETH, xSAUCE and BONZO against 98 SAUCE, and a liquidation bot seized 9.26m HBARX from three SAUCE borrowers by repaying a few micro-SAUCE of debt that the forged price valued above their collateral.",
+  "targets": [
+    {
+      "address": "0x2fa6dbfe4291136cf272e1a3294362b6651e8517",
+      "code": "0x63e0a27bc77ca817c89f5231d568c4e58100fbf0",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x6bfcc87cca123cd70df19b65067e7999ab971ea93a4c9110063c388ec04043cd"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:295:0xa62a9b778a2f5c33d384d99e9e22fcc5fc9eddeb892bd51a3933c02470e6a4a7",
+    "eip155:295:0xf45426fef833b482d1bb2d6e7f648b124a86b3626bdcdfcdab5c5929cd567eb8",
+    "eip155:295:0x1b8aad8b986d0865cfa6487cc22595a43b4380d1894aadd36b346a963b659575",
+    "eip155:295:0x126281260b59c27919479caa81836f37743a10476fa6a96a17376c1cabeff2ab",
+    "eip155:295:0x6a817ae910f0639581a3b51591b16f1ce3acf55a85ca2474c987de4c1931b41b",
+    "eip155:295:0xd5a000582a68825acde403cb3cce4c53d4c8a0e175e0854f6b2cdbe5909d0f92",
+    "eip155:295:0xbd73a9ea5ece040d35bcaba847c616881b87ccbb2a7a7a12a1ed1506f7677881",
+    "eip155:295:0xfa1364f5e1b46fd939ec5fd5d45869f09c30d6cbf587f6b310f21c9fd189faa0",
+    "eip155:295:0xb00109425a12dfc693970c0597878bf8b9e69bc4c5387706f4095c718be69bd6",
+    "eip155:295:0x30e44887fc9e3fc9b823974f24ab1e9d83a3cf59f95ac658c6a14e085e6e93b1",
+    "eip155:295:0x5692da2b890d2d4b538969f5509be5ab3879c7fdcafb0ccdc992e4642d118d00",
+    "eip155:295:0x1b493d45c82a16a1f615b7b3c734aaaf8ad42646061053b35dca9d1b2cc0ed03",
+    "eip155:295:0x62fb2a5365cd4083092d4f1b48507e4aec42cb8d3c1e1c865e829a41757b656c",
+    "eip155:295:0x6c3dd93f0932fb5698b37f38acdc0f694fdfa52da6be3d20d362ab71d5847062",
+    "eip155:295:0xe4516cbac0ae8e14fa15d579be59f82061ed75e97973d796a401f503acdc7b33"
+  ],
+  "loss": {
+    "usd": 11011730.95,
+    "assets": [
+      {
+        "token": "0x000000000000000000000000000000000006f89a",
+        "symbol": "USDC",
+        "amount": "6634528.202695",
+        "usd": 6634599.28
+      },
+      {
+        "token": "0x0000000000000000000000000000000000163b5a",
+        "symbol": "WHBAR",
+        "amount": "34518389.36109841",
+        "usd": 2422463.34
+      },
+      {
+        "token": "0x00000000000000000000000000000000000cba44",
+        "symbol": "HBARX",
+        "amount": "18105285.40514518",
+        "usd": 1786523.03
+      },
+      {
+        "token": "0xca367694cdac8f152e33683bb36cc9d6a73f1ef2",
+        "symbol": "WETH",
+        "amount": "47",
+        "usd": 84252.84
+      },
+      {
+        "token": "0x00000000000000000000000000000000001647e8",
+        "symbol": "XSAUCE",
+        "amount": "3500000",
+        "usd": 60840.84
+      },
+      {
+        "token": "0x00000000000000000000000000000000007e545e",
+        "symbol": "BONZO",
+        "amount": "2000000",
+        "usd": 23051.62
+      }
+    ]
+  },
+  "refs": [
+    "https://hacked.slowmist.io/",
+    "https://api.llama.fi/hacks",
+    "https://www.quillaudits.com/blog/hack-analysis/bonzo-fiance-zero-signature-exploit",
+    "https://thedefiant.io/news/hacks/bonzo-lend-loses-9m-on-hedera-in-supra-oracle-exploit",
+    "https://alpha.rekt.news/bonzo-finance-rekt",
+    "https://www.theblock.co/news/defi/2026-07-11-hedera-lending-protocol-bonzo-lend-hit-for-9-million-after-supra-verifier-accepts-manipulated-price-update-407960",
+    "https://cryptoslate.com/how-a-zeroed-oracle-signature-unlocked-9m-from-hedera-defi-lender-bonzo-lend/",
+    "https://hashscan.io/mainnet/contract/0.0.10414935",
+    "eip155:295:0x459a5b1f49281451047c8e803eb8f1589c943bf893ec89b56d2377ddebc45084",
+    "eip155:295:0x1af2bed04451e593c2ee26795df4cff21f36023c9401dc8a6d462c1b21737b8d",
+    "eip155:295:0x3dd860ca18bccca63c0149c27be0862abeb8db00c78bf26fc97c13fa280fa8e7",
+    "eip155:295:0xdd8b58658bd4db77a081e0eb63cf940a53f97e20b558b364011711d05d6710b8"
+  ],
+  "notes": [
+    "Anchor: the attacker's first forged proof, 0x459a5b1f (block 97504329, eleven minutes earlier), also used committee 2 and a zero signature and passed verification, but its feed timestamp was older than the stored SAUCE/WHBAR round, so the pull oracle kept the existing price of 0.1969 WHBAR and emitted an update flag of 0; it changed nothing and is kept in refs. 0xd50c55e2 is the first transaction that wrote a forged price (update flag 1, price 1e30).",
+    "Target and reset: the defect is in the verifier, the contract Supra replaced after the exploit (upgrade 0x3dd860ca to 0x02ebd882, 2026-07-11 06:28 UTC); the pull oracle still runs the implementation 0xef8a81a6 it ran during the exploit, so it is not listed. The verifier proxy (Hedera 0.0.4323006) moved to 0x63e0a27b (0.0.10414935) in 0x6bfcc87c (block 93115721, 2026-03-31) and emitted no Upgraded or PublicKeyUpdated event after that until the exploit; committee 0 and 1 keys were last set in 2024-08-22 and 2025-07-22 (0x400fb0b0, 0x8b7bcbd3, 0x60968f88) and checkCommitteePublicKey(2) returns zeros at the anchor block. The pull oracle's own upgrade to 0xef8a81a6 (0x2facc6dd, block 93115731) came 19 seconds later; listing it would not change the age materially.",
+    "Earliest exploit: per the Hedera mirror node, every top-level call to the pull oracle from 2024-08-22, when committees 0 and 1 got their keys, to the anchor (120,469 before the 2026-03-31 upgrades and 7,287 after, nearly all from the Supra relayer 0.0.4321767) carries committee 0 or 1 and a non-zero signature; the attacker's two transactions are the only ones naming committee 2. Calls reaching the pull oracle from other contracts are not covered, because Hedera's JSON-RPC relay serves no traces.",
+    "Loss, all from Bonzo Lend reserves between the anchor and the restoring update 0xdd8b5865 (block 97506030), valued with DefiLlama prices at the time (USDC 1.00001, HBAR 0.07018 for WHBAR, HBARX 0.09867, WETH 1,792.61, xSAUCE 0.01738, BONZO 0.01153): (1) the attacker's two borrows, 6,634,528.202695 USDC from aUSDC 0xb7687538 and 34,518,389.36109841 WHBAR from aWHBAR 0x6e96a607, 9.06m USD, the figure Bonzo and DefiLlama report; its 250 SAUCE collateral is attacker value left behind and its three later borrow attempts (0x21f2dc1e, 0xcc257060, 0x34e90bfa) reverted. (2) Wallet 0.0.683607 (0x...0a6e57) repaid its SAUCE debt, deposited 98 SAUCE and in ten borrows took 8,850,000 HBARX, 47 WETH, 3,500,000 xSAUCE and 2,000,000 BONZO, 1.04m USD; the xSAUCE, WETH, BONZO and GRELF it withdrew in between were its own collateral and are not counted. It told Bonzo it was a white-hat responder, but CryptoSlate reports the funds had not been returned, and onchain it swapped the proceeds on SaucerSwap within hours and holds no HBARX, so it is not treated as an affiliated rescue (rule 5). (3) Bot 0.0.10279946 through contract 0xe315c5d4 liquidated three SAUCE borrowers (0x...1f0f, 0x...1e583a, 0x...6df2fc), repaying 250, 11 and 1 micro-SAUCE and seizing 8,831,379.20, 388,580.68 and 35,325.52 HBARX, 0.91m USD. Not counted: about 50 other liquidations in the window that repaid debt at market value and seized the normal 5 to 10% bonus, about 435 USD in total. Bonzo's foundation, backed by a Hedera Foundation facility, announced it would make affected positions whole; recoveries are not subtracted (rule 11)."
+  ]
+}

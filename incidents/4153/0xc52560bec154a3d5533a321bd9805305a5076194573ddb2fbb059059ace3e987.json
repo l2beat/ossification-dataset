@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "RISEx",
+  "name": "XLP RWA strategy adapter left on a PermissiveAuthority that lets anyone call emergencyWithdraw",
+  "summary": "The RISExAdapter 0xd29d002b holds the RISEx exchange collateral of the XLP vault's RWA market-making strategy 0xa7103502 on RISE. Its admin functions, among them emergencyWithdraw(asset, amount, receiver), are AccessManaged restricted, but the adapter was initialized with authority 0xdc599373, a PermissiveAuthority whose canCall() returns (true, 0) for every caller and which was meant to be replaced by the real AccessManager through transferAuthority(); for this adapter that never happened. Attacker EOA 0xaab85f96 deployed contract 0x04a79342 and in one call had it run emergencyWithdraw on the adapter, so the exchange 0x2c03c7d7 sent the strategy's 673,011.57 USDC.e of collateral to the contract, which bridged it out through RISE's bridge 0xe5e62689.",
+  "targets": [
+    {
+      "address": "0xd29d002b1126077670d716772fc49f3fd44ceecb",
+      "code": "0x9f5d175e44398fd259c988ec47b34f83634291dd",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xd33b1906a6654411999a410a15a6a8436554ac49d6662f2a6bdd8eca3a8686d7"
+      }
+    },
+    {
+      "address": "0xdc5993739589cba4cd99d26999238d88f6d9fda2",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x129360a2633deadbe6d748e49b388b09094fb4cc0858d84319b30db2f9858673"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 672901.3,
+    "assets": [
+      {
+        "token": "0xe436820ba0c69702c1d3e601d421c0ef38262739",
+        "symbol": "USDC.e",
+        "amount": "673011.565895",
+        "usd": 672901.3
+      }
+    ]
+  },
+  "refs": [
+    "https://hacked.slowmist.io/",
+    "https://api.llama.fi/hacks",
+    "https://www.chaincatcher.com/en/article/2280260",
+    "https://www.kucoin.com/news/flash/risex-offers-20-of-stolen-funds-to-attacker-in-white-hat-deal",
+    "https://docs.risechain.com/docs/risex/xlpvault/about",
+    "https://explorer.risechain.com/address/0x9f5d175e44398fd259c988ec47b34f83634291dd?tab=contract",
+    "https://explorer.risechain.com/address/0xdc5993739589cba4cd99d26999238d88f6d9fda2?tab=contract",
+    "eip155:4153:0x0d9c823afc505e999f5d4b99e4e3a8a303de31a3ca7c41b55acbd0b22afd0149"
+  ],
+  "notes": [
+    "In cohort: the loss came from persistent onchain state, the adapter's authority pointer, that an operator set at deployment and an outside caller exploited (rule 1); RISEx attributes it to a configuration error present since the strategy's deployment on 2026-07-13.",
+    "Reset: the adapter proxy was created and initialized with the PermissiveAuthority in 0xd33b1906 (block 16349586, 2026-07-13), which also emitted its only Upgraded and AuthorityUpdated events before the exploit; the PermissiveAuthority was deployed earlier in the same block (0x129360a2). Neither changed before the exploit. RISEx moved the adapter to AccessManager 0x1bee39c0 in 0x0d9c823a (block 18138794, 08:09 UTC), 47 minutes after the anchor; the attacker's three later calls (0x5ba432c7, 0x20dcc0d4, 0x4d9123d0, through new contracts) reverted.",
+    "Earliest exploit: the exchange emitted its withdrawal event for the adapter's account twelve times from deployment to 2026-08-04; the anchor is the only one whose receiver is not the RWA strategy 0xa7103502. The attacker EOA's only earlier transaction is the deployment of 0x04a79342 (0x7cc807e2).",
+    "Loss: 673,011.565895 USDC.e left the adapter's exchange account to the attacker contract, valued at DefiLlama's 0.99984 for USDC.e at the anchor. RISEx compensated XLP depositors from July fee revenue and later offered the attacker 20% to return the rest; recoveries are not subtracted (rule 11)."
+  ]
+}
