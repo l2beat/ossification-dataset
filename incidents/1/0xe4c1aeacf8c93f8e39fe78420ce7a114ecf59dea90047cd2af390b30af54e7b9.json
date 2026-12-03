@@ -2,7 +2,7 @@
   "$schema": "../../schema/incident.schema.json",
   "protocol": "SBR",
   "name": "SBR failed balance hook zeroes the sender",
-  "summary": "The unverified SBR token takes each sender's balance from an external hook (0xaca4263f) and, when the hook call reverts, writes the caught failure as a zero sender balance. The attacker called skim on the SBR/WETH pair, whose zero-amount self-transfer made the hook revert and erased the pair's SBR balance, then sent it 1 wei of SBR, synced, and sold 54.8e9 wei of SBR for the pair's 8.495 WETH.",
+  "summary": "The unverified SBR token takes each sender's balance from an external hook (0xaca4263f) and, when the hook call reverts, writes the caught failure as a zero sender balance. The attacker called skim on the SBR/WETH pair, whose zero-amount self-transfer made the hook revert and erased the pair's SBR balance, then sent it 1 wei of SBR, synced, and sold 54.8e9 wei of SBR for the pair's 8.495 WETH. 312 blocks later another attacker ran the same sequence against SamPrisonman (SAM) 0xddf309b8, a sibling token of the same deployer cluster with hook 0x79114258 of the same code, and took its pair's 6.579 WETH.",
   "targets": [
     {
       "address": "0x460b1ae257118ed6f63ed8489657588a326a206d",
@@ -13,22 +13,31 @@
     }
   ],
   "loss": {
-    "usd": 18434.13,
+    "usd": 32671.93,
     "assets": [
       {
         "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
         "symbol": "WETH",
-        "amount": "8.49503186792084093",
-        "usd": 18434.13
+        "amount": "15.074337234418799345",
+        "usd": 32671.93
       }
     ]
   },
+  "campaign": [
+    "eip155:1:0x6c8aed8d0eab29416cd335038cd5ee68c5e27bfb001c9eac7fc14c7075ed4420"
+  ],
   "refs": [
     "https://x.com/TenArmorAlert/status/1897826817429442652",
-    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/SBRToken_exp.sol"
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/SBRToken_exp.sol",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/UNI_exp.sol",
+    "https://x.com/CertiKAlert/status/1897973904653607330"
   ],
   "notes": [
     "Mechanism from the exploit's storage trace, as token and hook are unverified: in the skim the hook's 0x569937dd reverted and the token then stored 0 at the pair's balance slot 0x1395f58d...; the next 1-wei transfer stored 1 there.",
-    "Victim is the SBR/WETH pair 0x3431c535, whose LP the deployer sent to 0xdead before the exploit; its WETH came from about 30 buyers in the 350 blocks since launch. No skim or other drain of the pair preceded the anchor (campaign.mjs)."
+    "Victim is the SBR/WETH pair 0x3431c535, whose LP the deployer sent to 0xdead before the exploit; its WETH came from about 30 buyers in the 350 blocks since launch. No skim or other drain of the pair preceded the anchor (campaign.mjs).",
+    "The hook reverts only in its armed mode: its 0x4f49cd31 sets slot 3 to 1 once slot 0x10 (set by the first trade after launch) is set, with no caller check. An eth_call of the hook's 0x569937dd(0) from the token with the token's sender and recipient slots 0xd and 0xe set to the pair returns the pair's balance at block 21991527 and reverts from block 21991528, when the cluster wallet 0x780cb56e armed 0xaca4263f (0x0ef06c2f). The anchor's helper 0x99267963 calls 0x4f49cd31 itself before the skim, so the exploit did not depend on that arming; the reset stays at deployment, five blocks before openTrading 0x669a8393 (block 21991375) set the token's trading flag (slot 0xb).",
+    "Campaign: the SAM drain 0x6c8aed8d (block 21992034, attacker 0x97d8170e, helper 0x8eb4d96a) is the DeFiHackLabs UNI case. Its helper called 0x4f49cd31 on SBR's hook 0xaca4263f rather than on SAM's hook 0x79114258, a no-op copied from the anchor's call sequence; SAM's hook was already armed by the hook deployer 0x8abe67e8 (0x6d8167ef, block 21990126). Both hooks have the same runtime and were created by 0x8abe67e8, which initialised both with the same 40-address exempt list (0x3862ba1e) of the cluster's wallets.",
+    "Affiliation: the wallets in that list, with SBR's deployer 0x0feb4a8e (which received ETH from 0x8abe67e8 in block 24752399) and SAM's deployer 0xec9ba742 (whose token is wired to 0x8abe67e8's hook), deployed 47 such hooked tokens from October 2024 to March 2025, 39 of them with a WETH pair. In 36 of those pairs the largest WETH outflow (4.1-7.6 WETH) is a sale by the token's own deployer, and one (0x6727f374) never held more than 1 WETH (for example 0x8abe67e8's 7.04 WETH from 0x0a012a02 in 0x0b842fbd, block 21418383, and 0xf722f803's 7.59 WETH from 0x39ca1d1f in 0x772ac72d, block 21987244), while the SBR and SAM pairs were drained by outsiders before such a sale. Anchor attacker 0x7a648834 is in neither list nor funded by it; it had used helper contracts against unrelated contracts 0xeee455a2 and 0x0ea2ca51 (blocks 21941673, 21948305) and sent 8.5 ETH of the proceeds to Tornado Cash (0xd90e2f92, blocks 21991759-21991782). 0x97d8170e is funded only through Stargate deliveries and forwards to 0x4b70ae53. Neither has a transfer to or from the cluster's wallets, so the drains are treated as third-party exploits of the scam's own liquidity, as in the FlyLong record.",
+    "Loss is the two pairs' WETH outflows net of the 4,000 wei each attacker bought with (loss.mjs, the pairs as victims): 8.495031867920841 WETH from 0x3431c535 and 6.579305366497958415 WETH from 0x76ea342b, at DefiLlama prices. Much of the SBR pair's WETH came from buys by the cluster's own exempt-listed wallets in the 350 blocks after launch."
   ]
 }

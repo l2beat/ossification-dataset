@@ -1,27 +1,4 @@
 {
-  "arbitrum:2024-02-16:xpet": {
-    "name": "xPET",
-    "date": "2024-02-16",
-    "refs": [
-      "https://hacked.slowmist.io/?c=Arbitrum&page=3",
-      "https://coinpaper.com/3377/drainer-steals-91-million-memecoin-with-zero-liquidity-major-incidents-from-past-week"
-    ],
-    "note": "Located on Arbitrum (Etherscan v2 API, ARBITRUM_RPC_URL). Coinpaper relays the xPET CEO: the flaw was in the POTION-to-BPET swap of the new PvP feature, letting the attacker withdraw excess BPET from the PvP contract after staking its own tokens. BPET token 0x6daf586b7370b14163171544fca24abcc0862ac5. PvP/game proxy 0xa3d462f44f8c9f1a85e9757d874db6646d4b7b7b (unverified; admin 0xa5eccf68 upgraded it via upgrade(proxy, impl) from deployer 0xd73e6b7c: to 0x04a758a7 at block 180935387, 0x603b259d at 181327420 (tx 0xe36ccf196c...), 0xb79fc3dc at 181354660 (tx 0xf7dab4d035...); current impl 0xa74c9bd4). Suspected attacker EOA 0x22518a5c1f3e29b01d8b04145953ce20d3c99f31 (funded by 0xc4b32d1d, active on the proxy since 2024-01-22 with swap(uint256) 0x94b918de and claim 0x3b439351): on 2024-02-16 it called swap repeatedly (e.g. 0x3b69d6ed..., 10,000-20,000 units each, blocks 181366505-181372347), claim 0x5d1b13fb (block 181349236, 24,550 BPET out), claim 0xf7c9dd4b (181354994, 4,000 BPET), claim 0x500713e7c025d5ab71e2446069a46a60009ef8060d2537bc4b29296c6f76f9d7 (block 181372940, 15:14 UTC, 420,000 BPET out of the proxy), sold BPET through OKX DEX router 0xf332761c (blocks 181373122-181373413) and sent exactly 91.5 ETH to 0x3493ff2e at block 181374971 (tx 0x0d747656...), matching SlowMist's 91.5 ETH. The proxy's BPET outflows in blocks 181.0M-181.9M total about 1.09M BPET to 0x22518a5c and under 100k to anyone else.",
-    "missing": [
-      "confirm the defect from the unverified implementation(s) 0x603b259d / 0xb79fc3dc (decompile swap 0x94b918de and claim 0x3b439351: does claim pay BPET for swapped POTION not backed by the caller's stake?), decide which claim is the anchor (the 24,550 BPET claim 0x5d1b13fb at block 181349236 ran 0x603b259d, the 420,000 claim ran 0xb79fc3dc) and whether 0x22518a5c's January claims were already exploits; then record with target 0xa3d462f4 (code per anchor), reset the upgrade that installed that code, and loss as the ETH realised from the BPET sales (about 91.5 ETH; BPET crashed under the sale, rule 12)"
-    ]
-  },
-  "bsc:2021-03-15:tsd-true-seigniorage-dollar": {
-    "name": "TSD (True Seigniorage Dollar) governance takeover",
-    "date": "2021-03-15",
-    "refs": [
-      "https://api.llama.fi/hacks"
-    ],
-    "note": "DefiLlama: the attacker bought over 33% of TSD governance tokens cheaply and passed a proposal replacing the token implementation with a malicious one, about 7.1m USD. Compare the governance-capture exclusions (privileged) unless the vote itself bypassed a defect.",
-    "missing": [
-      "confirm the proposal path onchain and exclude under privileged, or record if a contract defect let the vote pass"
-    ]
-  },
   "eip155:137:0x3d5ab4af9c2ec7611230d862f7e28237fdd8070a58f8a38a862ea960dea912b3": {
     "name": "Firebird ReserveFund public sellTokensToUsdc swaps with amountOutMin 1",
     "date": "2023-06-09",
@@ -53,18 +30,6 @@
     "note": "Ten NimbusPair pairs from Nimbus's factories 0x6a1a11e8 (PairCreated: NWETH/NBU 0xa0ff0e69 block 11690352, USDT/NBU 0x0949a30e 11690376, WBTC/NBU 0x4c45570c 11690388, DAI/NBU 0x1eb012c3 11730382, NWETH/WBTC 0x45cc7b06 11737415, NWETH/USDT 0x46478bf9 11751903) and 0x56e75d45 (NWETH/NBU 0xa0771dfe 11765199, USDT/NBU 0xc0a6b8c5 11765808, WBTC/NBU 0xcdfc6e97 11765822, DAI/NBU 0x1aa82604 11765827). NBU = 0xeb58343b, NWETH = 0x0bcd83df. Both factories' pairs check balance0Adjusted*balance1Adjusted >= reserve0*reserve1*1000**2 with balances scaled by 10000; factory-1 pairs (codehash 0xb86d644f…) also skip balance -= refFee before _update, so their recorded reserves overstate the balance by the last 3/1994 referral fee; factory-2 pairs (codehash 0x2bc4f1fc…) fix only that, so they are a partial-fix redeploy of the same codebase (rule 4). Method (scratch scripts reproduce it from Etherscan getLogs of the 10 pairs, blocks 11600000-13300000, 6,301 logs): for every Swap, with R = the preceding Sync and P = the swap's own Sync, test the correctly scaled check (P0*1e4 - in0*15)*(P1*1e4 - in1*15) >= R0*R1*1e8. 2,034 of 2,739 swaps fail it by a little because of the refFee desync and Nimbus's own router quote (getAmountOut with 997/1000): the 1,066 swaps sent through NimbusRouter 0xbe66e5654ffc226da70d7382f085d989005fdee8 fall short by at most 0.00995% (and lower the Sync product by at most 0.0095%). Anchor decided: the first swap that lowers the reserve product by more than 0.05%, the threshold used for the NowSwap record (incidents/1/0xf3158a7e), is 0x64df8d96 (block 11737269, 2021-01-27, sender EOA 0x3554187576ec863af63eea81d25fbf6d3f3f13fc via MEV contract 0x00000000e84f2bbdfb129ed6e495c7f879f3e634): NBU in from the USDT/NBU pair 0x0949a3 (K -0.030%), then 1,832.03 NBU in, 2,715.39 DAI out of DAI/NBU 0x1eb012 (K -0.0549%, correct-check shortfall 0.0582%), DAI to the Uniswap DAI/WETH pair. The same measure picks it whether K or the correct-check shortfall is used; no earlier non-router swap exceeds 0.012%. The next exceedances are 0x8162d371 (block 11744277, contract 0x238b3e89 via EOA 0x45de382d, USDT/NBU K -0.415%, about 2,166 USDT beyond the correct check) and 0x823e438a (same block, 0xf97b96d0). Targets and reset: the anchor executed 0x1eb012 and 0x0949a3; the exploited function is the pair's own swap, so each pair's first liquidity resets (rule 8): 0x1eb012's first Mint 0x16c9667af5ca1aed06deb1629c2e73bdf081d29afbc85c2253df8aae4edf6e1d (block 11736325, slot 0x8 goes from 0 to reserves) and 0x0949a3's 0x19ad70057e0952aa95ca183fa65a6d3786f3147b123b5469b760fff0d045f0be (block 11736215); latest is 0x1eb012's, 944 blocks before the anchor. Creation txs: 0x1eb012 0x63df5cb40d8001512b21083a27cbf7b97af492e218795c71f8cb1059a4feeef8, 0x0949a3 0x6f86b466dd58e0f3e7f26132604a37f328dd66f825e75ca0008ed241d6cf2820. Campaign (non-router swaps with correct-check shortfall above 0.05%, 22 transactions after the anchor): 0x8162d371, 0x823e438a, 0x0851d73b, 0xe5c38caf, 0x32735921, 0x2330c663, 0x2e66e9c5, 0x6efb4180, 0x750860f6, 0xde7e6dbe, 0xd74c873a, 0x449013e5, 0x17584762, 0x70817ac4, 0x97dd567d, 0x7a7a8a0c, 0x0f12a512, 0xaa3b8026, 0x869151c5, 0xed72e5c8, 0xf39f0b0b, 0x5908622c (full hashes in order: 0x8162d37124b9273fd13d77ab221b950fb9c2c2aa043f225d1b06c4df7994b59e 0x823e438afb17e1be244b517d050e9d06406af7a7b65fb485fada077d5e9eabdc 0x0851d73bea1849f782e5a51eb331e6f7ccc7fd12f3a49867cb58408ba256ca26 0xe5c38caf5825b473b9b3a1e32466d22f8ad16aa02b52c294a2f213257cb7a972 0x32735921c0fbf75d4bde467bdbcd1ea379a222eec56343e24f191f1ed7fc8585 0x2330c6634825bd96e38f9ce66bfcbccb02e1f1d05ce4823172afddccbf6a57a9 0x2e66e9c547eba57b947909503b3447eda8d19bf5e8b9867667f8530b31c15df3 0x6efb4180a81643866b407ccb6cea9c459de9b20fd022370cb0e801b7ee58e7ba 0x750860f661d9e818ac61d797a350544a01e00297071cc233dacdfa888a03a6f6 0xde7e6dbe72c48e5b3a42a94d12e37d0243d180297bd44b40e9a11055760048f3 0xd74c873a4345955a6a51d82e4cb21004eff0792dabf212b261f293927c40cc8f 0x449013e50e5cf47f74124ee3d5da762343b91f3e9d69062bbb2ee2d7d582c90b 0x1758476271d461dfb3c2d52709f787fbd6f5648ecc557e386bbd2a31e1e6d660 0x70817ac40d8d7f8b1f9eae89cd72c7053aa8db24eb28894cf66d6645d6d7695d 0x97dd567d610d981ed85463be0a361021316658e00ddb2e1ce198cb831f02c60d 0x7a7a8a0c4cbfe26e6fc9fac0f3a7bdafbdd6dba8c62307fccb4812dd80d9620c 0x0f12a512a3b1bad12c61116726dc5b88625624051abfc332c8696b3e5fe2c263 0xaa3b80262c080281d4d92a70ff4e89407cbdcb41a3b6453a9ea87e264ca65bd8 0x869151c56b955c3f23d0fcb8b21ed88bb752e44a0e87f14c2d101d12de794455 0xed72e5c8e5f3847e206573ef3342d22a6cee04b2f3c2512d59e6b5fd76820616 0xf39f0b0b79649740ff945d03eb1e930bcb35c2f669f607bb99cf871adbe3e44d 0x5908622ce9670fdcd7954aa098aadb3e13882f198b795c6fea5ee6fc2c802d3c). Before the 2021-03-01 drains the partial ones took, beyond what the correct check allows, about 4,103.64 USDT, 757.92 DAI, 0.1117 WBTC and 12,119 NBU in total (largest 0xd74c873a 3,758 NBU, 0x70817ac4 2,680 NBU, 0x8162d371 2,166 USDT). The 2021-03-01 drains (0x97dd567d, 0x7a7a8a0c, 0x0f12a512, 0xaa3b8026, 0x869151c5, 0xed72e5c8; MEV EOA 0x6ba335e5 via 0xa57bd001 front-running EOA 0x1f064fcc via 0x34ce7a49) left 0xa0771dfe, 0xc0a6b8c5 and 0xcdfc6e97 at 1.96% of K; 0xf39f0b0b and 0x5908622c (EOA 0x5676e585, 2021-09-15) drained 0xa0771dfe and 0xa0ff0e69 to 4%.",
     "missing": [
       "Loss: for the eight drain transactions take the pairs' per-transaction net outflow (loss.mjs on a record anchored at 0x64df8d96 with the campaign above and --victims the ten pairs; DefiLlama was rate-limiting when tried); for the fourteen partial swaps before them count only the output beyond the correctly scaled check (amounts in the note), since their full outputs were paid for at nearly fair prices. NBU and NWETH may need DefiLlama or realised pricing (rule 12). Then write the record: targets 0x1eb012 and 0x0949a3 with config resets on slot 0x8 at their first Mint, and run npm run derive."
-    ]
-  },
-  "eip155:1:0x6c8aed8d0eab29416cd335038cd5ee68c5e27bfb001c9eac7fc14c7075ed4420": {
-    "name": "UNI (SamPrisonman scam token) pair drain",
-    "date": "2025-03-07",
-    "refs": [
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/UNI_exp.sol",
-      "https://x.com/CertiKAlert/status/1897973904653607330"
-    ],
-    "note": "Mechanism as before. SamPrisonman 0xddf309b8 (created by 0xec9ba742 at block 21989574; the 'atInversebrah' label is only Etherscan's 4byte decoding of creation code 0x60806040) sets the sender's balance in every transfer to the result returned by oracle 0x79114258 (slot 0x52) minus the amount. New: the oracle selector 0x4f49cd31 has no caller check. Its body requires slot 0x10's low byte to be set and then sets slot 3 |= 1. 0x8abe67e8 (the oracle deployer, which also bought 0.495 ETH of SAM at block 21989611) set oracle 0x79114258's slot 3 from 0 to 1 at 0x6d8167ef (block 21990126). After that the pair's zero-amount self-transfer in skim zeroes its SAM balance. The attacker's call of 0xaca4263f.0x4f49cd31 was a no-op: that oracle's slot 3 was already 1 since its initialisation (block 21991366-21991368). The attacker 0x97d8170e's exploit gas price was 0.68 gwei, against the cluster's 2-3 gwei, and its only funding is Stargate deliveries (0x12d66f87 at block 21827621, then 0x77b20437 deliveries of 10, 51.6, 174.5 ETH, etc.). It forwards to 0x4b70ae53 and is targeted by 0x4b70... address-poisoning dust. No onchain link to 0x8abe67e8 or 0xec9ba742 was found. Under rule 1, a privileged action (arming the oracle) whose state a later unaffiliated transaction exploited would qualify, as FlyLong (incidents/56/0x45f6a7df...) does; if the drainer is the cluster, it is the scam's own rug (privileged).",
-    "missing": [
-      "Decisive step: list the earlier tokens wired to 0x8abe67e8 oracles (the oracles 0x8abe67e8 created since block 21245086; the tokens are the contracts that call them, read via debug traces of each oracle's 0x3862ba1e init transaction or a Dune query on traces to those oracles) and identify who drained each token's pair with the skim(pair)/transfer 1/sync/sell sequence. If those drainers are the cluster's own funded addresses, exclude as privileged. If 0x97d8170e or other unrelated bots drained siblings, write the record anchored on the earliest such drain (target: that token, deployment reset), with loss as the pairs' WETH outflow (6.5793 WETH here, about 14.2k USD)."
     ]
   },
   "eip155:20:0x80cb9d3e20beb062613a1ba5f3dc60ee05388bde3111c841e95003ac73ef9e5f": {
@@ -249,18 +214,6 @@
     "missing": [
       "Trace 0x115203d0 and 0xba69ef56 (cast run on POLYGONPOS_RPC_URL) to show where the underpriced NAS comes from and which swap skips the balance check, so the anchor is the first transaction that exercised the skipped check (0x115203d0 if its flash swap paid 1 USDT for more NAS than the pool's pricing allows, else the first USDT0 drain 0xba69ef56); confirm the unverified pool is not a proxy (resets.mjs).",
       "Loss: per-transaction net USDT0 depletion of 0x5d6084bf over the attacker's transactions (loss.mjs, victims = 0x5d6084bf); the pool's NAS is the project's own token, realised through the same pool (rule 12). From the tokentx flows the gross USDT0 outflow is about 448.7k; reconcile with CertiK's 493,652 (the attacker's 43,306.68 USDT0 paid in 0xa2e44dc7 is attacker money taken back, rule 11)."
-    ]
-  },
-  "zetachain:2024-09-20:ocelotdex": {
-    "name": "OcelotDex infinite mint on ZetaChain",
-    "date": "2024-09-20",
-    "refs": [
-      "https://api.llama.fi/hacks"
-    ],
-    "note": "DefiLlama: OcelotDex, a DEX gateway on ZetaChain (EVM, chain 7000), lost about 4.9m USD when its minting function failed to enforce supply caps and minted unbacked tokens; DefiLlama lists the chain as Ethereum.",
-    "missing": [
-      "exploit transaction and minting contract on ZetaChain (or Ethereum)",
-      "no record yet"
     ]
   }
 }

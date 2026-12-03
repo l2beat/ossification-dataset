@@ -58,6 +58,16 @@
     "reason": "Neptune Mutual's analysis (https://neptunemutual.com/blog/how-was-concentric-finance-exploited/) and crypto.news (https://crypto.news/concentric-app-suffers-1-7m-social-engineering-hack-on-arbitrum/) show a team member was socially engineered into installing malware, the Concentric deployer key was stolen, and the attacker used its upgrade authority to replace the vault code, call adminMint for CONE LP tokens and burn them to withdraw pool assets, about 715.7 ETH (about 1.72m USD). Upgrade and admin-mint authority executed as designed for the stolen key.",
     "refs": []
   },
+  "arbitrum:2024-02-16:xpet": {
+    "name": "xPET",
+    "date": "2024-02-16",
+    "rule": "offchain",
+    "reason": "xPET's PvP contract, proxy 0xa3d462f44f8c9f1a85e9757d874db6646d4b7b7b (implementation 0xb79fc3dc369d485c8c58b90962c0af49cb8e8e98 from block 181354660; 0x603b259d2002ba9d3791a1954637485b0114eccd before it differs only in one event topic), is a deposit and merkle-claim bridge for an offchain game: swap(uint256) 0x94b918de only pulls BPET (0x6daf586b7370b14163171544fca24abcc0862ac5) from the caller and emits an event (e.g. 0x3b69d6ed842fac04757c3940eac9248de3bb278ec1e0b625bf4e5aa9c5a54148, 10,000 BPET in), and claim(bytes32[] proof, uint256 amount) 0x3b439351 pays BPET only against the root that UPDATER_ROLE 0xc3783d82d547505cb1a691675a2fe0ea6e35c788 posts through updateRootHash every 10 minutes. eth_call replays of the 420,000 BPET claim 0x500713e7c025d5ab71e2446069a46a60009ef8060d2537bc4b29296c6f76f9d7 at block 181372939 succeed for the attacker 0x22518a5c1f3e29b01d8b04145953ce20d3c99f31 but revert 'XpetPVP: Invalid proof' with amount+1 or another sender, and revert 'XpetPVP: Not time' before root 0x5525c1945b49d3fd9e9d782cf2fd0b3092966c2cfb041ad3ef57cef34ea915c9 (block 181372779, 40 s earlier) and after the claim, so each claim is bound to sender, amount and one root. On 2024-02-16 the attacker swapped in 140,110 BPET in 21 calls and claimed 1,091,550 BPET in five claims, each right after a new root (24,550 at 0x5d1b13fb, 4,000 at 0xf7c9dd4b, 183,000 at 0x058b8808, 460,000 at 0x1ad1f753, 420,000 at 0x500713e7), then sold through OKX DEX for the 91.5 ETH SlowMist reports. The contract paid exactly what the backend's roots granted; the CEO, relayed by Coinpaper, places the flaw in the POTION-to-BPET swap of the PvP game, and POTION exists only in the offchain game (no POTION token moves in swap or claim). The excess was computed offchain; the funds were returned after negotiation.",
+    "refs": [
+      "https://hacked.slowmist.io/?c=Arbitrum&page=3",
+      "https://coinpaper.com/3377/drainer-steals-91-million-memecoin-with-zero-liquidity-major-incidents-from-past-week"
+    ]
+  },
   "arbitrum:2024-10-16:radiant-capital-multisig-malware": {
     "name": "Radiant Capital (multisig malware)",
     "date": "2024-10-16",
@@ -1900,6 +1910,16 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2025-06/TSAggregatorGeneric_exp.sol",
       "https://t.me/defimon_alerts/1277",
       "eip155:56:0x077ea419bd5f0a20dc8f3da1281fbc96d6893201ebfd237742d01ae00a78e610"
+    ]
+  },
+  "eip155:56:0x79d94d518a748e35cb2f4aa5e79bbb56a361ca665be43b2b48804e1b1e15d14d": {
+    "name": "TSD (True Seigniorage Dollar) governance takeover",
+    "date": "2021-03-12",
+    "rule": "privileged",
+    "reason": "TSD is an Empty Set Dollar fork on BSC: DAO proxy 0xfc022cda7250240916abaa935a4c589a1f150fdd (Root) ran verified implementation 0x7788c03a64150f50845a906fda2a303b90c44606, whose Govern.vote/commit upgrade the DAO to any candidate that, after GOVERNANCE_PERIOD = 36 epochs (EPOCH_PERIOD 900 s), has votes above GOVERNANCE_QUORUM 33% of bonded shares and more approvals than rejections; advance() is permissionless and steps the stored epoch by one whenever epochTime() > epoch(). The protocol was abandoned: at block 5602118 the stored epoch was 2738 against epochTime 5172. Attacker 0x50f753c5932b18e9ca28362cf0df725142fa6376, funded with 1 BNB by 0x2637d9055299651de5b705288e3525918a73567f (block 5602053), deposited and bonded TSD (0x1e2eeeb2..., 0x88469185..., blocks 5602119-5602127), called advance() about 117 times (with reward farmer 0x96feaff0 and 0x2637d905 also advancing) until its bond left the fluid lockup, voted at 0x0fc3dd00... (block 5603215, epoch 3031) creating the proposal for implementation 0x26888ff41d05ed753ea6443b02ada82031d3b9fb (CertiK's proposal no. 2), was joined by approve votes of 0x2637d905 (0x9007d600...) and 0x34b5a51e (0x68a6de45...), advanced past the 36-epoch period and called commit at 0x79d94d518a748e35cb2f4aa5e79bbb56a361ca665be43b2b48804e1b1e15d14d (block 5603314, 2021-03-12 02:05 UTC, epoch 3068). At block 5603313 approveFor(candidate) was 93,548,054.15e18 shares and rejectFor 0; the commit upgraded the proxy and the new initialize() minted 11,579,208,923.73 TSD (token 0x86cb969adbf969aaefd30d4ed5193b4b8e6c6218) to 0x2637d905, which CertiK reports was sold for BUSD. CertiK (https://www.certik.com/resources/blog/exploitingasmartcontractwithoutsecurityvulnerabilitiesanalysisoftrueseignioragedollarattackevent) finds no vulnerability in the TSD contracts and puts the loss at about 16,600 USD. The vote met the coded quorum and majority; its periods passed in minutes only because the stale epoch counter caught up through the designed permissionless advance(), so governance executed a validly passed upgrade, as in the other governance-capture exclusions.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.certik.com/resources/blog/exploitingasmartcontractwithoutsecurityvulnerabilitiesanalysisoftrueseignioragedollarattackevent"
     ]
   },
   "eip155:56:0x7ca710d5f575276e12ed7a3617a65002159c87d512fb19e6f59bc31b46b19c95": {
@@ -4215,6 +4235,16 @@
     "reason": "SlowMist: seed phrase leakage.",
     "refs": [
       "https://hacked.slowmist.io/"
+    ]
+  },
+  "zetachain:2024-09-20:ocelotdex": {
+    "name": "OcelotDex infinite mint on ZetaChain",
+    "date": "2024-09-20",
+    "rule": "no-loss",
+    "reason": "DefiLlama's hacks feed (https://api.llama.fi/hacks) carries two OcelotDex entries for 2024-09-20 (defillamaId 4095, chain listed as Ethereum, no source): one for 980,000 USD whose description is Shezmu's incident word for word (\"Shezmu's vault contract vulnerability allowed unauthorized minting of ShezUSD ... drain $4.9M. After negotiation, 80% was recovered\"), and a 4.9m USD copy rewritten as an OcelotDex infinite mint. Shezmu's 2024-09-20 ShezUSD mint is already recorded as incidents/1/0x871ce0518bef66595ad5885a07d5699cbc71bffa7f8be732fc2565d087cb78ad.json. OcelotDex itself is a Uniswap V2 fork on ZetaChain (chain 7000) whose factory 0xA26E383c04013fB43F9E0b9F7903431d12FEa6d6 (from DefiLlama's uniswapV2 registry, https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/registries/uniswapV2.js) has only 3 pairs (WZETA/ETH.ETH 0xA5A2C057, BNB.BSC/WZETA 0xf7caEd12, BTC.BTC/WZETA 0x471bf218), all with dust reserves (https://zetachain-evm.blockpi.network/v1/rpc/public), and DefiLlama's TVL for it (https://api.llama.fi/protocol/ocelotdex) peaked at 86 USD (2024-02-06) and was 12-17 USD from 2024-09-10 to 2024-10-01. No source names an OcelotDex mint contract or exploit transaction, and the protocol never held 1,000 USD that could be lost.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://api.llama.fi/protocol/ocelotdex"
     ]
   },
   "zigchain:2026-08-29:permapod": {
