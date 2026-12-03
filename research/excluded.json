@@ -28,6 +28,17 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "apechain:2026-12-02:apechain-native-yield-balance-duplication": {
+    "name": "ApeChain native-yield APE balance duplication",
+    "date": "2026-12-02",
+    "rule": "non-evm",
+    "reason": "DefiLlama (ApeChain Bridge, 9.87m USD, 'Unbacked Mint') and Blockaid describe an attacker inflating about 1 APE into about 268m native APE on ApeChain (eip155:33139, Arbitrum Orbit) with a CREATE2/SELFDESTRUCT loop and bridging 138m through ApeCoin's LayerZero OFT, which released about 138m genuine APE from ApeCoin Staking on Ethereum. The inflated asset is the native gas token, whose yield-bearing balance (shares times a global share price plus a fixed balance minus debt, with a delegate mode that redirects yield) is ApeChain's protocol-level native-yield accounting in its modified ArbOS node, exposed through a custom eth_getBalanceValues RPC. Yuga Labs' VP of blockchain (0xQuit) said the attacker delegated an account's yield to a contract and self-destructed it in the same transaction, and a bug left a copy of the balance behind, doubling it in each of 28 rounds; he and LayerZero's CEO said the bug sat in the chain itself, not in the token or bridge contracts. The OFT and the Ethereum staking contract honoured a native balance the chain had created; the defect is in chain node software, not executed EVM bytecode. The sequencer was halted (last block 56535991 at 2026-12-02 18:29:04 UTC) and about 130m APE frozen. The exploit transaction is not yet public, and no post-mortem was out on 2026-12-03.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.altcoinbuzz.io/apechain-paused-after-hacker-turns-1-ape-into-138m-ape",
+      "https://startupfortune.com/apechain-exploit-turns-1-ape-into-268-million-and-drains-99-million-from-apecoin-staking/"
+    ]
+  },
   "arbitrum:2023-02-20:hope-finance-tradinghelper-swap-exit-scam": {
     "name": "Hope Finance TradingHelper swap exit scam",
     "date": "2023-02-20",
@@ -523,6 +534,20 @@
     "reason": "DefiLlama: arithmetic error, chain Constellation.",
     "refs": [
       "https://api.llama.fi/hacks"
+    ]
+  },
+  "creditcoin:2026-12-02:ctc-chain-forged-zero-address-evm-origin": {
+    "name": "CTC Chain (Creditcoin) forged address(0) EVM origin: launchpad takeover and USD1 mint",
+    "date": "2026-12-02",
+    "rule": "non-evm",
+    "reason": "CTC Chain (Creditcoin 3, eip155:102030, Substrate with Frontier pallet-evm) says one vulnerability in 'the runtime configuration of an upstream open-source component', not the affected contracts, was used twice and patched by a runtime upgrade at 06:39 UTC. The chain data shows how. Substrate block 4746137 (01:19:00 UTC) holds a signed extrinsic from AccountId 0x00…0080 (y = 0 with the sign bit set, a small-order Ed25519 point) with an Ed25519 signature of R = 0x01 00… (the identity) and s = 0. Such a signature verifies under cofactored checking for any message. The extrinsic dispatches pallet-evm call (pallet 0x14, call 1) with source 0x0000…0000, the AccountId's truncated first 20 bytes, and runs acceptOwnership() (0x79ba5097) on the launchpad auction proxy 0x6c7cfb9d473b3058b53400b30aa6b9a24975dac3. The block has no Ethereum transaction, yet owner() moves from 0x478fdf3d to address(0) in it, because Ownable2Step accepts msg.sender == pendingOwner == 0. The attacker's contract 0x33e8fdc5 then took ownership and upgraded the proxy in EVM tx 0xc6b6ecb04fa69e35b9f359de3735a1b3ede2cddb4f6812265c243b177b694fb7 (block 4746139) and moved 17,733,828.63 CTC, which the team recovered by chain-level intervention. Substrate block 4747306 (06:11:15 UTC) repeats this on the USD1 proxy 0x111111d2bf19e43c34263401e0cad979ed1cdb61 with the same forged signer: acceptOwnership(), then transferOwnership(0x6df8b115). EVM tx 0x41bf706585a61c64fc23ebf911a7e2a06932a831fa2b2f2dd609f0e4158c22f4 (block 4747307) minted 1,000,000,000 USD1 to 0x6df8b115 and swapped it through PenguinSwap; per the team about 33k USD of USDT.C was bridged to Ethereum. The contracts behaved correctly for a caller that EVM semantics make impossible (address(0)). The defect is the node runtime's signature acceptance and origin mapping, not executed EVM code.",
+    "refs": [
+      "https://quantmirror.org/news/ctc-chain-attacker-mints-1-billion-unbacked-usd1-in-repeat-raid-ad45faae",
+      "https://crypto.news/ctc-chain-attack-unbacked-usd1-penguinswap/",
+      "https://www.kucoin.com/news/flash/ctc-chain-addresses-dual-hacks-recovers-stolen-tokens",
+      "https://x.com/CTC_Chain/status/2128145807496872391",
+      "eip155:102030:0xc6b6ecb04fa69e35b9f359de3735a1b3ede2cddb4f6812265c243b177b694fb7",
+      "eip155:102030:0x41bf706585a61c64fc23ebf911a7e2a06932a831fa2b2f2dd609f0e4158c22f4"
     ]
   },
   "cronos:2026-08-30:tectonic": {
@@ -1593,6 +1618,18 @@
       "https://coinmarketcap.com/academy/article/cysic-bridge-exploit-10-million-cys-unauthorized-minting"
     ]
   },
+  "eip155:56:0x90d2e047896c9a8f9360fbe96637d15e4981098e04aa6141959cc82f5833caab": {
+    "name": "Endurance Bridge (Fusionist ACE) unbacked mint",
+    "date": "2026-11-22",
+    "rule": "keys",
+    "reason": "The BSC side of Fusionist's Endurance bridge, 0x9d0698d9a6d01f1409ac56c5adf62547b0055915, mints wrapped ACE (token 0xc27a719105a987b4c34116223cae8bd8f4b5def4) only after three operator EOAs act in turn: validator 1 0xf0c01b193f64ca89515252566b27a80c92f47d85 calls requestMintWACEFromValidator1, validator 2 0x851294d6dd8e990857d284571c965e896aa8c2dc calls responseMintWACEFromValidator2, and minter 0x3f1045210a80a375d6c7cbad57800d5e8f30f34e calls mint. The same three keys had run about 2,850 bridgings each since December 2023. The first unbacked issuance is that three-step sequence in block 135123663 (2026-11-22 18:02:43 UTC), ending in mint 0x90d2e047, which issued 55,000,000 ACE to the attacker 0x1029aa6abbb46c88c3b1f668757184f64d9e12c5, whose first token activity it is. The same keys then minted 50m, 55m, 55m, 800m, 1.2bn and 2bn ACE batches to it, up to 5e12 and 1e16 ACE, including 0x7b4c4546 (1.2bn, block 135128849, DefiLlama's reference). Every mint was signed by the bridge's own operator keys and executed through the intended role checks. Bitquery found that all three minting keys signed the unauthorized issuance, SlowMist classifies the incident as private key leakage, and DefiLlama records 1.04m USD via privileged minting authority. No contract defect is evidenced.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.bitrue.com/blog/fusionist-ace-hack-bridge-exploit",
+      "https://cryptobriefing.com/fusionist-ace-bridge-exploit-4m-loss/",
+      "eip155:56:0x7b4c45460585f3b50e7f17fcf7b65e5ef5fa74980d9fd116eb0460c6a57cf14b"
+    ]
+  },
   "eip155:56:0x9191153c8523d97f3441a08fef1da5e4169d9c2983db9398364071daa33f59d1": {
     "name": "unverified_8490",
     "date": "2025-06-10",
@@ -1803,6 +1840,17 @@
     "reason": "The DeFiHackLabs PoC reports a loss below the USD 1,000 cohort threshold.",
     "refs": [
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-05/unverified_91a1_exp.sol"
+    ]
+  },
+  "eip155:8453:0x337adcefa522f9dfd8a4c9e558dbd35e2d5162521ddc4096716f7daaba6d966c": {
+    "name": "Unlock DAO malicious proposal hands ProxyAdmins to attacker",
+    "date": "2026-12-01",
+    "rule": "privileged",
+    "reason": "Attacker 0xbfb24cc7ff41b42c371f42e299bfa7ba0394bc18 bought UP through the Universal Router (0x55996a80, 2026-11-18), delegated to itself (0x309f1355) and on 2026-11-19 proposed (0xb6544f35) an 'AI Integration & Automation Initiative' to UnlockProtocolGovernor 0x65ba0624403fc5ca2b20479e9f626ed4d78e0ad9 (timelock 0xb34567c4ca697b39f72e1a8478f285329a98ed1b). The proposal's three actions were transferOwnership calls moving the ProxyAdmins of the UP token, timelock and governor proxies to the attacker. It voted for it (0x149931a1), and the proposal passed with about 12.79m UP for and 8.25m against from 16 wallets. The attacker queued it (0x06d95cde) and executed it after the 2-day timelock in 0x337adcef (block 64508707, 2026-12-01 02:28:37 UTC). As ProxyAdmin owner it replaced the timelock implementation (0xbc7d1640) and withdrew about 18.1k USD of treasury ETH, WETH, USDC, UP and LP positions. It later upgraded Lock contracts through ProxyAdmin 0xa7325f04 and pulled about 1.1k USD of USDC that four members had approved to their Locks. DefiLlama classifies it as a governance malicious proposal (19,196 USD), and the incident write-up states no bug was exploited. As in the Yam, BarnBridge and Build Finance exclusions, the governor and timelock executed a validly passed proposal, and everything after ran attacker-installed code through granted admin rights.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://dev.to/pandasecurity/unlock-dao-vote-handed-its-timelock-keys-to-an-attacker-59a1",
+      "eip155:8453:0xb6544f35cc4bfe448006a474a1ef5d6dc1d20426287cf86bcd00c90cefb0da41"
     ]
   },
   "eip155:8453:0x466f3a9a722456e1e0486b5bc3c557ebcb43e4417e6ab376745fa2950bba4f84": {
@@ -2601,6 +2649,19 @@
     "date": "2021-07-03",
     "rule": "non-evm",
     "reason": "Haven Protocol is a standalone CryptoNote/Monero fork with its own C++ daemon and ring-signature ledger; the 2021 exploit series minted unbacked xUSD/xAsset supply by abusing the offshore conversion and mint-validation logic in that daemon. DefiLlama records chain 'Haven', classification 'Token & Share Accounting', technique 'Infinite Mint', 8,187,000 USD, dated 2021-07-03, with language null (no Solidity involved). There is no eip155 chain, no contract address and no EVM transaction anywhere in the causal path, so cohort conditions 1 and 2 both fail."
+  },
+  "hydration:2026-12-03:hydration-forged-zero-address-origin-wormhole-emitter": {
+    "name": "Hydration money market SPY price via forged address(0) EVM origin",
+    "date": "2026-12-03",
+    "rule": "non-evm",
+    "reason": "Hydration (Polkadot, EVM chain id 222222, Frontier) reported about 1,421 ETH (about 2.23m USD) drained from its Aave v3-fork money market; CertiK attributes it to an unauthorized Wormhole price message that set SPY to 2 billion USD. Chain data shows that the message was authorized through the chain runtime, not through an EVM defect. Substrate block 17710854 (2026-12-03 03:08:36 UTC) holds a signed extrinsic from AccountId 0x00…0080 (a small-order Ed25519 point) with signature R = 0x01 00…, s = 0, which verifies for any message under cofactored checking. It is the same forged signer used against CTC Chain the day before. It dispatches EVM call (pallet 0x5a, call 1) with source address(0) to the Wormhole price receiver proxy 0x3b6e3469d8e64e306f235838e0fdf7b4d60a39ce (implementation 0x0d172fbdb1c3387985dce31ed8e1381fdaee7ceb, whose owner() is address(0)), running setAuthorizedEmitter(30, attacker EOA 0x0da7a527940cddfd8c4e6abfe671f07d41769f21). authorizedEmitters(30) is zero at block 17710853 and the attacker from 17710854, and no Ethereum transaction targets the receiver in that block. The attacker then published a genuine Wormhole message from its own EOA on Base (emitter chain 30) and delivered the guardian-signed VAA with receiveMessage in EVM tx 0xdd6a23b92939b64695a9f56f1d2a1f854cc853410bf94695278b95ba046b777d (block 17711061). That pushed SPY/USD source 0x802893c9cdd5aac833e52783df39e572fe8f8538 to 2e17 (8 decimals), and AaveOracle 0xad33c0f0 getAssetPrice(SPY) went from 73,896,235,349 to 2e17. Borrows of every reserve against SPY collateral followed from 0x282cfd00eb8ba0f89b23a60f27a63e30392f355b60cec9bc2213a1198e462a03 (block 17711068) on Pool 0x1b02e051683b5cfac5929c25e84adb26ecf87b38. The receiver checked the emitter as designed. The only gate passed improperly was its owner check, and that was passed by an address(0) caller that the node runtime accepted from a forged Substrate signature. The defect is node runtime software, as in the CTC Chain exclusion. Hydration says the remaining affected funds are frozen onchain.",
+    "refs": [
+      "https://www.cryptotimes.io/2026/12/03/hydration-exploit-fake-wormhole-price-feed-lets-hacker-drain-2-23m-in-eth/",
+      "https://www.chaincatcher.com/en/article/2309887",
+      "https://blockonomi.com/hydration-exploit-prompts-bounty-offer-after-2-23-million-loss/",
+      "eip155:222222:0xdd6a23b92939b64695a9f56f1d2a1f854cc853410bf94695278b95ba046b777d",
+      "eip155:222222:0x282cfd00eb8ba0f89b23a60f27a63e30392f355b60cec9bc2213a1198e462a03"
+    ]
   },
   "hyperevm:2026-04-25:purrlend-admin-multisig-bridge-role-grant": {
     "name": "Purrlend admin multisig bridge-role grant",
