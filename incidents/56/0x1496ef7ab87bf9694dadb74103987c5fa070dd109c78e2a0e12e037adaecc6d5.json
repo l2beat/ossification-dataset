@@ -1,0 +1,68 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "BSC BFactory 0x4d55 (Balancer V1 copy)",
+  "name": "BSC Balancer V1 copy BPool single-join rounding drain",
+  "summary": "BFactory 0x4d55a7d6 on BNB Chain deployed Balancer V1's BPool source unchanged (compiled separately), so its single-asset joins (joinswapPoolAmountOut) have no minimum-balance or rounding guard. In 0x1496ef7a the attacker bought the WBNB/PUMK pool 0x24b1983b's 2%-weight PUMK reserve down to a few wei, ran 80 joins that each minted BPT below cost and 100 exits, taking 25.6 WBNB and 801 PUMK; 44 senders repeated it across five of the factory's pools.",
+  "targets": [
+    {
+      "address": "0x24b1983b230b11cc3fa9ff75c73ace7cb73e1795",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xcca9adad4c15aa31223c384e89af52c765c1f7f99dbf190fe0731a0eb794af9a"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 44324.2,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "64.486006948540491329",
+        "usd": 44147.69
+      },
+      {
+        "token": "0xe9e7cea3dedca5984780bafc599bd69add087d56",
+        "symbol": "BUSD",
+        "amount": "109.578853659273335637",
+        "usd": 109.51
+      },
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "34.657873658619858817",
+        "usd": 34.65
+      },
+      {
+        "token": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
+        "symbol": "ETH",
+        "amount": "0.013239753761384399",
+        "usd": 32.35
+      },
+      {
+        "token": "0x505b3eff56467c6892af2ab885781a876254d14a",
+        "symbol": "PUMK",
+        "amount": "807.654418554621105422",
+        "usd": 0
+      }
+    ]
+  },
+  "campaign": [
+    {
+      "chainId": 56,
+      "count": 73,
+      "from": 119094500,
+      "to": 119663608,
+      "selection": "Successful txs other than the anchor in which BPools created by BFactory 0x4d55a7d68e2671477b1d112c65f064611aa608eb (its LOG_NEW_POOL events) emit LOG_CALL for joinswapPoolAmountOut (0x6d06dfa0) or joinswapExternAmountIn (0x5db34277) and those BPools' token Transfers net out of the pools in at least one token; each repeats joinswapPoolAmountOut 30 to 80 times on one of the pools 0x24b1983b, 0x512bd326, 0x76db631a, 0x95500cf1, 0x56784a17 and exits, by 44 senders in all"
+    }
+  ],
+  "refs": [
+    "eip155:1:0x7fcc82228a8517f45e87eb8a6f1ba044e21918dffe6c83340e9471a8e75873e8"
+  ],
+  "notes": [
+    "Separate codebase from the Ethereum Balancer V1 incident (rule 4): the factory and its 20 pools were deployed on BNB Chain in 2020 by 0xf335194f, not by Balancer, from verified BPool source identical to Balancer's but compiled to different runtime bytecode. The anchor came three hours after Balancer's first drain (eip155:1:0x7fcc8222…), and its sender 0xb929c721 also drained Value Liquid's BPool fork on Ethereum the same day.",
+    "Immutable BPool, bound and finalized (bind, setSwapFee, finalize) in its creation transaction 0xcca9adad through the deployer's DSProxy, so deployment sets the age. Later writes to the pool are joins, exits, swaps and a gulp.",
+    "Earlier-exploit scan: the 1,891 transactions that joined or exited any of the factory's 20 pools from block 841721 to the anchor carry at most two joins or exits each and none drained a pool; the first repeated-join transaction is the anchor, the first in block 119094499 to touch the pools.",
+    "Loss is each transaction's net token outflow from the factory's pools over the anchor and the 73 bundled transactions, priced on DefiLlama at block time (loss.mjs). PUMK has no market price; its only PancakeSwap pairs held about $5 of WBNB, BUSD and USDT, so it is valued at zero. The same campaign also hit EPool forks from EFactory 0xf755234a on BNB Chain (three pools, $39) and BPools from the unverified factory 0x9b4214fd on Gnosis ($52), both below $1,000 and excluded."
+  ]
+}

@@ -189,14 +189,6 @@
       "confirm the reported cause (offchain bot or key compromise); if it holds, move to excluded.json under offchain"
     ]
   },
-  "bsc:2026:bpool-fork-join-rounding-bsc-gnosis": {
-    "name": "BPool forks on BSC and Gnosis single-asset join rounding",
-    "date": "2026",
-    "note": "85 BSC and 6 Gnosis txs exercising the same join rounding in forked BPool code. Found while auditing eip155:1:0x7fcc8222….",
-    "missing": [
-      "record: separate codebases under rule 4; identify the forks"
-    ]
-  },
   "eip155:137:0x3d5ab4af9c2ec7611230d862f7e28237fdd8070a58f8a38a862ea960dea912b3": {
     "name": "Firebird ReserveFund public sellTokensToUsdc swaps with amountOutMin 1",
     "date": "2023-06-09",
@@ -204,10 +196,10 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-09/FireBirdPair_exp.sol",
       "eip155:137:0x96d80c609f7a39b45f2bb581c6ba23402c20c2b6cd528317692c31b8d3948328"
     ],
-    "note": "FirebirdReserveFund proxy 0x5d53c9f5 (implementation 0xd0122426 at the DeFiHackLabs tx, verified FirebirdReserveFund) exposes collectFeeFromProtocol() and sellTokensToUsdc() to anyone once publicAllowed is set; sellTokensToUsdc swaps each cash-out token's whole balance to USDC through _firebirdSwapToken with amountOutMin 1, so it can be sandwiched in the thin Firebird WMATIC/USDC pair 0xce2cb67b (about 5,400 WMATIC / 4,000 USDC). Scanning all 1,022 SwapToken events of the ReserveFund (blocks 16088695-50000000) and pricing them at DefiLlama: WMATIC sales ran at 0.8-2.8 USDC/MATIC until 2023-03 (0x6cde656f, block 40126945) and at 0.0002-0.002 from block 43725408 on. The earliest is 0x3d5ab4af (2023-06-09, EOA 0xa8e88905, contract 0xc7268f23): it flash-borrowed 100k WMATIC and 108 WETH from Aave, dumped them into 0xce2cb67b and the WETH/USDC pair 0x39d736d2, called collectFeeFromProtocol and sellTokensToUsdc (the ReserveFund sold 696 WMATIC for 1.35 USDC and 0.34 WETH for 2.19 USDC) and bought back. About 100 later transactions repeat it (blocks 44066147-49419073, many senders), including dozens around blocks 47978159-47983806 and 48149072-48193779; the DeFiHackLabs attacker 0x8e83cd1b (contract 0x22b1a115) additionally inflated the WMATIC/HOPE pair 0x5e9cd086 before collectFeeFromProtocol so that the ProtocolFeeRemover's fee-LP burn sent the ReserveFund WMATIC funded by its own swap, which it then bought back cheaply. Other tokens (ICE, TITAN, FISH, WETH, TOWER) were also sold cheaply. Naive fair-value-minus-proceeds over all flagged sales is about $484k, but most of the WMATIC sold in the 48149xxx-48193xxx transactions was the attackers' own WMATIC recycled through the fee-LP burn, so it overstates the loss; the DeFiHackLabs figure is about 8,536 MATIC for its attacker.",
+    "note": "FirebirdReserveFund proxy 0x5d53c9f5 (implementation 0xd0122426 at the DeFiHackLabs tx, verified FirebirdReserveFund) exposes collectFeeFromProtocol() and sellTokensToUsdc() to anyone once publicAllowed is set; sellTokensToUsdc swaps each cash-out token's whole balance to USDC through _firebirdSwapToken with amountOutMin 1, so it can be sandwiched in the thin Firebird WMATIC/USDC pair 0xce2cb67b (about 5,400 WMATIC / 4,000 USDC). Scanning all 1,022 SwapToken events of the ReserveFund (blocks 16088695-50000000) and pricing them at DefiLlama: WMATIC sales ran at 0.8-2.8 USDC/MATIC until 2023-03 (0x6cde656f, block 40126945) and at 0.0002-0.002 from block 43725408 on. The earliest is 0x3d5ab4af (2023-06-09, EOA 0xa8e88905, contract 0xc7268f23): it flash-borrowed 100k WMATIC and 108 WETH from Aave, dumped them into 0xce2cb67b and the WETH/USDC pair 0x39d736d2, called collectFeeFromProtocol and sellTokensToUsdc (the ReserveFund sold 696 WMATIC for 1.35 USDC and 0.34 WETH for 2.19 USDC) and bought back. About 100 later transactions repeat it (blocks 44066147-49419073, many senders), including dozens around blocks 47978159-47983806 and 48149072-48193779; the DeFiHackLabs attacker 0x8e83cd1b (contract 0x22b1a115) additionally inflated the WMATIC/HOPE pair 0x5e9cd086 before collectFeeFromProtocol so that the ProtocolFeeRemover's fee-LP burn sent the ReserveFund WMATIC funded by its own swap, which it then bought back cheaply. Other tokens (ICE, TITAN, FISH, WETH, TOWER) were also sold cheaply. Naive fair-value-minus-proceeds over all flagged sales is about $484k, but most of the WMATIC sold in the 48149xxx-48193xxx transactions was the attackers' own WMATIC recycled through the fee-LP burn, so it overstates the loss; the DeFiHackLabs figure is about 8,536 MATIC for its attacker. Reset evidence (resets.mjs, 2026-12-03): ReserveFund proxy 0x5d53c9f5017198333c625840306d7544516618e4 (UpgradableProxy, created 0xf48d332e at block 16088695 by 0xa20ca7c6, initialized 0xdb6da805 at 16088738 with the WMATIC->USDC path through 0xce2cb67b) was upgraded to implementation 0xd01224268a0f2ff5659a14af96051701070a1211 in 0x2c06ef9e856b50d20bf0c02584e4e384da7dc677af43c0c897f5d2a8adbd6af9 (block 21198617); earlier routes 0x1f514a29, 0x00440383, 0x0660035c, 0xa632fa6f, 0x479b9a71. Config writes after the upgrade and before the anchor (block 43725408): 0x824a83b8 path writes at 24216652 (0x839ba6fa), and at block 40095108/40095294 (0xf64cd5dd, selector 0xa2020e28, slot 0x9e 0x12 -> 0x14) protocol entries 0x2411ccf4, 0xb949de02, 0xa14b83fb, 0x90d24799, 0xc2dd1d76, 0xf203a8ed, 0xf2a6013d were appended to the list collectFeeFromProtocol walks; the anchor's logs touch 0xf203a8ed and 0xa14b83fb, so that write only enlarged what was sold (loss size). Which tx set publicAllowed was not isolated (the probe needs the publicAllowed slot).",
     "missing": [
+      "reset: find the tx that set publicAllowed true (read publicAllowed() at blocks before 21198617 and before 43725408; if it was set after 0x2c06ef9e, that config write is the reset, otherwise the upgrade 0x2c06ef9e at block 21198617 is)",
       "loss: per transaction, the ReserveFund's (and ProtocolFeeRemover's / WMATIC-HOPE LPs') net depletion after netting the WMATIC and HOPE the attacker itself pushed through the WMATIC/HOPE pair and the fee-LP burn in the same transaction (rule 11), over the whole campaign from 0x3d5ab4af to block 49419073; WETH/WBTC/ICE/TITAN sales need pricing too",
-      "reset: resets.mjs on 0x5d53c9f5 for the latest of the upgrade to the implementation run by 0x3d5ab4af, setPublicAllowed(true) and the WMATIC->USDC firebirdPaths entry through 0xce2cb67b",
       "attribution: list the senders of the ~100 sandwiched transactions and confirm none is Firebird's strategist/owner (its own sellTokensToUsdc calls through the thin pair would be the defect without an attacker)"
     ]
   },
@@ -548,11 +540,10 @@
       "https://crosswise.gitbook.io/crosswise-docs/compensation",
       "eip155:56:0xfe88443d73e8ae6d4799c4d3cc42488730c084624fd2daa5f035c1ad2927ea0f"
     ],
-    "note": "The DeFiHackLabs PoC's 2025 tx (4.16 WBNB) is a late repeat of the January 2022 Crosswise hack on the same MasterChef 0x70873211 (deployed 2022-01-11, 0x64e1797f; setTrustedForwarder is public and _msgSender trusts the forwarder's calldata suffix). Anchor candidate 0xd02e444d (block 14465249, 2022-01-18 06:08) by EOA 0x748346113b6d61870aa0961c6d3fb38742fc5089 via contract 0x530b3382: set itself as forwarder, spoofed the owner (ownership 0x2a479056 -> 0x530b3382 and back), changed pool 0, deposited 1 CRSS and withdrew 692,184 CRSS, then sold through four more calls (0x5142704d, 0x5689ce51, 0xf6dac23c, 0xcce14388) into CRSS/BUSD 0xb9b09264 and CRSS/WBNB 0xb5d85ca3: loss.mjs gives 102,370.12 BUSD + 330.08 WBNB = 258,728 USD realised (PeckShield's 879k counts CRSS at its pre-crash price); proceeds went to Tornado (about 547 BNB). Reset candidates: deployment (0x64e1797f) or setCrssReferral (0x2ceff58d, block 14281696, 66 minutes later; slot 0x14 read by the exploit); transferOwnership 0x9a4d795a is a new role holder. After the anchor MasterChef paid out tens of millions of minted CRSS (0xd5507c29: 45.09M CRSS to 0xfd3002ce, the 'approved staker' the 2025 PoC spoofs; 0x261fb517: 7.14M to 0x9618ce1c; 0x5e6696b2: 0.55M to 0x04744f5f; more by others) and setTrustedForwarder was called directly by 0xfd3002ce, 0x22216a34, 0xcd355529, 0x5d998481, 0xc24f9d5c (2022-01-18..20), 0x0a92a9fe, 0xfdf2fb5c (2022-02), 0xf6d6aa0b (2023-08-15) and the 2025 attacker 0xc49f2938.",
+    "note": "The DeFiHackLabs PoC's 2025 tx (4.16 WBNB) is a late repeat of the January 2022 Crosswise hack on the same MasterChef 0x70873211 (deployed 2022-01-11, 0x64e1797f; setTrustedForwarder is public and _msgSender trusts the forwarder's calldata suffix). Anchor candidate 0xd02e444d (block 14465249, 2022-01-18 06:08) by EOA 0x748346113b6d61870aa0961c6d3fb38742fc5089 via contract 0x530b3382: set itself as forwarder, spoofed the owner (ownership 0x2a479056 -> 0x530b3382 and back), changed pool 0, deposited 1 CRSS and withdrew 692,184 CRSS, then sold through four more calls (0x5142704d, 0x5689ce51, 0xf6dac23c, 0xcce14388) into CRSS/BUSD 0xb9b09264 and CRSS/WBNB 0xb5d85ca3: loss.mjs gives 102,370.12 BUSD + 330.08 WBNB = 258,728 USD realised (PeckShield's 879k counts CRSS at its pre-crash price); proceeds went to Tornado (about 547 BNB). Reset candidates: deployment (0x64e1797f) or setCrssReferral (0x2ceff58d, block 14281696, 66 minutes later; slot 0x14 read by the exploit); transferOwnership 0x9a4d795a is a new role holder. After the anchor MasterChef paid out tens of millions of minted CRSS (0xd5507c29: 45.09M CRSS to 0xfd3002ce, the 'approved staker' the 2025 PoC spoofs; 0x261fb517: 7.14M to 0x9618ce1c; 0x5e6696b2: 0.55M to 0x04744f5f; more by others) and setTrustedForwarder was called directly by 0xfd3002ce, 0x22216a34, 0xcd355529, 0x5d998481, 0xc24f9d5c (2022-01-18..20), 0x0a92a9fe, 0xfdf2fb5c (2022-02), 0xf6d6aa0b (2023-08-15) and the 2025 attacker 0xc49f2938. Settled 2026-12-03: (a) reset is deployment 0x64e1797f: MasterChef.deposit only calls crssReferral.recordReferral when crssReferral != 0 and a referrer is passed, and the referral commission path is likewise guarded, so setCrssReferral (0x2ceff58d) was not needed by the exploit. (b) No earlier exploit: setTrustedForwarder emits SetTrustedForwarder(address); scanning that event on 0x70873211 from block 14200000 (before deployment) finds the first at the anchor (0xd02e444d, block 14465249, which sets 0x530b3382 then 0xdead). 83 txs emit it in all: 2022-01-18..21 (blocks 14468725-14529160: 0x43034be0 by 0xee608a79 via 0x5aa2b981 drew 150,300 CRSS from MasterChef; 0xfd3002ce's txs via 0x16d8df4e/0x2d515004/0xdc945bea drew 2,000,000 CRSS in 0xa22f03a4, 2,000,000 in 0x643a7db5, 3,283,000 in 0xb908a5c5, 11,100 in 0xa1b66e40; 0x22216a34, 0xcd355529, 0x5d998481, 0xc24f9d5c set it directly without MasterChef outflow in the same tx), 2022-02 (0x61d25b11, 0xd8d82bd7), 2023-08 (blocks 30874621-30874852), 2025-05 (blocks 49186720-49231927: 0xc49f2938's 0x2b948a59 drew 3,123 CRSS/WBNB LP 0xb5d85ca3 and 0xd7e3bdc1 0.458 of LP 0xcb7ad3), 2025-07 (0xe404cb4f), 2026 (0x97c7fad4 at 78307962 drew small amounts of 8 tokens; 0x762bc14c..0xeab5bffa at 114337016-114349694 by 0xecc001e9/0x0a968abc moved ~160k CRSS and 966.6 CRSS/BUSD LP 0xb9b09264; 116041405-116057451 by 0xb00b527d; 117139804; 132769169-133918794 by 0xdd313501).",
     "missing": [
-      "classify the post-anchor setTrustedForwarder calls and large MasterChef CRSS outflows (team recovery, ordinary harvests of a state the anchor left, or copycat exploits) and add copycat realised value to the loss",
-      "confirm no earlier exploit via contracts between deployment and block 14465249 (campaign.mjs with --selectors 0xda742228 is capped at 2000 candidates; use --from 14280384 --to 14465249)",
-      "pick the reset (deployment vs setCrssReferral) and write the record"
+      "classify 0xfd3002ce (the 'approved staker' whose txs drew 2M/2M/3.28M CRSS on 2022-01-19..21 and 45.09M in 0xd5507c29): Crosswise team recovery (affiliated, not loss) or copycat; check its funding and whether proceeds went to the Crosswise compensation plan (https://crosswise.gitbook.io/crosswise-docs/compensation)",
+      "loss: add the realised value of copycat CRSS and LP-token withdrawals listed in the note (0x43034be0's 150,300 CRSS; 0xc49f2938's 3,123 CRSS/WBNB LP in 0x2b948a59, which is pair 0xb5d85ca3 liquidity at block 49205787; the 2026 LP withdrawal 0x762bc14c of 966.6 CRSS/BUSD LP) by tracing their sales into 0xb9b09264/0xb5d85ca3 (loss.mjs --victims pairs + MasterChef on those txs), then write the record anchored on 0xd02e444d with target 0x70873211 reset deployment 0x64e1797f"
     ]
   },
   "eip155:56:0xe7b7c974e51d8bca3617f927f86bf907a25991fe654f457991cbf656b190fe94": {
@@ -763,14 +754,6 @@
       "check RPC availability for the RISE chain if the exploit ran there"
     ]
   },
-  "ethereum:2026:bpool-fork-join-rounding-ethereum": {
-    "name": "BPool fork (factory 0x58bab52a…, probably Value Liquid) single-asset join rounding",
-    "date": "2026",
-    "note": "Same rounding path as the 2026 Balancer V1 incident in forked BPool code: 11 pools drained, about $97k at current prices. Found while auditing eip155:1:0x7fcc8222….",
-    "missing": [
-      "record: separate codebase under rule 4"
-    ]
-  },
   "ethereumpow:2022-09-16:omnibridge-replay-on-ethereumpow": {
     "name": "OmniBridge replay on EthereumPoW",
     "date": "2022-09-16",
@@ -801,12 +784,15 @@
     "refs": [
       "https://api.llama.fi/hacks",
       "https://mezo.org/blog/velars-perpdex-exploited-on-mezo",
-      "https://mezo.org/blog/a-community-driven-response-to-velars-recent-exploit"
+      "https://mezo.org/blog/a-community-driven-response-to-velars-recent-exploit",
+      "https://mez.gg/f/2026-02-19-velar-bridge-investigation.html",
+      "https://api.explorer.mezo.org/api/v2/smart-contracts/0xccf7d09b9bc8ce832e6cd71256fad4208aae2cce"
     ],
-    "note": "Mezo's post: about 72M USD of volume over Jan 22 - Feb 4 from at least 236 wallets drained about 401k USD (2.257 BTC + 250,077 MUSD) from Velar's BTC/MUSD perpetual pool on Mezo (EVM, chain 31612); suspected repeat of the Stacks attack, where activity-triggered Pyth updates plus missing oracle timestamp checks let the attacker control price timing (RedStone on Mezo, unconfirmed). Velar called the Stacks case 'not a smart contract hack'. No contract addresses or tx hashes published; no Mezo RPC in the environment.",
+    "note": "Mezo's post: about 72M USD of volume over Jan 22 - Feb 4 from at least 236 wallets drained about 401k USD (2.257 BTC + 250,077 MUSD) from Velar's BTC/MUSD perpetual pool on Mezo (EVM, chain 31612); suspected repeat of the Stacks attack, where activity-triggered Pyth updates plus missing oracle timestamp checks let the attacker control price timing (RedStone on Mezo, unconfirmed). Velar called the Stacks case 'not a smart contract hack'. Access: Mezo RPC https://rpc-http.mezo.boar.network (also https://jsonrpc-mezo.boar.network, https://mainnet.mezo.public.validationcloud.io; chain id 0x7b7c), head block about 13654068 on 2026-12-03; Blockscout API at https://api.explorer.mezo.org/api/v2 (explorer.mezo.org has no /api). Mezo's flow-of-funds page labels the Velar exchange contract 0xccf7d09b9bc8ce832e6cd71256fad4208aae2cce ('core', Vyper 0.3.10, partially verified; created by 0x72fcc0aa239af15b10bd9a9b617d95f166c7017b in 0x7f71566c) and names bridge-out wallet 0xbcbf46b3db33cedddaf2a2b3783f80b39f8ddc22 and 0x58b65c55864ff943193b51c56a66356e1367edb8. core.API() = 0x43fcfb3af73eb81904746afb2df134bb88b58e36 (unverified); API.ORACLE() = 0xc627be9381d8e102ed134795bd4788236c16617d (unverified, but its source is the oracle.vy bundled in core's verified sources), EXTRACTOR() = 0xf5ad2a4558da3243089308aa269ca9926b18496a (RedStone extractor, getUniqueSignersThreshold 3), FEED_ID 'BTC'; core.POOLS 0xda4662dc, FEES 0x8f09255a, POSITIONS 0x04fa4325, PARAMS 0x1b593aed, all deployed by 0x72fcc0aa. oracle.vy: price(quote_decimals, desired, slippage, payload) takes a caller-supplied RedStone payload, asserts only ts >= the last accepted TIMESTAMP (comment: 'Redstone allows prices ~10 seconds old'), and the first transaction in a block fixes the block price; there is no bound on payload age relative to block.timestamp in Velar's code (the extractor's own window is not readable: getMaxDataTimestampDelaySeconds reverts).",
     "missing": [
-      "Mezo RPC/explorer access to identify the Velar PerpDEX contracts and the attacker wallets' earliest profitable round-trip",
-      "read the PerpDEX oracle-consumption code to decide cohort: missing timestamp/staleness check on caller-supplied RedStone updates (code defect) versus market/oracle latency arbitrage (market)"
+      "decide cohort: does the extractor 0xf5ad2a45 bound payload age (disassemble it or replay an old signed payload with eth_call against the oracle via the API); if the only freshness rule is RedStone's default ~3-minute window plus Velar's monotonic check, the open-at-stale/close-at-fresh round trips are a code defect in Velar's oracle use (rule 1) rather than market latency, which Velar disputes ('not a smart contract hack')",
+      "list API 0x43fcfb3a transactions over blocks for 2026-01-22..2026-02-04 (Blockscout /api/v2/addresses/0x43fcfb3a.../transactions) and take the earliest profitable open/close round trip by a wallet funded from the cluster behind 0xbcbf46b3 / 0x58b65c55 as anchor",
+      "loss: the BTC/MUSD pool's (POOLS 0xda4662dc) net BTC and MUSD outflow to the attacker cluster over the campaign; Mezo states 2.257 BTC + 250,077 MUSD (~401k USD)"
     ]
   },
   "polygon:2021-06:zapper-deprecated-polygon-bridge-zap": {
@@ -879,17 +865,6 @@
     "note": "destination parameters exposed by cross-chain initiation reportedly enabled deterministic sandwiching through 2025-10-10; classify as interop design/MEV. Reported loss approximately $5.27m attacker profit.",
     "missing": [
       "no record yet"
-    ]
-  },
-  "unknown:2026-09-30:mcn-labs": {
-    "name": "MCN Labs",
-    "date": "2026-09-30",
-    "refs": [
-      "https://x.com/SlowMist_Team/status/2105145534126358819"
-    ],
-    "note": "SlowMist lists a smart-contract vulnerability, about 92.6k USD, chain not stated; no other report found. Could be a mis-rendering of MSN (incidents/56/0xecac1563..., 2026-09-29, 136k), check.",
-    "missing": [
-      "identify chain, attack tx and victim from the SlowMist alert"
     ]
   },
   "unknown:2026-11-12:edel-finance": {

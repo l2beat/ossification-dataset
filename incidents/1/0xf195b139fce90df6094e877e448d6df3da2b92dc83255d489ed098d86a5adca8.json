@@ -1,0 +1,78 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Value DeFi",
+  "name": "Value Liquid BPool single-join rounding drain",
+  "summary": "Value Liquid's BPool fork (factory 0xebc44681, pools created by BPoolCreator 0x58bab52a) keeps Balancer V1's single-asset join math, with no minimum-balance or rounding guard. In 0xf195b139 the attacker swapped the WETH/VALUE pool 0xb8098e1c's VALUE reserve down to dust, ran 100 joinswapPoolAmountOut calls that each minted BPT below cost and 139 exitswapExternAmountOut calls, taking 4.3 WETH and 441 VALUE; 29 senders repeated it on 13 Value Liquid pools.",
+  "targets": [
+    {
+      "address": "0xb8098e1cb8645da67238e340558ec1c8625b10db",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xf6bc053d61f65533bb891b42ddfe78c8f0b298443f01d6a3b7d2a4fd3c259454"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 89919.28,
+    "assets": [
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "21.079437049267130706",
+        "usd": 51415.42
+      },
+      {
+        "token": "0x514910771af9ca656af840dff83e8264ecf986ca",
+        "symbol": "LINK",
+        "amount": "3162.652884237969927149",
+        "usd": 35595.75
+      },
+      {
+        "token": "0xdd974d5c2e2928dea5f71b9825b8b646686bd200",
+        "symbol": "KNC",
+        "amount": "10897.396140777132756835",
+        "usd": 1754.42
+      },
+      {
+        "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+        "symbol": "DAI",
+        "amount": "491.560602634287348433",
+        "usd": 491.55
+      },
+      {
+        "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "symbol": "WBTC",
+        "amount": "0.00481671",
+        "usd": 377.46
+      },
+      {
+        "symbol": "7 other tokens, each under $100 (USDC, SNX, COMP, REN, LEND, YFI, renBTC)",
+        "usd": 284.68
+      },
+      {
+        "token": "0x49e833337ece7afe375e44f4e3e8481029218e5c",
+        "symbol": "VALUE",
+        "amount": "153617.184188983019441259",
+        "usd": 0
+      }
+    ]
+  },
+  "campaign": [
+    {
+      "chainId": 1,
+      "count": 318,
+      "from": 25873973,
+      "to": 26513786,
+      "selection": "Successful txs other than the anchor in which BPools created by BFactory 0xebc44681c125d63210a33d30c55fd3d37762675b (its LOG_NEW_POOL events) emit LOG_CALL for joinswapPoolAmountOut (0x6d06dfa0), joinswapExternAmountIn (0x5db34277), exitswapPoolAmountIn, exitswapExternAmountOut or exitPool (0x46ab38f1, 0x02c96748, 0xb02f0b73) and those BPools' token Transfers net out of the pools in at least one token: 303 transactions with 28 to 57 joins each, two single join-and-exit transactions by 0xc0ffeeba on pool 0xbd63d492 (VALUE only), and 13 exit-only transactions by 0x343de4fe redeeming BPT minted in its interleaved join transactions on pool 0x7b065a77; 29 senders in all"
+    }
+  ],
+  "refs": [
+    "eip155:1:0x7fcc82228a8517f45e87eb8a6f1ba044e21918dffe6c83340e9471a8e75873e8"
+  ],
+  "notes": [
+    "Separate codebase from the Balancer V1 incident (rule 4): Value DeFi's deployer 0x7be4d5a9 rewrote BPool for solc 0.6.12 with its own factory, fee collection and parameters, keeping calcSingleInGivenPoolOut and the join/exit paths. The first drain came about six hours after Balancer's (eip155:1:0x7fcc8222…).",
+    "Each BPool is its own non-proxy contract, created by BPoolCreator in 0xf6bc053d. The only parameter write since, setPoolCollectedFee (0x943654b1, collected fee 0.1% to 0.15%), changes only the fee skimmed from joins and swaps, so deployment sets the age.",
+    "Earlier-exploit scan: before the anchor the factory's 55 pools saw 27 single joins, one per transaction, none of them a drain; no repeated-join transaction precedes 0xf195b139.",
+    "Loss is each transaction's net token outflow from the factory's pools over the anchor and the 318 bundled transactions, priced on DefiLlama at block time (loss.mjs). VALUE has no market price; its only outside market, the Uniswap V2 VALUE/WETH pair 0xd9159376, held 0.026 WETH before the drain and 0.012 WETH at block 26550000, so VALUE is valued at zero. Other BPool forks on Ethereum (BFactory 0xf8062eed, PowerIndex, BCoW) show repeated joins in the same period with under $100 of outflows."
+  ]
+}
