@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "H2O",
+  "name": "H2O pays reward tokens on every transfer out of its pair, including skims",
+  "summary": "H2O 0xe9c4d4f0's transfer() runs _calulate(to, amount) whenever the H2O/USDT pair 0x42717781 is the sender: it mints O2 0x6ac860ae or H2 0xd061a395 worth up to 5% of the amount, choosing between them with keccak(block.timestamp, msg.sender, previous blockhash), and once the recipient holds both it burns them and pays out H2O from the token contract's own 100m reserve. skim() is a transfer from the pair, so sending H2O to the pair and skimming it back earns rewards without trading. The attacker 0x8842dd26's contract 0x03ca8b57 flash-borrowed 100,000 USDT, bought 66.56m H2O and ran 51 transfer-and-skim rounds, accruing 169.7m O2 (0x729c502a); after two attempts that reverted on the wrong random outcome, it repeated the loop when the draw minted H2 (0x994abe79), receiving 83.28m H2O from the reserve, and sold it for 22,738 USDT of the pair's USDT. Three hours later 0xd5785f04's bot 0x1c219ac8 drained the remaining reserve the same way and took 9,485 USDT.",
+  "targets": [
+    {
+      "address": "0xe9c4d4f095c7943a9ef5ec01afd1385d011855a1",
+      "reset": {
+        "kind": "config",
+        "tx": "0x6866b057440e4e4a158dc278b75304f1712b7c25c5427d19ab48c481af89485c",
+        "address": "0xd061a395190581cb677b5ffff1dc38448d4976c8",
+        "slot": "0x7"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 32211.22,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "32222.966425134206824416",
+        "usd": 32211.22
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:56:0x994abe7906a4a955c103071221e5eaa734a30dccdcdaac63496ece2b698a0fc3",
+    "eip155:56:0xf909551565f559750cfaf813f359e04b2f5bd16664503e84928e7065fe08a4b7"
+  ],
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/H2O_exp.sol",
+    "eip155:56:0x3b0891a4eb65d916bb0069c69a51d9ff165bf69f83358e37523d0c275f2739bd",
+    "eip155:56:0xd97694e02eb94f48887308a945a7e58b62bd6f20b28aaaf2978090e5535f3a8e",
+    "eip155:56:0x33cfa1257d85bcd77206438d5d7efdf22e6cea3c306fce646fa9aa7594b964ec"
+  ],
+  "notes": [
+    "H2O is verified and immutable; its owner 0x09aeaec5 renounced at block 47452446 (0x5ed3e31d). The reward path needs H2O to be the minter of both reward tokens, which the deployer set after deploying H2O (block 47451901, 0xe89c2fdf): O2's minter slot 0x7 to H2O in 0x07d5fa09 (block 47452354) and H2's in 0x6866b057 (block 47452368). The later grant sets the age (rule 8, mint grant), about 2.1 hours before the anchor. The pair's first liquidity (0x7508356c, block 47452847; 49,995 USDT and 100m H2O, LP tokens burned) is not a reset: transfer-and-skim triggers the payout without trading, and the pair only gives the attacker somewhere to sell.",
+    "Anchor: 0x729c502a (block 47454899) is the first transaction to farm the payout through skim; its draw minted only O2 (51 x 3.33m), so the pair netted +167 USDT in it and the loss came in 0x994abe79 (block 47454937), as DeFiHackLabs describes; 0x3b0891a4 and 0xd97694e0 reverted. 0x33cfa125 only moved the 22,770.89 USDT profit to the attacker's EOA.",
+    "Earlier exploits and campaign: every O2 and H2 mint from their deployment to the anchor is below 1,400 tokens, and every H2O transfer out of the token contract's reserve from H2O's deployment to the chain head is listed: ordinary buyers' payouts of 5 to 288 H2O, the attacker's 51 payouts (83.28m H2O) in 0x994abe79, and 35 payouts (96.72m H2O) to the PancakeSwap universal router in 0xf9095515 (block 47459112) by 0xd5785f04's contract 0x1c219ac8, which emptied the reserve; H2O.balanceOf(H2O) is 0 at the chain head.",
+    "Loss is the H2O/USDT pair's net USDT depletion per transaction: 22,738.21 USDT in 0x994abe79 and 9,484.76 USDT in 0xf9095515, 32,222.97 USDT (32,211.22 USD at DefiLlama). The reserve's H2O realised only what these sales took from the pair (rule 12), so it is not valued separately. DeFiHackLabs reports 22,470 USD for the first attacker alone."
+  ]
+}

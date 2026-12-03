@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Quaternion (QTN)",
+  "name": "QTN pair self-skim doubles the pair's recorded balance",
+  "summary": "QUATERNION 0xc9fa8f4c reports the QTN/WETH pair 0xa8208da9's balance from a separate counter, uniswapV2PairAmount, which _tokenTransfer raises when to is the pair and lowers only in an else-branch when from is the pair, so a transfer from the pair to itself adds the amount without subtracting it. The attacker 0x62407f86 bought 268.19 QTN for 0.0003175 ETH through its contract 0x8a75d2b8 (0x64df460a), sent it to the pair and called skim(pair) 16 times, each skim moving the pair's surplus to the pair and doubling the recorded balance, then swapped against the phantom QTN for 6.52 of the pair's 9.54 WETH.",
+  "targets": [
+    {
+      "address": "0xc9fa8f4cfd11559b50c5c7f6672b9eea2757e1bd",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xb0f6a4094a4e050e842009b2db5b4a134f7b33ccfdb17cc6809081521b91bb7b"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 9322.05,
+    "assets": [
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "6.522565303315183525",
+        "usd": 9322.05
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-01/QTN_exp.sol",
+    "eip155:1:0x64df460a8e5f8ff15a0613f36455f2f405b79917e94cefd263aef5534cdaace5"
+  ],
+  "notes": [
+    "Not the QTN incident at incidents/1/0xf37ae0a3...: that one rebases every balance on transfers out of the pair; this one double-counts pair-to-pair transfers in uniswapV2PairAmount, which balanceOf(pair) returns. A pair-to-pair transfer takes _transfer's from == pair branch, where _tokenTransfer only adds to the counter.",
+    "Reset is the token's deployment (0xb0f6a409, block 12899166). Later changes are updateLive (0x11216b19, block 12899491), callable by anyone, the owner lifting the per-transaction limit (0x8edf6524) and renouncing ownership (0x7a30cde8); none is a reset (rule 8), as in the other QTN record.",
+    "Earlier exploits and campaign: every QTN Transfer from the pair to itself from deployment to the chain head is in 0xe69bfbef (16, block 16392919) or 0x9bb5e24c (3, block 16431988). 0x9bb5e24c is the second sale of the rebase attacker 0x88a2386e, which sent 23.1m QTN to the pair, self-skimmed three times and swapped for 0.3214 WETH; it is in the other QTN record's campaign and loss and is not counted again here.",
+    "Loss is the pair's WETH outflow in the anchor, 6.5226 WETH (9,322.05 USD at DefiLlama's 1,429.20 USD), with the pair's QTN unvalued (rule 12). The attacker's 0.0003175 ETH buy in 0x64df460a was another transaction and is not subtracted (rule 11)."
+  ]
+}

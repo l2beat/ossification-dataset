@@ -529,18 +529,6 @@
       "no record yet"
     ]
   },
-  "eip155:1:0xe69bfbefac02c14062047d5db9082fa06444fbbc87baf39fa69a3e91906666a5": {
-    "name": "QTN pair self-skim doubles the pair's recorded balance",
-    "date": "2023-01-12",
-    "refs": [
-      "eip155:1:0xe69bfbefac02c14062047d5db9082fa06444fbbc87baf39fa69a3e91906666a5",
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-01/QTN_exp.sol"
-    ],
-    "note": "Found while scanning for the QTN record (incidents/1/0xf37ae0a3...), which covers a different QTN bug. QUATERNION 0xc9fa8f4c tracks the QTN/WETH pair 0xa8208da9's balance in uniswapV2PairAmount; _tokenTransfer adds to it when to == pair and subtracts when from == pair in an else-branch, so a pair-to-pair transfer (skim(pair)) only adds. 0x62407f86 via 0x8a75d2b8 sent 268 QTN to the pair, called skim(pair) 16 times to double the recorded balance to about 8.79M QTN, then swapped against it for 6.52 WETH (block 16392919). The token was deployed at block 12899166 (0xb0f6a409); the owner renounced at 12899604.",
-    "missing": [
-      "no record yet: confirm the mechanism in the trace, scan the pair for earlier and later self-skims (Transfer from pair to pair), price the 6.52 WETH less the attacker's 0.0003 ETH buy"
-    ]
-  },
   "eip155:1:0xed71e72ba1be2cff06438fab558a79936414d24dd1f6d3e58ecadc2a8f673fe5": {
     "name": "unverified_237d",
     "refs": [
@@ -620,17 +608,6 @@
       "no record yet"
     ]
   },
-  "eip155:56:0x11c1ef2c61f5a2e41d570a1547d2d891bf916853ddd94e32097e86bcdd21cb4c": {
-    "name": "LPMine reward accrual not reset on claim",
-    "refs": [
-      "https://x.com/TenArmorAlert/status/1877030261067571234",
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-01/LPMine_exp.sol"
-    ],
-    "note": "LPMine computes rewards from the pair's current balance via partakeAddLp() and does not update the last-claim timestamp on extractReward(), so the same LP position could be claimed repeatedly. Target 0x6bbef6df8db12667ae88519090984e4f871e5feb. Reported loss about $24,000.",
-    "missing": [
-      "The anchor moved only about 698 USDT (to 0xbe2f4d0c); the reported $24k must sit in the attacker 0x593749d5414d8a735cda16e4b47cc9bfa47d5683's other claim transactions. Next: list them, confirm the repeat-claim defect in LPMine's verified source, and sum LPMine's reward-token depletion at realised value."
-    ]
-  },
   "eip155:56:0x2040a481c933b50ee31aba257c2041c48bb7a0b4bf4b4fad1ac165f19c4269e8": {
     "name": "WECOStaking deposit stores unscaled reward offset",
     "date": "2023-11-16",
@@ -670,23 +647,15 @@
       "Earlier-exploit scan: campaign.mjs --outflows 0x74f5fe81 from block 38738688, and check 0x5d4c1238 (block 39123898) and other zero-value EXgirl transferFrom(pair, ...) calls."
     ]
   },
-  "eip155:56:0x729c502a7dfd5332a9bdbcacec97137899ecc82c17d0797b9686a7f9f6005cb7": {
-    "name": "H2O transfer-to-pair plus skim multiplies balance",
-    "refs": [
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/H2O_exp.sol"
-    ],
-    "note": "H2O's _transfer credits extra H2O when tokens are sent to the H2O/BUSD pair, so a 50-round transfer-then-skim() loop multiplied the attacker's balance before it sold into the pool. Target 0xe9c4d4f095c7943a9ef5ec01afd1385d011855a1. Reported loss about $22,470.",
-    "missing": [
-      "The anchor moved only 217 USDT out of the H2O/USDT pair 0x03ca8b574dd4250576f7bccc5707e6214e8c6e0d (token 2.5 h old); the reported $22.5k must sit in other transactions by 0x8842dd26fd301c74afc4df12e9cdabd9db107d1e or copycats. Next: list them and sum the pair's depletion."
-    ]
-  },
   "eip155:56:0x75277af87728cae1285cf92d7caaa81da40c692d6ec04c8e064c0f00a175cdb4": {
-    "name": "KOT holder balance moved into its pair",
+    "name": "KOT exchange 0x43338fad paid KOT for Kub_Split-inflated Split",
     "date": "2023-09-26",
-    "note": "The Kub_Split attacker EOA 0x7ccf451d3c48c8bb747f42f29a0cde4209ff863e, through new contract 0xa814ac3afddda37017db2698793725ac20d56da6, moved 113,537.02 KOT (0x0dd3c6b73749747a77d2f4b8646fd08f18ca65a6) from holder 0x43338fad6f8b5c3d769b32fd619ce1d670c9e50e into the KOT/BUSDT pair 0xbe3dd67c86354ec9d40d932d29556f4f220df149 and received 5,184.66 BUSDT. Reported loss about $5.2k.",
+    "refs": [
+      "eip155:56:0x2b0877b5495065e90d956e44ffde6aaee5e0fcf99dd3c86f5ff53e33774ea52d"
+    ],
+    "note": "Mechanism resolved from the callTracer trace of 0x75277af8 (block 32077719): the Kub_Split attacker 0x7ccf451d's new contract 0xa814ac3a withdrew 31,651,945,173,932.96 Split (0xc98e183d, inflated by the Split rebase incident incidents/56/0x2b0877b5..., anchor block 32021100) from its first attack contract 0xa7fe9c5d (0x51cff8d9), then called the unverified contract 0x43338fad.0x10510ec1(Split, amount), which checks the caller's USDT allowance, pulls the Split with transferFrom and pays KOT with transfer; it paid 113,537.02 KOT, its whole KOT balance. 0xa814ac3a sold the KOT into the KOT/USDT pair 0xbe3dd67c for 5,184.66 USDT (pair reserves before: about 101.7k KOT and 9.84k USDT, so the sale crashed KOT). 0x43338fad was deployed by 0xfb0156e6 at block 32042553 (after the Split exploit), enabled tokens with 0xacba946b(token, 1) for KUB 0x808602d9, 0x5576619b (TD), Split and 0x87db917d (blocks 32042613-32042632), was funded with 1,050,000 KOT by KOT's deployer 0xeec02000 (block 32048889), and from block 32048955 swapped those tokens for KOT for many users at fixed ratios: every Split swap, ordinary holders' included (e.g. 0x82dbd427, 85.82bn Split for 307.84 KOT), pays 3.587e-9 KOT per Split, the attacker's too. KOT 0x0dd3c6b7 was created at block 32040978 by 0xeec02000. Not a defect in KOT or in a standing allowance.",
     "missing": [
-      "mechanism: a standing allowance from the holder or a KOT/helper defect",
-      "no record yet"
+      "Decide the rule-4 placement: either fold 0x75277af8 into the Split record (incidents/56/0x2b0877b5...) as a cash-out of Split inflated by that incident (KOT valued at the 5,184.66 USDT realised, rule 12), or exclude it (no-defect: the exchange paid its posted per-Split rate, set after Split had already rebased, to every holder alike). If folded, also review that record's campaign, which lists no follow-up transactions although the attacker's d2d26136 calls on 0xa7fe9c5d at blocks 32021105-32021173 (e.g. 0x67e4815e, 2.26 KUB out of StakingRewards 0x3a006dd4) moved further value."
     ]
   },
   "eip155:56:0x7b743f0fa0ffc6542bc4132405f6c986a00187b6a8b23613ab98c8bcfe9fd875": {
@@ -702,20 +671,6 @@
       "Campaign and loss: enumerate the attacker's transactions in blocks 41529148-41530000 and the makers they drained (txlist of 0xac4fde96 and 0x0cc28b80), and measure the makers' USDT depletion with loss.mjs to check the PoC's 280 BNB claim."
     ]
   },
-  "eip155:56:0x85b5a2f8210e499ff6a84d4e7d9969558418191c6aa9df2b2145edec13036fce": {
-    "name": "Creat Future CF token public _transfer",
-    "date": "2022-04-11",
-    "refs": [
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2022-04/cftoken_exp.sol",
-      "eip155:56:0xc7647406542f8f2473a06fea142d223022370aa5722c044c2b7ea030b8965dd0",
-      "eip155:56:0x8342e9c8b97f4d7f6a5188e4d61b5adc5a01ada275f5ab2c0e2b818451aeb96f"
-    ],
-    "note": "CFToken 0x8b7218cf6ac641382d7c723de8aa173e98a80196 (verified, not a proxy, created with its CF/USDT pair 0x7fdc0d88 in 0x56b6db0417e1e9c60c7b840c86649e19afc2f773ea0d3d13b10e5d46edcc97bf, block 16771540) declares _transfer(from, to, amount) public with no check beyond an optional whitelist. The DeFiHackLabs tx 0xc7647406 (block 16841995, 0xee0221d7 taking 1M CF from the pair) is not the first: the earliest top-level _transfer call is 0x85b5a2f8 (block 16841864) by the unaffiliated EOA 0xde334566, taking 700,000 CF from the CF admin wallet 0xcd87248c and selling it into the pair 25 blocks later (0x8342e9c8, 1,203,395 USDT out, the pair's largest outflow). 83 top-level _transfer calls followed through block 16948459 (many reverted) by dozens of senders, taking CF from 0xcd87248c, from each other, from fee wallet 0xa9056272 and from the pair; the pair's USDT outflow in blocks 16841000-16846000 is ~3.96M across 1,589 transfers, mixing thefts with panic sells.",
-    "missing": [
-      "trace-scan for contract-initiated _transfer calls before block 16841864 (txlist shows top-level calls only)",
-      "build the campaign of successful third-party _transfer calls and value the loss as the USDT their senders realised selling stolen CF (rule 12; CF crashed), separating ordinary holders' sells"
-    ]
-  },
   "eip155:56:0x8a453c61f0024e8e11860729083088507a02a38100da8b0c3b2d558788662fa0": {
     "name": "SELLC StakingRewards v2 claim() priced through a caller-chosen token1",
     "date": "2023-05-13",
@@ -725,11 +680,10 @@
       "eip155:56:0xfe80df5d689137810df01e83b4bb51409f13c865e37b23059ecc6b3d32347136",
       "eip155:56:0x8a453c61f0024e8e11860729083088507a02a38100da8b0c3b2d558788662fa0"
     ],
-    "note": "Not a copycat of the existing SELLC record (incidents/56/0x59ed06fd..., listing + sell on StakingRewards 0x274b3e18): the victim is a redeployment of the same StakingRewards source, 0xeaf83465025b4bf9020fdf9ea5fb6e71dc8a0779, created by the same deployer 0x2f98fa81 at block 28161159 (2023-05-13), in which sell() is restricted to USDT/SELLC and listing to the auditor; the exploited function is claim(token, token1), which values rewards with getAmountsOut([token1, token]) for a caller-chosen token1. Attacker 0xa3aa8175 staked 10 x 100 USDT through helper contracts (0xfe80df5d, block 28187318), created a TokenA/QiQi pair with flash-borrowed QiQi and 1e-16 TokenA, and claimed about 1,614 QiQi (0x0b464d2c) from the contract (0x8a453c61, block 28187830; repeated at 0xc04a7384, block 28188884); it sold 5,399 QiQi for about 1,108 USDT on the QiQi/USDT V3 pool 0x4b1ac1e4 (blocks 28201581-28203797) and staked another 1,000 USDT (0xbfc2a54d). It also tested on 0xeaf83465 from block 28180725 and withdrew 78,909 QiQi from an unverified contract 0x6c50bb80 (0xe74c159e) after depositing 1,430, which may be a separate incident. QiQi has no DefiLlama price. The identical claim() also sits in 0x274b3e18 (deployed block 28036129).",
+    "note": "Victim StakingRewards 0xeaf83465 (redeployed by 0x2f98fa81 at block 28161159); its verified claim(token, token1) adds minit * getTokenPrice(token1, token, stakedOf/100) / RATE_DAY per stake, so a caller-chosen token1 with a thin token1/token pair inflates the reward; it pays 50% and updateU() fans referral rewards out. It is a different function from the listing/sell defect of the existing SELLC record (incidents/56/0x59ed06fd...), so a separate incident under rule 4 if it qualifies. All 1,483 top-level claim (0x21c0b342) calls on 0xeaf83465 (txlist to block 28259420) pass token1 = SELLC 0xa645995e (1,447 succeeded), so exploit claims only came through contracts. In 0x8a453c61 (block 28187830) the attacker 0xa3aa8175's contract 0xc2f54422 seeded a TokenA 0xb5f9683e/QiQi pair 0x01b8492c with 1e-16 TokenA and 10,000 flash-borrowed QiQi, and each helper's claim paid 88.95 QiQi plus referral shares of 26.68/13.34/8.89/3.56 QiQi to other helpers, to the attacker EOA and to the deployer 0x2f98fa81. The attacker EOA has 170 transactions in blocks 28170000-28300000 (many reverted retries); claims through 0xc2f54422 at 0x8a453c61 and 0xc04a7384 (block 28188884), further helpers via 0x7df50b92 (0x22ae94f7 reverted). QiQi 0x0b464d2c36d52bbbf3071b2b0fca82032dcf656d has no DefiLlama price; the attacker sold 5,399 QiQi for about 1,108 USDT on the QiQi/USDT V3 pool 0x4b1ac1e4. eth_getLogs for QiQi out of 0xeaf83465 over blocks 28161159-28400000 exceeds the RPC's response limit; Etherscan tokentx works (10,000 rows to block 28191650).",
     "missing": [
-      "decide whether claim()'s caller-chosen token1 price is a separate vulnerability from the listing/sell record (rule 4) and, if the same codebase counts, scan claim() calls on both 0x274b3e18 and 0xeaf83465 from block 28036129 for earlier ones with a token1 other than USDT/SELLC",
-      "loss: net the attacker's 2,000+ USDT of stakes (it got referral SELLC/LP back) against the QiQi it took and realised (about 1,108 USDT seen so far) per rule 11; it may fall under 1,000 USD (no-loss)",
-      "check what 0x6c50bb80 is and whether its 78,909 QiQi withdrawal is another exploit"
+      "Trace-scan internal claim(token, token1) calls on 0xeaf83465 and on the earlier deployment 0x274b3e18 (from block 28036129) for token1 other than SELLC/USDT to fix the anchor; sum the QiQi those calls paid to non-protocol addresses (excluding the deployer 0x2f98fa81's referral share) and value it at the attacker's realised 0.205 USDT/QiQi (rule 12). On current evidence the total is near 1,100 USD; below 1,000 USD it is an exclusion (no-loss).",
+      "Check what unverified 0x6c50bb80 is and whether the attacker's 78,909 QiQi withdrawal from it (0xe74c159e) after a 1,430 QiQi deposit is a separate exploit."
     ]
   },
   "eip155:56:0xbac614f4d103939a9611ca35f4ec9451e1e98512d573c822fbff70fafdbbb5a0": {
@@ -752,10 +706,9 @@
       "eip155:56:0xdf807cecc52dd317ea5f9606e08abf14e5cf5d8145211bc59382c855ab0ebf89",
       "eip155:56:0x83ad31689bcad27fa46b29696a26c5938d6b1be3b330ec9eb568f662de476c21"
     ],
-    "note": "BITDOG 0x4bbb5325 (deployed 2022-04-09 by 0x55198f3e, who added 1.92 BNB liquidity and sold into it within minutes) is a scam-token template: changeRouterVersion(uint256,address) is public (onlyOwner commented out), and its other branch credits balance to any address once the caller is registered as a market pair (_nameis backdoor). The reported 2025 tx (2.101 BNB, about 1,260 USD, from the token's own BNB balance via a fake router in swapAndLiquify) is not the first exploit of BITDOG: on 2022-04-19 scavenger EOA 0x6547b2e6 (funded by 0x6e29c55e, which deployed its tool contract 0xe0dce975) called changeRouterVersion to register its tool as pair, minted BITDOG through the backdoor and sold it for the pair's remaining 0.0054 WBNB (0xdf807cec, block 17075722; router slot 0x1c changed from Pancake to 0xe0dce975). The same tool hit sibling tokens of the template from 2022-04-10: BABY 0x63e76906 (0x83ad3168, 0.0152 WBNB), BITDOG copy 0x2199028b (0x7b784d01), babydogecoin 0xe1b05dbb (0x862d543b), all with the identical verified changeRouterVersion/_nameis code from different deployers.",
+    "note": "BITDOG 0x4bbb5325 (deployed 2022-04-09 by 0x55198f3e, block 16785763) is a scam-token template whose changeRouterVersion(uint256,address) (selector 0xf5361ad4) is public; a third party exploiting such a template counts (cf. the FlyLong record), so under rule 4 the incident is the template campaign. Scavenger tool 0xe0dce975 (deployed by 0x6e29c55e at block 16791632, operated by 0x6547b2e6) made exactly four successful calls (txlist): BABY 0x63e76906 (created block 16730822 by 0x6e9eb6a7) in 0x83ad3168 (block 16821216, 2022-04-10, 0.015184 BNB, 6.43 USD), BITDOG in 0xdf807cec (block 17075722, 0.005385 BNB, 2.26 USD), BITDOG copy 0x2199028b (created block 16776378 by 0x39758901) in 0x7b784d01 (block 17076669, 0.005754 BNB, 2.44 USD) and babydogecoin 0xe1b05dbb (created block 17267432 by 0x7ea3fb7f) in 0x862d543b (block 17593057, 0.003646 BNB, 1.38 USD). The 2025 transaction 0xc0dcad59 (block 48728494, a contract creation by 0x7b6a1f87) took 2.101368 BNB (1,260.17 USD) from BITDOG's own balance. loss.mjs over these five: 1,272.68 USD in total. The siblings' runtime code hashes differ (BABY 0x5d84b95a..., BITDOG 0x0d188e1c...), so they cannot be matched by code hash; the router slot 0x1c of BABY and BITDOG still held the PancakeSwap router 0x10ed43c7 at block 16821215.",
     "missing": [
-      "decide the incident scope under rule 4: BITDOG alone (anchor 0xdf807cec, 10 days after deployment, 2025 tx in campaign) or the whole scam-token template campaign (scan the template's sibling deployments and 0xe0dce975/other tools for the earliest changeRouterVersion exploit)",
-      "measure loss over the chosen campaign (BITDOG alone is about 1,262 USD, barely above the threshold)"
+      "Find the template's other deployments and any changeRouterVersion (0xf5361ad4) exploit before 0x83ad3168 (block 16821216), e.g. a Dune query over BSC traces for calls with selector 0xf5361ad4 or a BscScan similar-contract search on BITDOG's verified source; then write the record anchored on the earliest one (target: that token, deployment reset), with the five transactions above in the campaign and loss about 1,272.68 USD."
     ]
   },
   "eip155:56:0xd02e444d0ef7ff063e3c2cecceba67eae832acf3f9cf817733af9139145f479b": {
@@ -799,16 +752,6 @@
       "Decide the anchor: the attacker's first forged registerChain 0xfaf45057 (first use of the defect, by analogy with rule 10's initializer case) or its bridgeIn 0x34c17a91 (first mint); they are 2.2 hours apart.",
       "List the campaign: every successful registerChain(s)/bridgeIn by a non-relayer sender from block 69114275 until the token stopped minting (team migrated to a new token), as transaction ids or a bundle with a selection rule.",
       "Measure the loss (rule 11/12): WBNB/USDT that left the PORT3 pools (0x24814dfc, 0x2102ab11 and any other PORT3 pair) in the sale transactions of minted PORT3 by the attacker (including its execute() transactions) and by copycats; run loss.mjs with --tx for the sale transactions and the pools as --victims. DefiLlama reports $166k; Verichains gives 144.53 BNB for the attacker alone."
-    ]
-  },
-  "eip155:8453:0xc2df72ff612c90e07c9e051e7772a39f31fb4ca9e61f5b705f921bffa26b36de": {
-    "name": "TesseraSwap",
-    "refs": [
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2026-05/TesseraSwap_exp.sol"
-    ],
-    "note": "TesseraSwap sent out USDC before collecting the owed WETH in the callback with amountCheck=0, so the attacker bought the WETH cheaper and kept the spread. Target 0x55555522005bcae1c2424d474bfd5ed477749e3e. Reported loss about $20,000.",
-    "missing": [
-      "In the anchor TesseraSwap 0x3dbe077e7986657e95e1cc50089f17a5a4af0aae swapped 51,329 USDC for 24.04 WETH and netted about -$87, so this transaction is not where the reported ~$20k loss happened. Next: find TesseraSwap's other callback-ordering exploits (amountCheck=0) and measure its net outflows; the contract is 200 days old at the anchor."
     ]
   },
   "ethereum:2020-11-02:axion": {
