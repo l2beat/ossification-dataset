@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "LiquidX",
+  "name": "LiquidXv2Zap deposit spends any account's approval",
+  "summary": "LiquidXv2Zap 0x364f17a2 deposit(account, token, ...) pulls amount[0] of token from the caller-supplied account with safeTransferFrom and never checks that account is msg.sender, so anyone can spend an approval a user granted the zap. The attacker's contract 0x34893cab created two worthless tokens and a pair of them, seeded a SushiSwap pair of one fake token against the WETH/LQDX LP token 0x1884c3d0, then called deposit with account set to 0x7dd37f26, which had approved its LP tokens to the zap. The zap pulled that account's 99 WETH/LQDX LP tokens, swapped them through SwapPlus into the attacker's SushiSwap pair for the fake token and added fake-token liquidity, returning worthless LP to the victim. The attacker bought the LP tokens back out of its pair with the fake token, removed liquidity for 0.686 WETH and 14,403 LQDX, and sold the LQDX for 0.592 WETH minutes later.",
+  "targets": [
+    {
+      "address": "0x364f17a23ae4350319b7491224d10df5796190bc",
+      "reset": {
+        "kind": "config",
+        "tx": "0xb160ca652f31666334a69e5389bfcf95bd3ea5ddb9385af72527a26e4ae7ef9d",
+        "address": "0x364f17a23ae4350319b7491224d10df5796190bc",
+        "slot": "0x4"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 3032.58,
+    "assets": [
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "0.685937739099526584",
+        "usd": 1628
+      },
+      {
+        "token": "0x872952d3c1caf944852c5adda65633f1ef218a26",
+        "symbol": "LQDX",
+        "amount": "14403.473681886073981128",
+        "usd": 1404.58
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-01/LQDX_alert_exp.sol",
+    "https://twitter.com/SlowMist_Team/status/1744972012865671452",
+    "eip155:1:0xe672a64643b5efe34aca14a35315343a77a03932f2743937d977e5a12d73c424"
+  ],
+  "notes": [
+    "Reset: setRewarder(0x21e6fa01) (0xb160ca65, block 18903066, 2023-12-31), slot 4. deposit() ends by calling rewarder.getReward, and the previous setRewarder (0x0e05979e, block 18898756) had pointed the rewarder at the zap itself, which has no getReward and no fallback, so every deposit reverted until this call installed a working rewarder; the exploit executed that rewarder, a module setting (rule 8). The zap was deployed two days earlier (0x24a5192c, block 18891345) without an account check in deposit(), and its owner made no other changes.",
+    "Earliest exploit: the zap's full history is ten direct transactions (its deployment, three setRewarder calls and six deposit or withdraw calls sent by 0x7dd37f26 for itself) and this transaction, the only one in which the account whose tokens the zap pulled was not the sender. The victim 0x7dd37f26 is an EOA that had approved the zap; the DeFiHackLabs proof of concept, from SlowMist's alert, reproduces the same missing check.",
+    "Loss: the victim's 99 LP tokens (0.297 of them taken as a SwapPlus fee to 0x97596639, worth about $10, not counted) redeemed in the anchor for 0.6859 WETH and 14,403.47 LQDX, the bulk of the pool. LQDX is valued at what the attacker realised (rule 12): its sale into the emptied pair in 0xe672a646 (block 18974417) returned 0.5918 WETH, against $1,579 at DefiLlama's LQDX price. WETH at DefiLlama's $2,373.39 at block time."
+  ]
+}

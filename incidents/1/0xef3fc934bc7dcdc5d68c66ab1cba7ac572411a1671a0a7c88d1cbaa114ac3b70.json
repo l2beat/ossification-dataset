@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Omnipus",
+  "name": "Omnipus OFT _payNative override skips the msg.value check",
+  "summary": "Omnipus, a LayerZero OFT that also took the OPUS presale's ETH, overrides OAppSender._payNative with the msg.value != nativeFee check commented out, so every message function (stakeRewards, redeem, claimRewards, buyPresale) forwards the caller-declared MessagingFee.nativeFee to the LayerZero endpoint from the contract's own balance and names the caller as refund address. The attacker called stakeRewards with nativeFee equal to the contract's whole ETH balance and no msg.value; the endpoint kept its small fee and refunded the excess to the attacker. On Ethereum a contract created in the attacking transaction took 0.637 ETH from 0x314bd747, and direct stakeRewards calls from another EOA took 11.879 ETH on Base and 0.267 ETH on Arbitrum three hours later.",
+  "targets": [
+    {
+      "address": "0x314bd7473cb9d4ca23d3407e36cc781f4dc91db1",
+      "reset": {
+        "kind": "config",
+        "tx": "0x2c789f476b875f197cf951d5085f70673ff4ac7fd0a0e7df2a5e6fde99492110",
+        "address": "0x314bd7473cb9d4ca23d3407e36cc781f4dc91db1",
+        "slot": "0xd045a7f8e8d093891144db715045e70c5b6a71aaf8d09546fd17952c22aceca8"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:8453:0x89aef9cbdf71ea39bf751b86fc4ee9e6e0640c61a4b67847ad6b8530214ed486",
+    "eip155:42161:0xd72c36dedb6cdc3ec0ed0dbf41005126957c91bb1a2ef005253ba4db52cb34c5"
+  ],
+  "loss": {
+    "usd": 29816.24,
+    "assets": [
+      {
+        "chainId": 8453,
+        "symbol": "ETH",
+        "amount": "11.879",
+        "usd": 27710.14
+      },
+      {
+        "symbol": "ETH",
+        "amount": "0.637403406832904",
+        "usd": 1482.29
+      },
+      {
+        "chainId": 42161,
+        "symbol": "ETH",
+        "amount": "0.2673",
+        "usd": 623.81
+      }
+    ]
+  },
+  "refs": [
+    "https://www.certik.com/blog/omnipus-incident-analysis",
+    "https://api.llama.fi/hacks"
+  ],
+  "notes": [
+    "Reset: setPeer(30106, 0xf61081f6\u2026) (0x2c789f47, block 20619218, 2024-08-27), six minutes after the deployment 0x18abe109. Every message goes to the immutable i_stakingEid 30106 (Avalanche), and _lzSend reverts until a peer is set for it, so the peer registration first made the drained path usable (rule 8). The endpoint-side send library and DVN settings the deployer made for the OApp in the following six minutes (setSendLibrary, setConfig on 0x1a440760) are not on the target and would move the age by minutes. startPresale (0xd7066266, 2024-09-08) only let ETH accumulate and was not needed by stakeRewards.",
+    "One incident across chains (rule 4): the deployer 0x35e13526 created the same Omnipus contract on 2024-08-27 on Ethereum (0x314bd747), Arbitrum (0x5dab9109), Base (0x05b10db9), Optimism, Polygon and Linea; only the first three were drained, by 0x81b29be3 on Ethereum at 05:43 UTC and 0x101723de on Base (08:28) and Arbitrum (08:33) on 2024-09-11. The team ended the presale on every chain at 08:56 UTC.",
+    "Earliest exploit: a legitimate call forwards only its own msg.value to the endpoint, so an exploit shows as a native outflow from the contract above what the caller sent. Etherscan internal transactions from the Ethereum, Arbitrum and Base contracts show no outflow above 0.01 ETH before these three transactions, and campaign.mjs found no earlier stakeRewards call on Ethereum.",
+    "Loss: each contract's native depletion in its exploit transaction (loss.mjs, DefiLlama block-time ETH price), including the endpoint's fee of about 0.0001 ETH per chain; the attacker kept 12.78 ETH. CertiK reports about $30k."
+  ]
+}
