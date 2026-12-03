@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "EXcommunity",
+  "name": "EXgirl counts unsynced pair USDT as purchases on every zero-value transfer out of the pair",
+  "summary": "EXgirl's _update adds the EXgirl/USDT pair's unsynced USDT (balanceOf minus reserve0) to purchasedAmount on every transfer out of the pair that is not a liquidity removal, zero-value transfers included, and the next ordinary transfer runs _distribute(), which has the tokenDistributor sell EXgirl into the pair for 30% of purchasedAmount. The attacker sent 399k flash-borrowed USDT to the pair without syncing, called EXgirl.transferFrom(pair, self, 0) 290 times (a zero-value transferFrom needs no allowance), skimmed the USDT back and made a transfer, so the distributor sold 19.99m EXgirl for the pair's 70,642 USDT; the share converted to BNB for EXboy let the attacker sell the EXboy it had bought through ten helper contracts at a profit.",
+  "targets": [
+    {
+      "address": "0xb1de93dae1cddf429eec9db30b78759d17495758",
+      "reset": {
+        "kind": "config",
+        "tx": "0x58dc7160d77ed92ebbf3cde030e9af425c396e228a24398f9089d9de6b6a6987",
+        "address": "0xb1de93dae1cddf429eec9db30b78759d17495758",
+        "slot": "0x9"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 28210.55,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "28257.116666329760473957",
+        "usd": 28210.55
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-05/EXcommunity_exp.sol",
+    "https://x.com/SlowMist_Team/status/1795648617530995130",
+    "eip155:56:0x4de5d95188dd0599c2120f95e1f123e4728308aa26e2afee84d977bf8864f69c"
+  ],
+  "notes": [
+    "Reset: startTrade() in 0x58dc7160 (block 39052541, slot 0x9 timeManagement.startTime): every transfer from the pair reverts NotStarted until it is set, so it first made the path usable (rule 8). Earlier writes are the deployment-time setup (0x01701b16 advantage info with rebalanceRatio 0.3, 0xb32ca655 fees, 0xc63f715f setTokenDistributor 0x012f69ce).",
+    "Campaign: no other transaction repeats the zero-value transferFrom loop. The largest later pair outflows are trades: 0x96f0c109 and 0x4de5d951 (block 39128303) are one bot's buy and sell of 13.4m EXgirl around another trade, for an 8 USDT gain, and the later EXgirl and EXboy outflows (0x0d5cca64, 0x719f74a4, 0x51d87707, 0x8deb7adb, 0xabe14242, 0xd8485ea3) carry no zero-value transfers from the pair. The 58,888 USDT outflow before the anchor, 0x0138576f (block 38944348), is the project liquidityProvider's removeLiquidity.",
+    "Victim: the project, taken as one. The EXgirl/USDT pair 0x74f5fe81 lost 70,641.79 USDT for 19.39m EXgirl, but its LP was 99.2% held by the project's liquidityProvider 0xdf366675 (54,224.68 of 54,658.42), and the USDT went to the project's own tokenDistributor 0x012f69ce. The distributor kept 16,954.27 USDT and paid 16,954.27 and 8,477.13 USDT to the project fee wallets 0x3f246c0e and 0x4cfe7000; none of that left the project. It swapped the other 28,257.12 USDT for 46.79 BNB through the WBNB/USDT PancakePair 0x16b9a828 and sent the BNB to the project's EXboy 0xdf4895cd, which paid the attacker 63.27 BNB for its EXboy. Loss is the 28,257.12 USDT whose BNB reached the attacker. EXboy's further 16.48 BNB is the attacker's own: it had paid EXboy 30 BNB in the ten helper buys (0x8119c065) just before (rule 11, deposited and taken back)."
+  ]
+}

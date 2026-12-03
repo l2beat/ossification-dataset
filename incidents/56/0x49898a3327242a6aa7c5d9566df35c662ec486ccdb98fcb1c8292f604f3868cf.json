@@ -1,0 +1,62 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "AutoShark",
+  "name": "AutoShark SwapFeeReward rebates swap fees at ten times the fee the FinsSwap pair charges",
+  "summary": "SwapFeeReward.swap(), called by the FinsSwap router on every swap through a listed pair, credits the trader FINS worth amount * pair.swapFee() / 1000 of the output token at the oracle price, times the pair's percentReward. FinsPair charges swapFee in basis points of 10,000, so the reward is ten times the fee actually paid; the WBNB/USDC pair 0x84d455d0 (swapFee 3, percentReward 100) paid out 0.3% for a 0.03% fee. The attacker's contract 0x9f67b982 wash-traded about 200 WBNB/USDC round trips per transaction with Venus-borrowed capital (0x49898a33 and five repeats), withdrew the accrued FINS with withdrawAll() into the FINS staking pool 0xee8c659c, then unstaked and sold 3.1m FINS into the FINS/WBNB pair 0x14b5a6d2 in seven sales.",
+  "targets": [
+    {
+      "address": "0xb817f55bff9e8a3bf50601fc089cd439d3480084",
+      "code": "0x5f9cf289df23bc93855bb0e3adfd7b40c2ef11c1",
+      "reset": {
+        "kind": "config",
+        "tx": "0x272e13f687cf509a6af0d95d873cc7340caf0e7933acf1fb4d4a11d5bde0816d",
+        "address": "0xb817f55bff9e8a3bf50601fc089cd439d3480084",
+        "slot": "0x6c"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 1640778.58,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "3900.455709559896497381",
+        "usd": 1640778.58
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:56:0x3b6442eb16fb106058726bd19d09cde451a21a0a9c1ec6479ccde296e3d84d54",
+    "eip155:56:0xf549ae5b3024155a9d2c64f2dae3bbc25aceffeacc596b818f086e938e212651",
+    "eip155:56:0xe44d02115f6a10741690ad6df3ff9b6513d3d0a90aa9bc1d13a7ad74673b3556",
+    "eip155:56:0xf4d45631340b823e56229ee01fa964bfc238eae3d21b67f141a1953ffac59ea4",
+    "eip155:56:0x1c4bf100b3d66912f32f743d5ca50f0625a723ee1ef668f2f1c8f68b08552533",
+    "eip155:56:0x640ce34ce69ff5a034edc6df6e43fd80cc08d02a36d262e131d37ead990fff29",
+    "eip155:56:0xbba9ec766d02c76525394c0b9e8f4d2206df457f0fe8b7b270cf57f8f5f9d0dd",
+    "eip155:56:0x22a36ad6af4b910925ed2d635cae0cea12d0214baf69896b6aa0a632243e7155",
+    "eip155:56:0xcf58db87e6ee09f2a4fc445b7dffa2c88af69cb303f7a57069615c336180c179",
+    "eip155:56:0xb4d49c9def6d3f2f412b7949f39e29ea0fcf3863942b1157cf0a7a44322172f1",
+    "eip155:56:0x65cae62427e61b102b16ae009c9765cae840b165507aecc1fd0375b25d514a6d",
+    "eip155:56:0xce03bd570bdcdeeacf60323a9c374fe3181b6755cd78aca44c8894ddb5dadc62",
+    "eip155:56:0x2aaad8cc29166d165c92aa57a20d73c5941448f99d46cbd62d104b822c2aa9aa",
+    "eip155:56:0xe79b09f06970fa9802dadf802265f57e77e1344c29a1cb7429642bcd9568574f",
+    "eip155:56:0x12dc300bd494fe005ba762aa92dee979e090a30c9355396d93280d4145e91ae1",
+    "eip155:56:0xbd4b76c157f9f858365821f62343750b91d3c1efd45a83d7e953fa9e81105c0c",
+    "eip155:56:0x2d92d75db578d05c97179e94d92919ff85180a19fa873d7cbb12a2eb1a88912f",
+    "eip155:56:0x548a66cb484f0f0e0be123bfe551b79eb3db61a2199af26d0b22496d952963f4",
+    "eip155:56:0x17411c9f46773d43e23a13ae61c75ca6b46fe75e0985bfa806a0954491e8d7d0",
+    "eip155:56:0x5e167d2d513c0cb58f95180b05cac45c9c28afb0e91509c9d8de888830a3f3f8",
+    "eip155:56:0xa04114abfc455805b38f4489808847c9740a0e30aabe2dabd8b8d84c68151ebe"
+  ],
+  "refs": [
+    "https://twitter.com/peckshield/status/1444102942689148933",
+    "https://hacked.slowmist.io/search/?q=AutoShark"
+  ],
+  "notes": [
+    "A defect, not plain wash trading: with a correct fee the rebate would only return the fee paid. The mismatch is between SwapFeeReward (amount.mul(pairFee).div(1000)) and FinsPair.swap (balance.mul(10000).sub(amountIn.mul(_swapFee))).",
+    "Resets: the proxy has run implementation 0x5f9cf289 since 0x00e1cbd2 (block 11099606); the WBNB/USDC pair was listed as pid 19 with percentReward 100 in 0x80944fef (block 11128697) and its swapFee lowered from 25 to 3 in 0x2f3af64e (11129100). setPhase(650) in 0x272e13f6 (block 11129426) sets the age: before it the mining cap (currentPhase 1 times maxMiningInPhase 5,000 FINS) was spent to 1.9 FINS (totalMined 4,998.1), so no reward could accrue. All four changes lie within 36 minutes.",
+    "Campaign: the attacker's first two accrual attempts (0xafaffaba, 0xfb060be4) reverted; the anchor is its first successful accrual, followed by five more accruals, six withdrawAll() and seven sales (block 11403639-11403776). Organic swap mining had minted 112,004 FINS in the 9.5 days since setPhase; the attacker's six withdrawAll() calls minted the 3.11m FINS it then sold.",
+    "Loss: FINS has no DefiLlama price and the attacker's sales crashed it, so it is valued at what the sales realised (rule 12): the FINS/WBNB pair's WBNB outflow, 3,900.46 WBNB at DefiLlama's WBNB price. Rule 11 excludes assets the attacker deposited and took back, but the attacker put no WBNB into this pair. Its seven sales are its only WBNB flows with the pair, each a net outflow (86.53, 142.96, 257.82, 453.00, 733.96, 1,032.72 and 1,193.45 WBNB). Its recycled proceeds went into the WBNB/USDC wash pair 0x84d455d0 instead. Over the window the pair's WBNB fell from 12,424.49 (block 11403612) to 8,562.09 (block 11403776), a net 3,862.40 WBNB; the 38.06 WBNB difference is other traders' buys between the sales, not campaign transactions. Reconciliation with PeckShield's ~1,388 BNB attacker profit: over its six accrual transactions the attacker left 1,357.57 BNB and 472,470.56 USDC (about 1,123 BNB) in the wash pair 0x84d455d0 as swap costs. 3,900 - 2,481 is about 1,420 BNB, close to the 1,388 BNB it sent on (0xda6c81c3). Those costs fall on the attacker and are not subtracted from the victims' loss."
+  ]
+}

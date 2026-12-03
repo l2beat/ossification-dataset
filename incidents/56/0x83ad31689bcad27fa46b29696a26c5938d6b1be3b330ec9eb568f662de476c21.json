@@ -1,0 +1,47 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "BITDOG",
+  "name": "Scam-token template leaves changeRouterVersion() public, handing its router role and hidden balance credit to any caller",
+  "summary": "The token template behind BABY, BITDOG and their siblings declares changeRouterVersion(uint256, address) public (onlyOwner is only a comment): any caller can set the token's router and pair, and a caller that is already the router takes a hidden branch that adds the uint256 argument to any account's balance. The scavenger 0xe0dce975 made itself BABY's router, then credited 102,362 BABY to the BABY/WBNB pair 0x164467fd and swapped out its WBNB; it repeated this on BITDOG and two other copies in 2022. In 2025 another attacker installed a fake router on BITDOG and triggered swapAndLiquify with a zero transfer, so BITDOG sent its 2.1 BNB balance to the fake addLiquidityETH.",
+  "targets": [
+    {
+      "address": "0x63e769061d0c212b7b97ef95abb56a09992543a2",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x8dad62055d0a06d36c7519ea06388ada9f2a68ae9a072529e8236765e88d5a6b"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 1272.68,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "BNB",
+        "amount": "2.101368297037048768",
+        "usd": 1260.17
+      },
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "0.029968866515816765",
+        "usd": 12.51
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:56:0xdf807cecc52dd317ea5f9606e08abf14e5cf5d8145211bc59382c855ab0ebf89",
+    "eip155:56:0x7b784d013aaf9e3cb2ebc18d8dbc499e2aacad25c38b04aaf08283ceec25e43f",
+    "eip155:56:0x862d543ba828029a95d8cdec185196d128226ee84c6e23b575dd7ff787348c92",
+    "eip155:56:0xc0dcad5927446b9fa560be74a76efa0805e67d4c4cd486a48e9e4248287d777e"
+  ],
+  "refs": [
+    "https://t.me/defimon_alerts/931",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-04/bitdog_exp.sol"
+  ],
+  "notes": [
+    "One incident under rule 4: the scavenger 0xe0dce975 (deployed by 0x6e29c55e at block 16791632, run by 0x6547b2e6) called changeRouterVersion (0xf5361ad4) on four copies of the template: BABY 0x63e76906 in the anchor, BITDOG 0x4bbb5325 in 0xdf807cec, the BITDOG copy 0x2199028b in 0x7b784d01 and babydogecoin 0xe1b05dbb in 0x862d543b; 0x7b6a1f87's 0xc0dcad59 (block 48728494) repeated it on BITDOG, whose router still pointed at the scavenger. The copies have different deployers and randomised identifiers, so their code hashes differ; BABY and BITDOG verify with the same changeRouterVersion body. The scavenger's deployer and operator have no earlier transactions, and the only earlier direct calls of 0xf5361ad4 on BABY and BITDOG are BABY's deployer crediting its own wallet 0x04af75fd through the hidden branch (0xe5ab231b, 0xe92b986d), the backdoor's privileged use.",
+    "Reset: BABY's deployment. The only later state change the exploit read is a holder balance; the pair's liquidity is only where the WBNB sat, not a path the exploited function trades through.",
+    "The tokens are scam templates (the hidden balance branch is the deployer's backdoor), as with FlyLong (incidents/56/0x45f6a7df...); the attackers are outsiders. Loss: the pairs' WBNB in 2022 (6.43, 2.26, 2.44 and 1.38 USD) and BITDOG's own BNB balance in 2025 (1,260.17 USD), at DefiLlama's price."
+  ]
+}
