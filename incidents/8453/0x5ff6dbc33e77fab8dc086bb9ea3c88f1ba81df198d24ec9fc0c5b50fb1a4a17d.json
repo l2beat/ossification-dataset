@@ -1,0 +1,45 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Veil Cash",
+  "name": "Veil Cash 0.1 ETH pool Groth16 verifier with gamma equal to delta accepts forged proofs",
+  "summary": "Veil Cash's legacy Tornado-style pool Veil_01_ETH 0xd3560ef6 on Base checks withdrawals with the snarkJS Groth16 Verifier 0x1e65c075, fixed as an immutable in its constructor. The verifier's verification key sets delta2 to the same point as gamma2, so the pairing check collapses and anyone can build a proof that verifies for arbitrary public inputs. The pool also accepts any nullifier hash it has not seen and any known root. In one contract-creation transaction the attacker 0x49a7ca88 made 29 withdraw() calls with fabricated nullifier hashes 0xdead0000 to 0xdead001c and the current root, each paying 0.1 ETH to itself, and emptied the pool of 2.9 ETH without having deposited.",
+  "targets": [
+    {
+      "address": "0xd3560ef60dd06e27b699372c3da1b741c80b7d90",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xfc7ee62ed8ab1ffa4d56e7f2176389bd8befb6fcb23b5619dee67ab6a5cce71f"
+      }
+    },
+    {
+      "address": "0x1e65c075989189e607ddafa30fa1a0001c376cfd",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x456b07326cacb48a076a4ba25dc3e43a4dbdb0d61b42c42558e9f36f342cc672"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 5699.91,
+    "assets": [
+      {
+        "symbol": "ETH",
+        "amount": "2.9",
+        "usd": 5699.91
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://rekt.news/the-unfinished-proof",
+    "https://coinsbench.com/forging-zksnark-proofs-via-misconfigured-verification-keys-the-veil-01-eth-exploit-2a6bb7d0078b",
+    "https://basescan.org/address/0xd3560ef60dd06e27b699372c3da1b741c80b7d90#code",
+    "eip155:8453:0x42019ae0532a25e40068fa16d2c7e3a9ce006f0b872d84ae5b4540b368a0268c",
+    "eip155:8453:0x5a16ada9fbb068cc2492df57694b25ea56734eb6599c8f269767a23d10e0d162"
+  ],
+  "notes": [
+    "Reset: the pool is not upgradeable and its deployment 0xfc7ee62e (block 24532655, 2025-01-02) fixed the verifier as an immutable; the verifier 0x1e65c075, deployed 94 blocks earlier by the same deployer 0x703bd6df, carries the gamma2 = delta2 key in its bytecode. The pool's later writes are deposits through the validator contract (Merkle tree slots and roots), live values the forged proof only had to quote (rule 8); the validator pointer gates deposits, not withdraw().",
+    "Earliest exploit: the pool emitted 371 Deposit and 371 Withdrawal events up to the anchor's block. Before the anchor the cumulative withdrawals never exceed the cumulative deposits, and none of the 342 earlier nullifier hashes is below 2^200, while the anchor's 29 are 0xdead0000-0xdead001c. The attacker EOA 0x49a7ca88 sent only the anchor before forwarding the 2.9 ETH (0x287db126); it later sent 2.5 ETH and 0.01 ETH back to Veil's 0x9e12ec45 (0x5a16ada9, 0x499c9c55), and Decurity's 0x46c403e3 sent rescued funds from the other legacy pools there (0x42019ae0). Those rescues returned their proceeds to the protocol, so they are not exploits (rule 5), and the returns are not subtracted (rule 11). FoomCash's similar exploit days later used its own verifier deployment, so it is a separate incident (rule 4).",
+    "Loss: the pool's 2.9 ETH, its whole balance, paid out by the 29 forged withdrawals, at DefiLlama's ETH price at the anchor (loss.mjs with the pool as victim)."
+  ]
+}

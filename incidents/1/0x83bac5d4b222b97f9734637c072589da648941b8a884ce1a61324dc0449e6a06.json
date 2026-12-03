@@ -1,0 +1,49 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Gondi",
+  "name": "Gondi PurchaseBundler executeSell gives back any approved NFT to the caller",
+  "summary": "Gondi's Sell & Repay PurchaseBundler 0xc10472ac, deployed 2026-02-20, exposes executeSell(currencies, amounts, collections, tokenIds, marketplace, executionData, swapData). It only checks that each executionData entry decodes to a LoanRepaymentData naming the same collection and token id, then sends executionData to MultiSourceLoan 0xf41b389e's multicall and finally runs _givebackNFT, which transfers the NFT from whoever owns it to the caller. It never checks that the entry is a repayLoan call, that the loan exists or that the caller is its borrower. The attacker's contract 0xe95e3cfc passed a getUsedCapacity(address,uint256) view call (0xacb1dfdb) whose arguments decode as the wanted collection and id, so the multicall did nothing and the bundler moved the NFT out of any wallet that had approved it for Sell & Repay. The anchor ran 39 such calls and took 39 NFTs (22 Art Blocks, 5 KnownOrigin, 5 Doodles, a BAYC, a Beeple Spring Collection piece and others); three more transactions took five more.",
+  "targets": [
+    {
+      "address": "0xc10472ac1bf9f2e58ff2c83596b4535334c90814",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xbe7201e675e7c7dbb3533160a976e42d9bcbdcb61f78ac2a1cd5aac17af1898b"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:1:0x7d79f8b3789d77f50bdee017359b26064a10cea5106fef1a3c4d671eaecfdef4",
+    "eip155:1:0x0089f51edf53299ad357229ec4614efc57b3fcd3f395d088f33ce9a9261d2820",
+    "eip155:1:0x40a0afb3e8fcba334ac078c4681b2513389d760aa4ac682831ac4ebabd598df3"
+  ],
+  "loss": {
+    "usd": 107294.93,
+    "assets": [
+      { "token": "0xfbeef911dc5821886e1dda71586d90ed28174b7d", "symbol": "KODA", "amount": "5", "usd": 35777.16 },
+      { "token": "0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270", "symbol": "BLOCKS", "amount": "22", "usd": 25460.12 },
+      { "token": "0xd3f9551e9bc926cc180ac8d3e27364f4081df624", "symbol": "ACK", "amount": "1", "usd": 16531.22 },
+      { "token": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d", "symbol": "BAYC", "amount": "1", "usd": 12214.22 },
+      { "token": "0xdd012153e008346591153fff28b0dd6724f0c256", "symbol": "BEEPLESPRINGCOLLECTION", "amount": "1", "usd": 8569.87 },
+      { "token": "0x8a90cab2b38dba80c64b7734e58ee1db38b8992e", "symbol": "DOODLE", "amount": "5", "usd": 4896.83 },
+      { "token": "0xe012baf811cf9c05c408e879c399960d1f305903", "symbol": "KODA", "amount": "1", "usd": 1249.22 },
+      { "token": "0x524cab2ec69124574082676e6f654a18df49a048", "symbol": "LP", "amount": "1", "usd": 937.51 },
+      { "token": "0xa471f4da9b79645f4f5358e102c62f59c1329aa5", "symbol": "BRTHK", "amount": "1", "usd": 868.44 },
+      { "token": "0x5137cfb461d24040f5ce6b85d860c47a24f85412", "symbol": "REF", "amount": "1", "usd": 790.34 },
+      { "token": "0xb932a70a57673d89f4acffbe830e8ed7f75fb9e0", "symbol": "SUPR", "amount": "5", "usd": 0 }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://revoke.cash/exploits/gondi",
+    "https://www.theblock.co/post/392909/nft-platform-gondi-moves-users-whole-230000-contract-exploit",
+    "https://blockeden.xyz/blog/2026/03/18/gondi-nft-lending-exploit-230k-sell-repay-bypass-78-nfts-art-blocks-doodles/",
+    "https://etherscan.io/address/0xc10472ac1bf9f2e58ff2c83596b4535334c90814#code",
+    "eip155:1:0x3962b23eea72e6b717f359720faa7e9b04852c788b51fb80dc47879676fe79fb"
+  ],
+  "notes": [
+    "Reset: PurchaseBundler is not a proxy; its deployment 0xbe7201e6 (block 24494754, 2026-02-20) set the MultiSourceLoan, marketplace and currency managers in the constructor. The marketplace the attacker named, Seaport 1.6 0x0000000000000068f116a894984e2db1123eb395, was already on the shared marketplace whitelist 0x307521f9 before the deployment (its only later change, 0x97d866cc, added the TWAP quoter 0xfdfc69be), and victims' setApprovalForAll to the bundler only sets exposure (rule 8). Gondi says the flaw came with the Sell & Repay update deployed that day.",
+    "Earliest exploit: the bundler emitted SellAndRepayExecuted in 24 transactions before the anchor, and the older PurchaseBundler 0x1fba5317 (deployed 2026-01-26) in 13; the third bundler, 0x1cef7ea7 (deployed 2026-02-20), emitted none. In every one of those 37 the multicall ran repayLoan (0x08910dce), sometimes followed by emitLoan, i.e. a real loan repayment. The anchor (block 24618641, 2026-03-09 08:12 UTC) is the first with the getUsedCapacity payload. Afterwards the bundler's only events are the attacker's 0x7d79f8b3 (one Koda from 0xea94dace) and 0x0089f51e (three SuperRare from 0xc53f9771), a real repayment 0x3962b23e (in refs), and 0x40a0afb3 by 0x0873142e, which took a fourth SuperRare token (31846) from 0xc53f9771 with the same payload and kept it. The attacker's later attempt 0x436cda00 reverted. The reports' 78 NFTs and 44 Art Blocks match the anchor's 78 ERC-721 Transfer events, each NFT moving victim to attack contract to attacker EOA (22 Art Blocks twice); the bundlers' events give 44 NFTs. HyperEVM bundlers were not located; the attacker EOA has no HyperEVM transactions.",
+    "Loss: the NFTs have no DefiLlama price, so they are valued at what the attacker realised (rule 12). EOA 0x8d171c74 sold 16 of its 43 NFTs within an hour of the anchor: 15 by accepting Seaport bids for 35.8625 WETH (blocks 24618827-24618968) and KnownOrigin 54218 to a buyer of its listing for 17.91 ETH (0xf1b16186), 53.7725 ETH in all, priced at DefiLlama's ETH rate at each sale ($1,989 to $1,998). It later deposited 53.7 ETH into Tornado Cash. The 27 NFTs it never sold (19 Art Blocks, 4 KnownOrigin, 4 SuperRare) and the copycat's SuperRare carry quantity only, so the total is a lower bound; Blockaid's estimate is about $230,000. Gondi's buybacks and returns of recovered NFTs are not subtracted (rule 11)."
+  ]
+}

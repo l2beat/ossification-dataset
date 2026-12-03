@@ -37,18 +37,6 @@
       "no record yet"
     ]
   },
-  "arbitrum:2026-03-28:vtswaphook-pre-fee-reserve-update": {
-    "name": "VTSwapHook pre-fee reserve update",
-    "date": "2026-03-28",
-    "refs": [
-      "eip155:42161:0x61a37afac7991e25391d72846819644a0938ce20ebab25ccf3a1123e1bb9459d",
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-03/VTSwapHook_exp.sol"
-    ],
-    "note": "VTSwapHook priced its nonlinear VT/T curve on fee-adjusted amounts but wrote back reserves using the full pre-fee specified amount, so alternating an exact-input ATH->vATH swap with an exact-output vATH->ATH swap left the caller with positive Uniswap V4 PoolManager deltas in both currencies. Victim 0xbf4b4a83708474528a93c123f817e7f2a0637a88.",
-    "missing": [
-      "no record yet"
-    ]
-  },
   "arbitrum:2026-11-13:pool-party": {
     "name": "Pool Party snapshot position rewrite",
     "date": "2026-11-13",
@@ -99,19 +87,6 @@
     "note": "Base proxy reportedly launched with empty upgrade authorization, was taken over within three blocks, then received unrestricted minting logic nine days later. Reported loss realized loss unquantified.",
     "missing": [
       "no record yet"
-    ]
-  },
-  "base:2026-02-20:veil-cash": {
-    "name": "Veil Cash Groth16 verifier gamma == delta forged withdrawals on Base",
-    "date": "2026-02-20",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "https://rekt.news/the-unfinished-proof"
-    ],
-    "note": "In cohort if confirmed: the deployed Groth16 verifier had gamma and delta set to the same point, so proofs could be forged; the attacker made 29 withdraw() calls with fabricated nullifiers (reported as 0xdead0000..0xdead001c) on the legacy 0.1 ETH pool, taking 2.9 ETH (about 5.7k USD), later returned (not subtracted, rule 11). The pool address is not published; a Tornado-style Withdrawal(address,bytes32,address,uint256) log scan of Base blocks 42.2M-42.7M found none, so the legacy pool uses another event. FoomCash (Mar 2026) reused the same verifier bug with its own verifier deployment (separate codebase).",
-    "missing": [
-      "identify Veil's legacy 0.1 ETH pool and verifier on Base (Decurity rescue tx or Veil's contracts repo) and the first forged withdrawal",
-      "reset = verifier deployment or the pool's verifier pointer; scan for earlier forged withdrawals"
     ]
   },
   "blast:2024-05-09:bloom": {
@@ -355,22 +330,6 @@
       "whether the circuit behind verifier 0xb7142e82 is unsound (accepts a GRANDPA finality it should reject, an EVM-encoded verifier defect: record) or Vara validator keys signed a fake future block (keys: exclude); the verifier is not malleable in its public inputs (checked). Next: a Gear/Vara post-mortem or the Vara-Eth bridge prover repo (gear-tech/gear ethereum bridge circuits) for an issue/fix around 2026-10-19, and whether a new verifier or validator-set rotation followed; then record with anchor 0x0cefa328 or exclude"
     ]
   },
-  "eip155:1:0x19142ec9ed9030b70ba6fa1f353b69db4559982a2923aba26941d98376d880d7": {
-    "name": "Flooring Protocol V2 BT404 fpTokens: truncated NFT id ownership flaw",
-    "date": "2026-06-07",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "https://en.cryptonomist.ch/2026/06/08/yuga-labs-nft-rescue-operation/",
-      "https://nftevening.com/white-hats-rescue-500k-nfts-flooring-protocol-exploit/",
-      "https://forklog.com/en/yuga-labs-rescues-500000-worth-of-nfts/",
-      "https://www.kucoin.com/news/flash/asterix-attack-shares-similarities-with-flooring-protocol-and-bmp-vulnerabilities"
-    ],
-    "note": "Located onchain (Ethereum). Earliest exploit found: eip155:1:0x19142ec9ed9030b70ba6fa1f353b69db4559982a2923aba26941d98376d880d7 (block 25266606, 2026-06-07T16:07Z, EOA 0x5a0416fbafc21d8f45a355e6ca6fd66f2aca2e49), against fpES. Targets: fpES base proxy 0x000000002df8b5c1deb6a6637f4ff4e449860b83 (code BT404OG 0x00000000ecbb8edc9c6871c36df6ff577a248d4a) and its mirror proxy 0x00000000f6d6d17828d0ba890fdccc9cf48e2ee5 (code BT404MirrorOG 0x0000000011420846a00c2d14a548b81c1709d162). resets.mjs: both created with those implementations in 0x74f00a3c7d68a03367ea3acda9d44201806c1e378e004a639c12e4b626bdd7d1 (block 20482055), with no route change before the exploit, so the age is about 669 days. Earlier-exploit scans: across all 33 Flooring V2 base tokens from block 20009906 to 25266605, no Transfer above 1e6 tokens (50,620 logs), and no mirror event with an id of 2^160 or more before the anchor (119,383 logs). The protocol upgraded all 33 mirrors at blocks 25270682-25270696 and then moved the remaining NFTs to 0xed216b45b6e66847aaa891e5be124e0ab2c60a41. Separate incident from Asterix (incidents/1/0x09c742bc...): different codebase (Flooring's BT404, not DN404), different deployments, different attackers (rule 4). BitmapPunks (BMP 0xbbbb2d4d765c1e455e4896a64ba3883e914abbbb) showed no anomalous transfers in blocks 25250000-25290000, so no exploit of it was found. Campaign: 155 transactions with oversized ids on the mirrors up to the fix, from 15 senders. Two of them (0x52dc1402b1606d89352a9df22addc6e7d0dda646: 0x89836e06407d098e06c926ac0a344c9725ebf6c2d62a2d8d45ce26dc67927c97 and 0x5faa626ace5d063ba0d750ff973fce0f85afcf5ac8aec01ad26c32e022fe87e1) are Yuga Labs' rescue, which reports say is held for return. Loss so far: loss.mjs with the 18 fpToken/WETH Uniswap v3 pools as victims over the 153 non-rescue transactions gives 146.22 WETH (237,580 USD). NFT depletion is not settled.",
-    "missing": [
-      "Settle the NFT part of the loss. The pools' fpToken outflows are netted by the attackers' unbacked inflows in the same transactions, so loss.mjs cannot measure them. Count the NFT ids the exploiters acquired in the 153 transactions (the mirrors' 4-topic Transfer events into exploiter addresses, plus ids taken through Exchange events), or count the original NFTs that left the mirrors to them before the fix. Value them at the fpToken/WETH pool prices at block 25266605 (for example fpPPG 7.009 ETH, fpMIL 1.093 ETH, fpCLNX 0.340 ETH, fpDGOD 0.229 ETH). A first count found 1,971 original NFTs reaching exploiter addresses (about 426 ETH at those prices), but it mixes in copycats' later market purchases and needs a consistent rule.",
-      "Decide whether 0xc0ffeebabe5d496b2dde509f9fa189c25cf29671 (5 transactions) returned its proceeds, which would make it an affiliated rescue, and list the follow-up unwrap transactions of attacker 0x5a0416fb's helper contracts (selector 0xcb082c2d, blocks 25266781-25269797) in the campaign."
-    ]
-  },
   "eip155:1:0x1b4730e715286862042def956d5aaa6a53203ee02b97ea913de73fa462e48f90": {
     "name": "BUBAI",
     "refs": [
@@ -414,22 +373,6 @@
     ],
     "missing": [
       "no record yet"
-    ]
-  },
-  "eip155:1:0x83bac5d4b222b97f9734637c072589da648941b8a884ce1a61324dc0449e6a06": {
-    "name": "Gondi Sell & Repay Purchase Bundler moves approved NFTs without caller check",
-    "date": "2026-03-09",
-    "refs": [
-      "https://api.llama.fi/hacks",
-      "https://revoke.cash/exploits/gondi",
-      "https://www.theblock.co/post/392909/nft-platform-gondi-moves-users-whole-230000-contract-exploit",
-      "https://blockeden.xyz/blog/2026/03/18/gondi-nft-lending-exploit-230k-sell-repay-bypass-78-nfts-art-blocks-doodles/"
-    ],
-    "note": "Reported: Purchase Bundler of the Sell & Repay update (deployed 2026-02-20, six bundlers on Ethereum and HyperEVM) did not verify that the caller owned/borrowed the NFTs and used standing approvals; about 40 txs drained 78 NFTs (about 230k USD) from Mar 9 08:12 UTC. 0x83bac5d4 (block 24618641, 2026-03-09 08:12:11) is the reported first drain: from 0x8d171c74 to contract 0xe95e3cfc, moving NFTs of 0xfbeef911 and 0xa7d8d9ef (Art Blocks) out of 0xfaa9dccf with contract 0xc10472ac emitting 0xa27cb51f per item.",
-    "missing": [
-      "confirm 0xc10472ac is the Purchase Bundler, read its verified source for the missing caller check and its deployment/route reset",
-      "scan the bundlers (Ethereum and HyperEVM) for earlier drains and list the ~40 campaign txs",
-      "value the 78 NFTs at sale proceeds or floor at transfer time (rule 12)"
     ]
   },
   "eip155:1:0x95c1604789c93f41940a7fd9eca11276975a9a65d250b89a247736287dbd2b7e": {
