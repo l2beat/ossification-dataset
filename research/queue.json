@@ -32,37 +32,17 @@
       "if found: anchor on the takeover initializer call (rule 10) and measure realised loss from the minted EDEN sales"
     ]
   },
-  "bsc:2021-10-01:autoshark-fins-swap-mining": {
-    "name": "AutoShark FINS swap-mining",
-    "date": "2021-10-01",
-    "note": "Press reports an AutoShark FINS swap-mining exploit around 2021-10-01/02 of about $581k, separate from the 2021-10-29 JAWS minter incident; possibly what DefiLlama's $580k AutoShark figure refers to.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "bsc:2021-10-31:wrapped-banano-bridge-bnb-chain-polygon": {
-    "name": "Wrapped BANANO bridge (BNB Chain/Polygon)",
-    "date": "2021-10-31",
-    "note": "chain-agnostic receipts and a shared signer reportedly allowed cross-chain replay, minting 577,400 wBAN on BNB Chain and 3,169,000 on Polygon through 2021-11-01. Reported loss 3,746,400 unbacked wBAN.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "bsc:2022-04-11:marvin-inu-bridge-ethereum-bnb-chain": {
-    "name": "Marvin Inu bridge (Ethereum/BNB Chain)",
-    "date": "2022-04-11",
-    "note": "conflicting reports describe either a bridge-contract flaw or private-key compromise; withdrawal, mint and signer transactions need classification. Reported loss 110 ETH; approximately $350k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "bsc:2023-12:hnet": {
-    "name": "HNet",
+  "blast:2024-07-30:anzen-finance": {
+    "name": "Anzen Finance Blast vault USDz drain",
+    "date": "2024-07-30",
     "refs": [
-      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-12/HNet_exp.sol"
+      "https://x.com/AnzenFinance/status/1818359128542319069",
+      "https://hacked.slowmist.io/search/?q=Anzen"
     ],
+    "note": "Anzen (X, 2024-07-30): 'At Jul-30-2024 03:44:27 PM +UTC the Blast vault was exploited by a whitehat hacker for 500k USDz due to an error in our Blast vault contract'; the whitehat returned 450k USDC on Base (0x31254097e80dd54ee88d6aa070e69d2b7c1b673ca227f0f1439b91acf3e8c4ed, from 0xdc796a844b22c38052ed752d2e2c225cac5d643f to 0x18b7d4d572ffbf644cfc2659ed5d2a420e2ad582) and kept a 50k bounty. That EOA has nonce 0 on Blast. Blast block for 15:44:27 UTC is about 6772226; receipts of blocks 6772196-6772256 show no 4e5-6e5 token transfer (18 or 6 decimals). Etherscan v2 and Routescan do not serve Blast (81457); BLAST_RPC_URL works.",
     "missing": [
-      "no record yet"
+      "Find Anzen's Blast vault and USDz token addresses (Anzen docs or DefiLlama adapter), then the exploit tx near 2024-07-30 15:44 UTC and the defect.",
+      "Decide rule 5: the exploiter was contacted afterwards and returned 450k of 500k for an agreed 50k bounty; decide whether that is an affiliated rescue (exclude no-exploit/no-loss) or an unaffiliated exploit with a later recovery (record gross 500k per rule 11)."
     ]
   },
   "bsc:2024-12-12:maat": {
@@ -119,6 +99,17 @@
       "reset: find the tx that set publicAllowed true (read publicAllowed() at blocks before 21198617 and before 43725408; if it was set after 0x2c06ef9e, that config write is the reset, otherwise the upgrade 0x2c06ef9e at block 21198617 is)",
       "loss: per transaction, the ReserveFund's (and ProtocolFeeRemover's / WMATIC-HOPE LPs') net depletion after netting the WMATIC and HOPE the attacker itself pushed through the WMATIC/HOPE pair and the fee-LP burn in the same transaction (rule 11), over the whole campaign from 0x3d5ab4af to block 49419073; WETH/WBTC/ICE/TITAN sales need pricing too",
       "attribution: list the senders of the ~100 sandwiched transactions and confirm none is Firebird's strategist/owner (its own sellTokensToUsdc calls through the thin pair would be the defect without an attacker)"
+    ]
+  },
+  "eip155:137:0x9e08775105dda237cbea307a8160c15dc9d30e8906cff4ccfae62825c44fcdb8": {
+    "name": "Wrapped BANANO (wBAN) cross-chain receipt replay (BNB Chain/Polygon)",
+    "date": "2021-11-05",
+    "refs": [
+      "https://medium.com/banano/wrapped-banano-wban-bridges-rekt-post-mortem-80a66e1802d5"
+    ],
+    "note": "wBAN proxy 0xe20b9e246db5a0d21bf9209e4858bc9a3ff7a034 has the same address on BSC (created block 7921830) and Polygon (block 18548281), both running implementation 0x7a654d7baa1445b55f626d07e5816ce5bd2d853c (WBANToken, verified on BscScan) until the fix (BSC Upgraded 0x74c485ed, block 12457093, 2021-11-07). mintWithReceipt(recipient, amount, uuid, v, r, s) 0x05b084df signs keccak(abi.encode(recipient, amount, uuid)) with no chain id or contract address and accepts any MINTER_ROLE signer, so a receipt used on one chain is valid on the other. Matching (recipient, amount, uuid) mints on both chains (Etherscan v2 txlists, 4,431 BSC and 5,140 Polygon mintWithReceipt): 22 pairs; the second use of each is a replay. Earliest replay: Polygon 0x9e087751 (block 21001389, 2021-11-05 06:16 UTC, 7 wBAN, 0x70ebc8b2596f023f94c4790df06510265b045f14, of a 2021-10-21 BSC receipt). Then 0xad5f324f5817b388bfc999b22e7e231b0cbd5148 replayed 19 BSC receipts on Polygon in blocks 21001975-21004713 (up to 650,000 wBAN each), 0xeca9d9cc978532c1be337a57a28b56cdb6a293ba replayed 500,001 (0xb3c9bcbf, block 21008851), and 0x70ebc8b2 replayed a Polygon receipt of 669,094 on BSC (0x60c3ae26, block 12386455). Replayed totals: 3,138,194 wBAN on Polygon, 669,094 on BSC (the lead reports 3,169,000 and 577,400). The post-mortem page refused automated fetch (403).",
+    "missing": [
+      "Confirm from the post-mortem whether all excess wBAN came from cross-chain replay (vs also the backend's forked-Banano-transaction bug), then measure loss: what the replayers realised selling unbacked wBAN into wBAN pools on Polygon and BSC (and BAN withdrawn via swapToBan, which is non-EVM), at prices at sale time (rule 12). Targets: proxy 0xe20b9e24 on both chains with code 0x7a654d7b; reset = proxy creation on each chain (the Polygon deployment 0x8a87d6b2, block 18548281, is the later one; check MINTER_ROLE grant to the shared signer as a config reset)."
     ]
   },
   "eip155:1:0x0cefa3282d9941e918c136fa5699a7e1cda1b94d427d5d3102bed0ba51561a65": {
@@ -353,6 +344,18 @@
       "Loss: WECOIN has no DefiLlama price and roughly 2.9B WECO was overpaid; value it at what the loopers realised selling WECOIN (rule 12). Next step: list the loopers' WECO sales into the WECO pairs from block 33494989 and sum the proceeds."
     ]
   },
+  "eip155:56:0x49898a3327242a6aa7c5d9566df35c662ec486ccdb98fcb1c8292f604f3868cf": {
+    "name": "AutoShark FINS swap-mining wash-trade reward farm",
+    "date": "2021-10-01",
+    "refs": [
+      "https://twitter.com/peckshield/status/1444102942689148933",
+      "https://hacked.slowmist.io/search/?q=AutoShark"
+    ],
+    "note": "PeckShield: swap mining exploited in a flurry of txs for 3.18M FINS, swapped to 1,388 BNB (~581k USD). Onchain (BSC): attacker EOA 0x587addc9363c93e2693708687e6898c28c8c5d9f deployed contract 0x9f67b982526ba4cf2fee886842579d2dca414761 (0x7b3af517, block 11402892). Cycles 2021-10-01 21:10-21:18 UTC: 0x12619691 (38M gas, ~202 WBNB<->USDC swaps through FinsSwap pair 0x84d455d0b1ffb0b488cbd1f4b098f076e5628065 with Venus-borrowed capital, each emitting Rewarded on SwapFeeReward proxy 0xb817f55bff9e8a3bf50601fc089cd439d3480084, impl 0x5f9cf289df23bc93855bb0e3adfd7b40c2ef11c1, verified), then Boop()/withdrawAll 0xb963eabc minting FINS (0x1b219aca875f8c74c33cff9ff98f3a9b62fcbff5) staked to 0xee8c659c, then 0x9a956f27 unstake+sell into FINS/WBNB pair 0x14b5a6d26577970953f9e6608d6604e4676ac5b7. First successful accrual 0x49898a33 (block 11403613; 0xafaffaba and 0xfb060be4 reverted); mints 149,892 / 279,560 / 502,618 / 834,685 / 1,213,348 FINS in 0xbba9ec76, 0xb4d49c9d, 0x2aaad8cc, 0xbd4b76c1, 0x17411c9f. SwapFeeReward.swap credits fee x oracle price x percentReward/100; pair pid 19 has percentReward 100, oracle 0x3a15f7991741b7c447bf5571ab7b7f10140c0607, targetToken FINS, currentPhase 650.",
+    "missing": [
+      "Decide defect vs no-defect: does the reward exceed the fee the attacker actually paid because of a code flaw (oracle 0x3a15f799 consult manipulable within the tx, getSwapFee vs the pair's real fee, LP fee recapture), or is it plain wash-trading of a reward set at 100% of fees (no-defect, as Grizzifi)? Next: trace 0x49898a33, sum the fees paid to pair 0x84d455d0 vs Rewarded quantities at the oracle price, and read oracle 0x3a15f799's consult; then compute loss as FINS realised by the attacker (rule 12) and set reset on the pair listing/percentReward config or proxy upgrade."
+    ]
+  },
   "eip155:56:0x5446bf2b57749abdab01813a50ce36246177f3437599f3a56bc1554f596b2c3a": {
     "name": "EXcommunity",
     "date": "2024-05-28",
@@ -474,14 +477,6 @@
       "sum per-transaction victim WETH/WBNB/WAVAX depletion over all ~17 attack transactions (Base 0xfa11f489: 4.6977 WETH) and run resets on the victim deployments"
     ]
   },
-  "ethereum:2020-11-02:axion": {
-    "name": "Axion",
-    "date": "2020-11-02",
-    "note": "DefiLlama: infinite mint (token & share accounting), Ethereum. Reported loss $500k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
   "ethereum:2021-03-01:nimbus": {
     "name": "NimbusPair swap K check scales balances by 10000 but reserves by 1000",
     "date": "2021-03-01",
@@ -500,12 +495,17 @@
       "loss over the whole campaign: the 2021-03-01 drains (six transactions above), any earlier over-withdrawals that count, and the 2021-09-15 drains; NBU and NWETH may need realised-value pricing"
     ]
   },
-  "ethereum:2021-06-29:thorchain-bifrost-ethereum-integration": {
-    "name": "THORChain Bifrost Ethereum integration",
-    "date": "2021-06-29",
-    "note": "Bifrost reportedly treated an ERC-20 whose symbol was ETH as native ETH; root cause is offchain Bifrost parsing rather than EVM bridge code. Reported loss approximately $140k.",
+  "ethereum:2021-06-13:zapper-deprecated-polygon-bridge-zap": {
+    "name": "Zapper deprecated Polygon Bridge Zap approval drain",
+    "date": "2021-06-13",
+    "refs": [
+      "https://medium.com/zapper-protocol/post-mortem-polygon-bridge-vulnerability-cb8029275622",
+      "https://revoke.cash/exploits/zapper",
+      "https://thedefiant.io/zapper-zaps-its-own-vulnerability-before-hackers-do"
+    ],
+    "note": "Zapper's post-mortem: a deprecated Polygon Bridge Zap on Ethereum (no pause function) accepted insufficiently validated calldata while holding users' unlimited approvals; Zapper whitehat-rescued the funds on 2021-06-13. Revoke.cash: a bot copied Zapper's first rescue 25 seconds later for 465k USD and returned it after samczsun's contact, and a second bot took about 367k USD over the following nineteen months, not returned. Zapper's rescue and the returned 465k are affiliated rescues (rule 5); the second bot is an unaffiliated exploit with a permanent loss. Contract address and txs not yet found (Etherscan name search for the zap returned nothing).",
     "missing": [
-      "no record yet"
+      "Identify the deprecated Polygon Bridge Zap contract on Ethereum (Zapper's post-mortem or the rescue tx of 2021-06-13), then list the second bot's transferFrom drains (Transfer events from approvers through the zap after the rescue), anchor on the first unaffiliated drain (the copy bot returned funds; check whether it counts as affiliated), and measure loss per rule 11."
     ]
   },
   "ethereum:2024-09-11:inferno": {
@@ -524,9 +524,14 @@
   "ethereumpow:2022-09-16:omnibridge-replay-on-ethereumpow": {
     "name": "OmniBridge replay on EthereumPoW",
     "date": "2022-09-16",
-    "note": "pre-fork bridge message reportedly replayed because a stored legacy source-chain identifier did not bind verification to execution CHAINID. Reported loss 200 ETHW.",
+    "refs": [
+      "https://blocksec.com/blog/reveal-the-message-replay-attacks-on-ethereum-po-w",
+      "https://cointelegraph.com/news/ethw-confirms-contract-vulnerability-exploit-dismisses-replay-attack-claims"
+    ],
+    "note": "BlockSec: ForeignAMB 0x4c36d2919e407f0cc2ee3c993ccf8ac26d9ce64e (implementation 0x82b67a43b69914e611710c62e629dabb2f7ac6ab, Solidity 0.4.24) checks a message's destination chain id against uintStorage[SOURCE_CHAIN_ID] (sourceChainId() = 1 on ETHW today), not the CHAINID opcode, so validator signatures for Ethereum messages execute on ETHW. Their example: Ethereum 0xbddb0cc8bc9949321e1748f03503ed1a20dd618fbf0a51dc5734c975b1f8bdf5 and ETHW 0x9c072551861ce384203516f4d705176a2d2e262d5b571d853467425f1a861fb4 (block 15546423, ts 1663318185) by 0x82faed2da812d2e5cced3c12b3baeb1a522dc677, where mediator 0x88ad09518695c6c3712ac10a214be5109a655671 paid 200 WETH (forked WETH9, unwrapped to ETHW) to 0xa6439ca0fcba1d0f80df0be6a17220fed9c9038a; 200 ETHW = 2,645 USD at DefiLlama's 13.23 (coingecko:ethereum-pow-iou). RPC https://mainnet.ethereumpow.org (chain 10001) serves receipts and logs but no debug/trace and no historical state. The AMB emitted 74 RelayedMessage (0x27333edb) events in ETHW blocks 15537394-15560000, two before BlockSec's tx: 0xa2ff5ad22b38724cdb06bc4e16387879318eca1f95aa01897a1b177822ea4936 (block 15546272) and 0x0bc1c41285e9ef59876a455b6ee92133be53d39c56452fd122d1e64870fcdcc1 (block 15546346).",
     "missing": [
-      "no record yet"
+      "Decode the 74 post-fork ETHW relays (receipts only) to find the earliest replay that took value and the full campaign and per-tx loss (ETHW-valued assets only; most forked ERC-20s were worthless).",
+      "Methodology decision: the code was safe on Ethereum and became exploitable when the ETHW chain forked (block 15537394); decide whether the reset is the AMB's last pre-fork upgrade in shared history or the fork itself, and whether derive can run on chain 10001 without archive/trace (checks will be unverified)."
     ]
   },
   "heco:2023-01-12:lendhub": {
@@ -562,14 +567,6 @@
       "loss: the BTC/MUSD pool's (POOLS 0xda4662dc) net BTC and MUSD outflow to the attacker cluster over the campaign; Mezo states 2.257 BTC + 250,077 MUSD (~401k USD)"
     ]
   },
-  "polygon:2021-06:zapper-deprecated-polygon-bridge-zap": {
-    "name": "Zapper deprecated Polygon Bridge Zap",
-    "date": "2021-06",
-    "note": "deprecated Zap reportedly accepted insufficiently validated calldata while retaining approval access; permanent loss and threshold eligibility are unresolved. Reported loss approximately 25% of an undisclosed rescue amount temporarily captured.",
-    "missing": [
-      "no record yet"
-    ]
-  },
   "polygon:2024-10-24:cryptobottle": {
     "name": "Cryptobottle (Navigator's Adventage NAS/USDT swap pool)",
     "date": "2024-10-24",
@@ -583,46 +580,6 @@
       "Decompile Navigator's Adventage 0x5d6084bf (unverified) to confirm CertiK's mechanism (a publicly settable fixed-price flag in slot 0xe that skips the swap balance check) and whether the deployer's 0xeebe2e13 on 2024-10-20 or the attacker set that flag; that decides the defect, the reset and whether rule 1 (privileged config) applies.",
       "Decide whether the 2024-10-01 NA and 2024-10-22 CryptoCuvee drains are the same defect in the same codebase (rule 4, one incident anchored on 2024-10-01) or separate incidents (separate leads, each below or near $31k); compare their verified source with the 0x5d6084bf bytecode.",
       "Loss: net USDT0 depletion of 0x5d6084bf per transaction across the attacker's 0x2afcf480, 0xc3490263, 0xba7f9f7c, 0x6d15870c, 0x022305cf and 0xf3fef3a3 calls (loss.mjs, victims = 0x5d6084bf); CertiK says about $490k for 2024-10-24."
-    ]
-  },
-  "unknown:2022-09-21:bxh-cross-chain-bridge-separate-2022-incident": {
-    "name": "BXH cross-chain bridge, separate 2022 incident",
-    "date": "2022-09-21",
-    "note": "compensation records identify bridge loss distinct from LP and flash-loan events; signing-key versus EVM-code cause needs reconstruction. Reported loss amount unresolved.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "unknown:2024-01-22:bullran-index": {
-    "name": "Bullran Index",
-    "date": "2024-01-22",
-    "note": "missing permission control. Reported loss $310k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "unknown:2024-04-03:avolend-finance": {
-    "name": "Avolend Finance",
-    "date": "2024-04-03",
-    "note": "discrete rug or treasury drain. Reported loss $253k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "unknown:2024-04-28:ember-sword-nft-auction": {
-    "name": "Ember Sword NFT auction",
-    "date": "2024-04-28",
-    "note": "unverified auction-contract exploit. Reported loss $195k.",
-    "missing": [
-      "no record yet"
-    ]
-  },
-  "unknown:2024-07-30:anzen-finance": {
-    "name": "Anzen Finance",
-    "date": "2024-07-30",
-    "note": "protocol exploit; $450k returned. Reported loss $500k.",
-    "missing": [
-      "no record yet"
     ]
   },
   "unknown:2025-04-11:next-earth": {

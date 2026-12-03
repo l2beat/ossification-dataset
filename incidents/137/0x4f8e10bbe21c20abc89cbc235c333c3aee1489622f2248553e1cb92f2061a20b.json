@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Ember Sword",
+  "name": "Ember Sword land SaleProxy re-initializable through a storage collision, draining bidders' WETH approvals",
+  "summary": "Ember Sword's land SaleProxy 0x6f7b4c01 on Polygon is itself Ownable, so its owner address sits in storage slot 0, where the implementation SaleImplementation 0x2372919b keeps Initializable's _initialized and _initializing flags. The owner's second byte (0x6c) reads as _initializing = true, so initialize(nftAddress, tokenAddress, trustedForwarder) 0xc0c53b8b passes the initializer modifier for any caller. Three years after the 2021 land sale, 0x2ee30f9f re-initialized it in 0x4f8e10bb, and in 0x11a62441 attacker 0x268a6635's contract 0xf423d93d deployed 0x8869e6a1, which re-initialized it with itself as NFT contract and trusted forwarder and WETH as payment token, listed its own NFTs with sellProperty priced at what each approver could pay, and called purchaseProperty through itself as forwarder with each victim's address appended, so _msgSender() made the victim the buyer: 160 sale-contract approvers paid 60.37 WETH. Copycats repeated it in 578 more transactions until September 2026, taking 81.45 WETH in all.",
+  "targets": [
+    {
+      "address": "0x6f7b4c0121e68c06a22f46b3f7f3004c76c7d8ff",
+      "code": "0x2372919b17954d3415f6c5b543162215d6961453",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x5dd7054b681e79c56279d234b97714cc693f7c793e4a3b1ba23796a0e58f783b"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 262114.4,
+    "assets": [
+      {
+        "token": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+        "symbol": "WETH",
+        "amount": "81.448281556992057173",
+        "usd": 262114.4
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:137:0x11a62441b20e74d586e761885659c3cb45cbc447c89c73c5fd892a634cb8af76",
+    {
+      "chainId": 137,
+      "count": 578,
+      "from": 56335531,
+      "to": 94436357,
+      "selection": "transactions after block 56321235 in which SaleProxy 0x6f7b4c0121e68c06a22f46b3f7f3004c76c7d8ff emits Sold (0xa70b1a85) with a positive price paid by a buyer whose WETH allowance to the proxy was already non-zero at block 56321175"
+    }
+  ],
+  "refs": [
+    "https://hacked.slowmist.io/search/?q=Ember%20Sword",
+    "https://www.binance.com/en/square/post/2024-04-28-unverified-ember-sword-nft-auction-contract-vulnerability-detected-users-cautioned-7364618042609",
+    "https://polygonscan.com/address/0x6f7b4c0121e68c06a22f46b3f7f3004c76c7d8ff#code",
+    "https://polygonscan.com/address/0x2372919b17954d3415f6c5b543162215d6961453#code",
+    "eip155:137:0xaea4d8cdae7f09770a1e7bb930830b2abf743c0dcdd5a64bf1a491e2d6d1732a"
+  ],
+  "notes": [
+    "Defect: SaleProxy (verified) inherits OpenZeppelin's non-upgradeable Ownable, whose _owner occupies slot 0; SaleImplementation inherits OwnableUpgradeable, whose Initializable packs bool _initialized and bool _initializing into slot 0. Slot 0 has held the deployer 0x49f5ab0c...3a since the proxy's creation, so _initialized reads byte 0x3a and _initializing reads byte 0x6c, both true, and initializer() admits every call. initialize then rewrites OwnableUpgradeable's owner (slot 0x33), the trusted forwarder (0x65), nftAddress (0x66) and tokenAddress (0x67). With the caller as trusted forwarder, _msgSender() returns the last 20 calldata bytes, so purchaseProperty(nftId) 0x79d9c439 charges any WETH approver chosen by the caller.",
+    "Reset: the proxy's deployment 0x5dd7054b (block 14913572, 2021-05-25), whose constructor set the implementation 0x2372919b and wrote the owner into slot 0. The proxy emitted no Upgraded event and slot 0 kept the same value until the exploit; the first upgrade (0x4b231f19, block 82889997, February 2026) is long after the anchor. The approvals are the victims' exposure, not a reset (rule 8).",
+    "Anchor (rule 10): the earliest initializer call by an outsider. OwnershipTransferred events of the proxy are the deployment's two and then 0x4f8e10bb (block 56321176), where 0x2ee30f9f's contract 0x4bca4b9f re-initialized the proxy; slot 0x33 kept the deployer from block 14913573 until that block. It moved no WETH. 0x11a62441 (block 56321235, index 0) is the drain; 0xaea4d8cd in the same block (index 1, 0x736d0f9f) repeated it after the allowances were spent and moved no WETH.",
+    "Campaign and loss: Sold events of the proxy from block 56321000 onward number 4,555 in 637 transactions. Every buyer with a positive price is checked for a WETH allowance to the proxy at block 56321175: 1,260 of 1,261 buyers had one, from the 2021 land sale, and paid 81.448281556992057173 WETH in 579 transactions (60.366802486222869512 WETH in 0x11a62441); the remaining buyer, which approved later, paid 0.1 WETH and is not counted. No sale has buyer equal to seller. Each transaction is valued at DefiLlama's ETH price at its block time (3,239.87 USD for 0x11a62441, 195,580.59 USD), 262,114.40 USD in all; the 578 later transactions add 21.08 WETH (66,533.81 USD). Hundreds of further re-initializations by copycats moved no victim WETH and are not listed."
+  ]
+}
