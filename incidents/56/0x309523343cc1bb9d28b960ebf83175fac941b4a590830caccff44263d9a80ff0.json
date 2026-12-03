@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Freedom",
+  "name": "Freedom FREEB buyToken lets any caller spend the contract's BNB at any slippage",
+  "summary": "The FREEB proxy 0xae3ada87 ran implementation 0x8afebc32, whose buyToken 0x057466ea(amount, amountOutMin) has the proxy spend `amount` of its own BNB on FREE 0x8a43eb77 through PancakeSwap's swapExactETHForTokens with the caller's amountOutMin, and accepts any caller. The attacker 0x835b45d3 flash-borrowed 500 WBNB from DODO, bought FREE from the FREE/WBNB pair 0x24721ec0, called buyToken(120 BNB, 5 FREE) so the proxy bought 845.5 FREE at the inflated price, and sold its FREE back for 560.3 WBNB; it repeated this with 40 BNB three minutes later, and after the owner's first replacement implementation, which still accepted any caller, another attacker 0x2af9cb19 did the same with 27 BNB. The proxy paid 153.79 BNB net for FREE worth 54.43 BNB at the pool's post-transaction prices, a 99.36 BNB shortfall.",
+  "targets": [
+    {
+      "address": "0xae3ada8787245977832c6dab2d4474d3943527ab",
+      "code": "0x8afebc3244769a21504d73e94a56d56fe3698c25",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x041a77702899e0e14ee75488324833737661a648362eb0413585078eac6bad83"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 29110.24,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "99.359785409459800108",
+        "usd": 29110.24
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:56:0x27ecff719b12a27b264c7d7abcc6062c29c37d7f38dc4557ec8334261ddc26ea",
+    "eip155:56:0x24aca62c630866bf38c98521d5b39b69e55d1c4e976bee747e804e2adad38d53"
+  ],
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-01/Freedom_exp.sol",
+    "eip155:56:0x53fcae18755e4daebb0c03c5ea089fdfc3f0f2bfdd8bb835d9f3798e472474dd",
+    "eip155:56:0xd041b64f22a28829f373aae52bf57703cba54292eb1afe2a173a8cf7afeb243b"
+  ],
+  "notes": [
+    "The implementations are unverified; the defect is read from the traces and eth_call. Inside buyToken the proxy calls the PancakeSwap router's swapExactETHForTokens with value `amount`, amountOutMin from the second argument, path WBNB to FREE and itself as recipient. An eth_call of buyToken(0.1 BNB, 1) from 0x...dEaD at block 35123700 succeeds, as it does from the owner 0x563ed67c, who had called it three times with minimums of 5 and 500 FREE (0x39032fe7, 0xbf7314c7, 0x557457bc).",
+    "Reset: the proxy's upgrade to 0x8afebc32 in 0x041a7770 (block 35117104), about 5.5 hours before the anchor. The previous implementation 0xd330401b has no 0x057466ea selector, so buyToken first ran then. The owner upgraded to 0x2142ede2 in 0x53fcae18 (block 35123839), after the second attack, whose buyToken still succeeds from 0x...dEaD at block 35123840, and to 0xdfee720f in 0xd041b64f (block 35124829), which drops the selector; buyToken from 0x...dEaD reverts from then on.",
+    "Earlier exploits and campaign: buyToken existed only from block 35117104. The FREE/WBNB pair's Swap events paying the proxy from its creation (block 35032450) to the selector's removal (block 35124829) are the owner's three buys, the attacker's two transactions and 0x24aca62c (block 35124775), where 0x2af9cb19's contract 0x13cd8f72 flash-borrowed 100 WBNB and called buyToken(27 BNB, 5 FREE) on 0x2142ede2, a redeploy that left the flaw open.",
+    "Loss is the proxy's net depletion per transaction: BNB out minus the FREE it received in that transaction, valued at the FREE/WBNB pair 0x24721ec0's spot price after the transaction (its last Sync in the receipt), i.e. what the proxy could have realised (as in the SVT and SmartCredit records). 0x30952334: 97.8796 BNB out (net of 22.12 BNB that FREE's fee swaps paid back to it), 865.51 FREE at 0.021228 BNB = 18.3726 BNB, shortfall 79.5069 BNB (23,293.94 USD at DefiLlama's 292.98 USD). 0x27ecff71: 33.5221 BNB out (net of 6.48 BNB fee payback), 941.97 FREE at 0.020976 BNB = 19.7584 BNB, shortfall 13.7638 BNB (4,032.51 USD at 292.98 USD). 0x24aca62c: 22.3870 BNB out, 880.78 FREE at 0.018504 BNB = 16.2979 BNB, shortfall 6.0891 BNB (1,783.79 USD at 292.95 USD). Total 99.3598 BNB, 29,110.24 USD. In the attacker's two transactions 67.00 BNB went to the attacker, 60.32 BNB stayed in the pair and 4.09 BNB went to fee wallet 0x41b68c1d; 0x2af9cb19 kept 1.43 BNB."
+  ]
+}
