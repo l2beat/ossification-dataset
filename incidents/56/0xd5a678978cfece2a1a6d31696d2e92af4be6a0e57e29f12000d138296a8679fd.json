@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "EYEONTHESKY",
+  "name": "EOS reflection token burn() subtracts reflection units from the token supply",
+  "summary": "The EOS reflection token 0x6b9fb752 has a public burn() whose _burn bounds the amount by the caller's reflection balance _rOwned and subtracts it from _rOwned, but subtracts the same raw amount from the token-unit supply _tTotal, leaving _rTotal untouched. A reflection balance is about 1.4e55 times its token balance, so a holder of 0.066 EOS can burn almost the whole 700,000 EOS supply. The attacker burned 692,849.68 EOS-units, leaving _tTotal 2 wei above the token balance of the excluded account 0x44691b3f, so the rate collapsed the EOS/WBNB pair 0x8835e925 to 1 wei, and called the pair's sync(); a second burn(3) dropped _tTotal below the excluded balance, so _getCurrentSupply fell back to the full supply and the pair's balance reflated to 6,821 EOS over a reserve of 1. The pair's swap took that as input and paid out its whole 124.70 WBNB.",
+  "targets": [
+    {
+      "address": "0x6b9fb752ac6b37c20e975b2f5ffb38806be16a7e",
+      "reset": {
+        "kind": "config",
+        "tx": "0x617fd3f4aadf30ce65332cfac4ab98bfa0c20dcf758e15b81e09dfd9fcd60d34",
+        "address": "0x6b9fb752ac6b37c20e975b2f5ffb38806be16a7e",
+        "call": "0xcba0e99600000000000000000000000044691b3ffa835c9bdc5c904383fa83daa824e996"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 68523.27,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "124.702548070145220571",
+        "usd": 68523.27
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/2274cb13efa997e358ff3cf3166cb9cd2074514c/src/test/2026-11/EOS_exp.sol"
+  ],
+  "notes": [
+    "Target: the immutable EOS token, deployed 2021-05-14 (0x6d87fffa). Reset: the owner's excludeAccount(0x44691b3f) (0x617fd3f4, 2021-05-21), which put the distributor in _excluded; the reflation step needs an excluded account whose token balance exceeds the burned-down supply, since with no exclusion _getCurrentSupply never falls back and the pair's balance could only shrink. The other exclusion (0x4e36196d, 0x2e522cf8) holds nothing. The owner's later updateFee calls (2023-01-31, 2023-08-23) only raise transfer fees, which the burn, sync and swap path never charges. The EOS/WBNB pair was created and funded hours later (block 7615307); it is the victim and is only traded against, so its liquidity sets exposure, not the age.",
+    "No earlier exercise: across the pair's 2,118 Sync events from creation to the anchor the largest earlier WBNB drop is 12.10 WBNB (an ordinary 2021 sell), the pair's reserves were unchanged from block 25627503 (2023-02) to the anchor, and of the token's 3,100 Transfer events to the zero address before the anchor all but one are its own fee burns; the exception, the only earlier burn() call, is the owner's 300,000 EOS burn at block 7579191. The token has no PancakeSwap V2 pair with BUSD or USDT. The attacker's EOS was held since 2021 by the EIP-7702-delegated account 0xc7160525, which made both burn calls.",
+    "Loss is the pair's WBNB: 124.702548070145220572 before, 1 wei after, all sent to the attacker. The EOS left in the pair is not valued."
+  ]
+}

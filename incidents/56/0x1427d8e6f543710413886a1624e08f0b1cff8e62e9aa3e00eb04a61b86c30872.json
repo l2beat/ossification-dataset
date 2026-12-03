@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "GDC",
+  "name": "GDC v2 reserve-floor sell burns from the pair after referral callbacks",
+  "summary": "When the GDC/WBNB pair 0xe3349ca6 holds at most 21m GDC at the start of a taxed sell, GDCToken v2 0x39a90d08 enters reserve-floor mode: after swapping the 70% tax, it pays referral BNB through GDCMain 0x8955be30's onSellRewards, which sends raw calls to the seller's uplines, then burns from the pair as much GDC as the reserve distributor 0x3cf55c7c paid out (up to the full sell) and syncs, and only then credits the seller's 30% to the pair, unsynced. Neither the burn size nor the pair's balance is rechecked after the callbacks. With flash-borrowed WBNB the attacker bought the pair down to exactly 21m GDC and sold 41,048 GDC from an account bound to two EIP-7702-delegated uplines; inside their reward calls one pushed 1,520 WBNB into the pair and the other swapped the pair's GDC out to 0xdead until it held just over the sell amount. The floor burn left the pair 1,000 wei of GDC against all its WBNB, the 30% credit arrived as unsynced input, and one swap took the pair's 51.23 WBNB.",
+  "targets": [
+    {
+      "address": "0x39a90d082e19bd2ac30da6964d3d2fda50077777",
+      "reset": {
+        "kind": "config",
+        "tx": "0xe3115e4ed671f68da47c82efab4727c35e1c0ead6ca26f1de5091d363995e2f0",
+        "address": "0xe3349ca6ac1656e02b20b8d5a4c095e28255eb0a",
+        "slot": "0x8"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 34581.31,
+    "assets": [
+      {
+        "token": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "symbol": "WBNB",
+        "amount": "51.225527454207054005",
+        "usd": 34581.31
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/306edbb1f1e1d6b3c68b693b0f6c70e181cf116b/src/test/2026-11/GDC_exp.sol"
+  ],
+  "notes": [
+    "Target: GDCToken v2, immutable, deployed 2026-09-25 with its pair (0xe4d358c6). Reset: the owner's initializeLiquidity (0xe3115e4e, block 123904453), the pair's first liquidity, which writes its reserve slot from zero; the exploited sell path itself swaps, adds liquidity and burns through that pair (rule 8). It follows the other settings the path needs, all set in the first hour after deployment: the reward and company accounts, setDepositContract(GDCMain) at block 123872686 and setReserveDistributor at block 123872879. Later writes to the token are balances, cooldown timestamps and daily-deflation state.",
+    "A separate incident from the September GDC exploit (0xf12ccb68), which hit the first GDCToken 0xe3342358, a different contract whose sell burn stops at the 21m GDC floor and whose referral callback allowed a tax-free nested dump. Version 2 is a rewrite with GDCMain and a reserve distributor that reverts nested sells and blocks buys to non-protocol recipients; the reserve-floor mode exploited here, which burns below the floor, does not exist in version 1.",
+    "No earlier exercise: of the 950 transactions before the anchor in which the pair lost WBNB, from deployment on, none lost more than 0.0052 WBNB; the pair held 642.6m GDC just before the anchor, far above the 21m that reserve-floor mode needs. After the anchor the pair holds 0.00008 WBNB.",
+    "Loss is the pair's WBNB: 51.225608092426095503 before, 80,638,219,041,498 wei after. The attacker's 1,520 WBNB push came back within the transaction and its flash loans were repaid. GDC burned to 0xdead is not valued."
+  ]
+}

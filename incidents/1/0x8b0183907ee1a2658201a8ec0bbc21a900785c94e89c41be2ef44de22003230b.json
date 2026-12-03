@@ -1,0 +1,45 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Unifund",
+  "name": "Unifund group swap books a cyclic WETH path as a WETH gain",
+  "summary": "Unifund's core 0x152ad66b holds the pooled ETH of every investment group and lets a group's manager swap the group's funds along any Uniswap V2 path through its swap facet 0x489176b3 (swapExactTokensForTokens, selector 0x079a41a7). The facet accepts a path whose first and last token are both WETH and books the input and output legs as separate deltas on the group's WETH balance, so a round trip that returns the core's own WETH is credited to the group as a gain; finish() and withdraw() then pay that balance from the core's shared ETH. Anyone can create a token list and a group. The attacker bought iFUND, listed two tokens of its own, created group 41, joined it with 1 ETH and swapped 0.001 WETH along WETH -> 0x97c3663b -> 0x9c3021a9 -> WETH through pools it had seeded, then withdrew 8.98 ETH (calling finish() from inside the swap through its token's transfer hook). Three more transactions with fresh groups followed within six minutes on 2026-11-11, emptying the core from 8.12 ETH to 0.15 ETH and WETH.",
+  "targets": [
+    {
+      "address": "0x152ad66bd57da8d539abaaf98d7c378621c36227",
+      "code": "0x489176b37cb9da4149940707ce39135adc41cec5",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xc9ae02a6664bf276e1ca97b8f246f5b41abe9995dbae7d85bb466951ff9b683c"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 16347.11,
+    "assets": [
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "4.978205812772350982",
+        "usd": 10216.67
+      },
+      {
+        "symbol": "ETH",
+        "amount": "2.988488733099649474",
+        "usd": 6130.44
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:1:0x5f1e276e99e63289dd4932ad18a96d7642cbdc92241652ee175271b3e63027a0",
+    "eip155:1:0x42c7a37aedf7617e905f1ee43ee080366250cab58ecd0921125a3fa87bf673e5",
+    "eip155:1:0xc1bf34a77cea60abee5f9b9fab98254cd3c46fc0d11e4211bae26893af1a8b10"
+  ],
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/0e1b3260166ddffe424627ecefc2d63d71b9d029/src/test/2026-11/Unifund_exp.sol"
+  ],
+  "notes": [
+    "Target: the core, deployed 2020-11-29 (0xc9ae02a6), and the swap facet it delegatecalls. The core is not a cuttable diamond: it fixes its facet addresses at construction, has emitted no DiamondCut event and has no upgrade function in its history, and the facet was deployed nine blocks before it. Its later storage writes are group, list and balance counters from ordinary use, which ended in November 2021.",
+    "Anchor: 0x8b018390 is the attacker's first group (41) and the first cyclic swap; DeFiHackLabs reconstructs the second, 0x5f1e276e (group 42, two cyclic swaps), which with 0x42c7a37a and 0xc1bf34a7 is the campaign. All four use 0.001 WETH along WETH -> attacker token -> attacker token -> WETH with the attacker's own pools; the first also reentered finish() from its token's transfer hook during the swap. No earlier exercise: none of the core's 197 successful direct swap calls (2020 to 2021) used a path starting and ending in the same token, and the core emitted no event between September 2021 and the attack.",
+    "Loss is the core's net depletion per transaction, priced by DefiLlama at each block: 2.99 ETH in the first, where the 4.99 WETH the attacker's pool paid into the core offsets part of the 8.98 ETH withdrawn, and 4.98 WETH over the other three. Together they equal the core's fall from 8.117 ETH and 0.0000001 WETH before the attack to 0.134 ETH and 0.016 WETH after, so the attacker's own WETH and 1 ETH joins are not counted. The iFUND the attacker paid into the core is not offset (rule 11)."
+  ]
+}
