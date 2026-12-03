@@ -390,6 +390,20 @@
     "rule": "privileged",
     "reason": "ReHold CTO Michael Semin's disclosure (https://medium.com/@bifotofficial/700-000-unauthorized-withdrawal-from-rehold-protocol-full-disclosure-and-next-steps-097119d545cd) and the Quadriga Initiative case (https://www.quadrigainitiative.com/hackfraudscam/reholdrenatgafarovsmartcontractwithdrawal.php) state that on 2024-07-15 co-founder Renat Gafarov used his own privileged access to withdraw more than 700k USD of protocol profits and founders' capital from ReHold's contracts without his partner's approval, disclosed on 2024-09-26. A key holder withdrew through the owner path as designed."
   },
+  "bsc:2025-03-16:webkeydao": {
+    "name": "WebKeyDAO",
+    "date": "2025-03-14",
+    "rule": "privileged",
+    "reason": "WebKeyProSales (proxy 0xd511096a73292a7419a94354d4c1c73e8a3cd851, implementation 0xc39c54868a4f842b02a99339f4a57a44efc310b8, verified) sells packages through a public buy() at the price and immediate WKEY release that an OPERATOR_ROLE holder sets with setSaleInfo; buy() takes currentSaleInfo.price in USDT, mints currentSaleInfo.immediateReleaseTokens of wkeyDAO 0x194b302a to the buyer and pays referral commissions, as designed. WebKey's operator 0x2e554e6c set 67 packages at 1,159 USDT each with 230 WKEY released immediately (setSaleInfo, 0xda64c661, block 43799836, 2024-11-07), when the WKEY/USDT PancakeSwap pair 0x8665a78c held no liquidity. After WKEY listed near 58 USDT (pair reserves 78,210 WKEY / 4.52M USDT at block 45722244), the unchanged terms made each package worth about 13,000 USDT on release; attacker 0x3026c464 bought all 67 for 77,653 USDT, received 15,410 WKEY and sold it into the pair for 814,974 USDT, keeping 737,321 USDT (0xc9bccafd, block 47469060, 2025-03-14). No access check was bypassed and no code misbehaved: the loss came from sale terms the operator set and left in place (Verichains: an operational issue, not a flaw in the contract's logic). DefiLlama's description of an unprotected price setter is not borne out by the verified code (setSaleInfo requires OPERATOR_ROLE). The transaction Verichains links, 0xf13d281d (block 45722244), is an unrelated contract creation that trades other tokens.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://blog.verichains.io/p/webkeydao-hack-analysis",
+      "https://olympix.substack.com/p/webkey-exploit-737k-arbitrage",
+      "https://bscscan.com/address/0xc39c54868a4f842b02a99339f4a57a44efc310b8#code",
+      "eip155:56:0xda64c661c80739865c344d57415476c8a9cac4cee8ec51274dcb173939f976df",
+      "eip155:56:0xc9bccafdb0cd977556d1f88ac39bf8b455c0275ac1dd4b51d75950fb58bad4c8"
+    ]
+  },
   "bsc:2025-09-23:seedify-sfund-bridge-developer-key-mint": {
     "name": "Seedify SFUND bridge developer-key mint",
     "date": "2025-09-23",
@@ -1265,6 +1279,19 @@
       "https://x.com/SlowMist_Team/status/2063576945552462201",
       "https://hacked.slowmist.io/",
       "eip155:1:0xe4e2cc3b06144da48fa8577eb0059b713bcce97579bee59ec65c518a04716c6e"
+    ]
+  },
+  "eip155:1:0xed5f932a136ef95b943951ce103b3edbe600bf2c2607edff7b6ea9ada35ca300": {
+    "name": "ParaSwap Augustus V5 simpleSwap arbitrary-callee approval drain",
+    "date": "2025-06-25",
+    "rule": "no-defect",
+    "reason": "AugustusSwapper V5 0xdef171fe48cf0115b1d80b88dc8eab59176fee57 pulls swap inputs through its TokenTransferProxy 0x216b4b4ba9f3e719726886d34a177484278bfcae (getTokenTransferProxy() on the router returns it), and that proxy is the spender ParaSwap asks users to approve: the API's version-5 price route names it as tokenTransferProxy (https://api.paraswap.io/prices?...&version=5 returns contractAddress 0xdef171fe and tokenTransferProxy 0x216b4b4b), the SDK's getSpender() returns it, and integration docs warn that approving Augustus itself can lose funds. simpleSwap's module 0x66c1c25d runs caller-chosen callees and calldata as the router and bars only the TokenTransferProxy, so the router never holds approvals by design. In the anchor the attacker's contract 0xbe15c4e7 approved the TokenTransferProxy for its own 1,000 wei WETH input and had Augustus call DAI.move(0x1e0c22a1, Augustus, 2,299.04 DAI) against a max DAI approval that 0x1e0c22a1 had granted to Augustus itself (0x652dceaf, block 22715588, 2025-06-16), in a run of consecutive blocks 22715584-22715590 in which the same wallet max-approved the Uniswap V2 router, SushiSwap router, 1inch v4, OpenOcean, Augustus V5, 0x Exchange Proxy and 1inch v6 directly. The four DAI drains (with 0xb7076c4b, 0x1119e96d, 0x83a521f7) total 2,808.25 DAI, all spending approvals to the router that ParaSwap never asked users to grant (rule 1).",
+    "refs": [
+      "https://t.me/defimon_alerts/1352",
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-06/ParaSwapDAIApproval_exp.sol",
+      "https://app.unpkg.com/@paraswap/sdk@7.2.3/files/README.md",
+      "https://web3-ethereum-defi.readthedocs.io/api/velora/_autosummary_velora/eth_defi.velora.api.get_token_transfer_proxy.html",
+      "https://velora.xyz/docs/api/velora-api/velora-market-api/build-parameters-for-transaction"
     ]
   },
   "eip155:1:0xee8a0e425670b53e5066451362324fb6ef36fb5507a525567fc8c9b68a03709f": {
