@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "TGAI",
+  "name": "TGAI Computility (TGing) permissionless sync and fee-exempt swap",
+  "summary": "TGing, the Computility staking contract of the TGAI token (TGtoken), has a permissionless sync() that transfers the contract's entire USDT balance into the TG/USDT PancakeSwap pair and syncs it, and public swapUsdtToTG/swapTGToUSDT helpers that route any caller's tokens through TGing, which TGtoken exempts from its sell and profit taxes. The attacker flash-borrowed 2.42m USDT, bought 181,843 TG through 25 fresh helper contracts, called sync() to push TGing's 17,540.12 USDT into the pair, then sold all the TG through swapTGToUSDT tax-free for 2.31m USDT, keeping 11,939.32 USDT after repaying the loan.",
+  "targets": [
+    {
+      "address": "0xadd14a5474b63743cd9f85b6f2f7e543d23a9c1d",
+      "code": "0x4e52d6e7d7d60aef9d5c7558a0509862228b8a09",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x33b1c4de6e9eefc4c3e3a0b3760c4e045f2fdd98b0f14906588af672e219a63e"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 17540.12,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "17540.118567160793361399",
+        "usd": 17540.12
+      }
+    ]
+  },
+  "refs": [
+    "https://x.com/exvulsec/status/2041447720016396698",
+    "https://hacked.slowmist.io/?c=BSC&page=3",
+    "https://sourcify.dev/server/v2/contract/56/0x4e52d6e7d7d60aef9d5c7558a0509862228b8a09",
+    "https://sourcify.dev/server/v2/contract/56/0xf04B12b838Ae18Bbc32CE950a4Ada6a558aaC2F1"
+  ],
+  "notes": [
+    "Sources of TGing's implementation (TGing, tgon.sol) and TGtoken are verified on Sourcify. TGing is a UUPS proxy (ERC1967Proxy 0xadd14a54, deployed at block 49631626); its last upgrade before the exploit, 0x33b1c4de at block 51714306, installed implementation 0x4e52d6e7 with sync() and the swap helpers, so it sets the age. TGing's TG pointer is unchanged since then, TGtoken's pair is immutable, and TGtoken already exempted TGing from fees at block 51714305 (it did not at TGtoken's deployment, block 50331633), so neither is a later reset.",
+    "Earlier exploits: every USDT transfer from TGing to the pair from TGing's deployment to block 91200000 (62,621 transfers, eth_getLogs) is at most 500 USDT before the anchor, made by ordinary stakes and keeper syncs; the anchor's 17,540.12 USDT is the only one above 1,000, and later ones are about 25 USDT, so the anchor (block 91117997, 2026-04-07) is the earliest and only exploit of the balance and there is no campaign.",
+    "Loss is TGing's whole USDT balance, 17,540.12 USDT, which sync() moved into the pair; the attacker kept 11,939.32 USDT and the pair's liquidity providers kept the rest net of the attacker's trades. The flash-borrowed 2.42m USDT was repaid in the transaction and is not counted. ExVul reports a net gain of about 11.94k USD."
+  ]
+}

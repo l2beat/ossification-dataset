@@ -220,18 +220,6 @@
       "no record yet"
     ]
   },
-  "bsc:2026-05-12:iexcbp": {
-    "name": "IEXCBP",
-    "date": "2026-05-12",
-    "refs": [
-      "https://api.llama.fi/hacks"
-    ],
-    "note": "DefiLlama only: BSC, ~$97k; IEXCBP's reward withdrawal valued USD-denominated rewards with PancakeSwap spot quotes; the attacker flash-loaned WBNB/USDT, borrowed USDT on Venus against WBNB and cycled helper accounts so each IEX sale lowered later payouts' price. No SlowMist, DeFiHackLabs or web coverage found. The IEX token 0x48edddcfa36f81b5f7531f86540825405d5ac41d (IEX/USDT pair 0x737fa39f3efff40ffbfbe095464ca5c803b1c8a1) is a different, dormant token (last transfer 2025-10-21; pair empty in May 2026).",
-    "missing": [
-      "find the IEX token and IEXCBP reward contract on BSC and the 2026-05-12 drain tx (BSC blocks ~97563772-98139070; Venus WBNB-collateral USDT borrow plus helper contracts)",
-      "then check that payouts read the Pancake spot price (in cohort) and derive reset and loss"
-    ]
-  },
   "bsc:2026-11-05:floki-trading-bot": {
     "name": "FLOKI Trading Bot wallets",
     "date": "2026-11-05",
@@ -662,19 +650,6 @@
       "decide the NFT valuation: listing prices give 2,033,085 MAGIC (~6.85M USD), recent-sale floors in the prior ~116k blocks (Smol Brains median 2,249, Legion Genesis median 899 MAGIC) give ~284k MAGIC (~0.96M USD), DefiLlama says 1.4M; returned NFTs are later recoveries"
     ]
   },
-  "eip155:42161:0xd1f5c93e75c0ba56de5ff1a74b14e21278ae35a39ed4151df83d9dfc88e70aee": {
-    "name": "Futureswap exchange addLiquidity reentrancy over-mints LP",
-    "date": "2026-01-10",
-    "refs": [
-      "https://www.cryptopolitan.com/hackers-hit-futureswap-again/",
-      "https://www.kucoin.com/news/flash/futureswap-on-arbitrum-chain-suffers-reentrancy-attack-losing-74-000"
-    ],
-    "note": "Separate defect from the existing Futureswap changePosition record (incidents/42161/0xe1e6aa53...), same exchange proxy 0xf7ca7384 and implementation 0x01065972, so target/reset are that record's (upgrade 0xf4299d12). Anchor 0xd1f5c93e (block 419901024, 2026-01-10 13:27:32 UTC) by EIP-7702 EOA 0x2732e0a4: addLiquidity 0x5308fcb1 calls back 0x0be2c2f9 before minting; the attacker re-entered 50 deep, paid 2,030 USDC.e + 0.656 WETH once in the innermost callback, and every frame minted 1,558,454,710 ETH_USDC_FS_LT (0xe8e2c10f; supply was 189,417,483,858) to the lock 0x30074a33. No multi-mint addLiquidity exists on that LP before the anchor (full mint scan from block 0). Same attacker hit the WBTC/ETH exchange 0x85dde4a1 (LP 0xa522a5bb, lock 0x7c63a1d8) in 0x30b88e71. Copycats: 0x8c4d3d81 (0x22842726 on ETH/USDC, 0x6abcf458 on WBTC/ETH), 0x28db4b15 and thousands of later reentrant mints on the WBTC/ETH LP. Redemptions after the 3-day lock: 0xdc26fe7b (attacker: exchange paid 22,599.75 USDC.e + 11.413 ETH, received 15,705.40 USDC.e), 0xe12891b3, 0x7853b8a7, 0xbff4bdd0 (0x8c4d3d81: about 23.18 ETH + 275.65 USDC.e from ETH/USDC, 0.0862 WBTC + 1.30 ETH from WBTC/ETH), 0xc4c6c68d (0x8616f66a, mass WBTC/ETH LP burns) and others. Exchange balances: ETH/USDC 32.278 WETH / 0 USDC.e at the anchor, 0.001 WETH by block 421300000; WBTC/ETH 7.739 WETH + 0.6036 WBTC before, 0.0013 WETH + 0.00009 WBTC by block 426000000. The 0x8c4d3d81 redemptions are dismissed as non-campaign in the existing changePosition record's notes; they belong here.",
-    "missing": [
-      "enumerate every LP burn (redemption) on both exchanges after block 419901024 and attribute it to reentrancy-minted LP (the WBTC/ETH LP 0xa522a5bb has >10k transfers and blocks whose logs exceed the RPC response limit: page Etherscan tokentx by block windows or use trace_filter)",
-      "loss = exchanges' outflows to those redeemers net of the redeemers' own deposits, priced per transaction; build the copycat mint/redeem campaign bundles"
-    ]
-  },
   "eip155:43114:0xd9e0d9b45f6a77415d9ec9458ad5f5616ded362da0e0f19b8f41f2bc0afae4b5": {
     "name": "unverified_3f27",
     "refs": [
@@ -772,19 +747,6 @@
     ],
     "missing": [
       "no record yet"
-    ]
-  },
-  "eip155:56:0x6031c73c264874c1eaf6e36f4806907e7cc6c6343b6fe5aa3e0aada805eff621": {
-    "name": "TGAI/Computility reserve manipulation",
-    "date": "2026-04-07",
-    "refs": [
-      "https://hacked.slowmist.io/?c=BSC&page=3",
-      "https://x.com/exvulsec/status/2041447720016396698"
-    ],
-    "note": "ExVul: attacker flash-loaned about 2.4M USDT, deployed 25 CREATE2 helpers that bought TGAI (0xf04b12b8, TGtoken, deployed 2025-05-26 block 50331632 with pair 0x6b9aa75f), pushed about 17.5k USDT into the pair with sync(), then sold via its own contract 0x8f87dc08 (created in the tx), netting about 11.94k USD. TGtoken tracks each buyer's USDT cost basis (tOwnedU) and charges a 20% profit tax on sells, with 10%-of-reserve caps and a 1-hour poolStatus snapshot; which branch the attack abused is not yet established.",
-    "missing": [
-      "trace 0x6031c73c to identify the TGtoken logic exploited (cost-basis profit tax evasion via per-helper tOwnedU, sync donation, or LP dividend) and decide cohort (code defect vs. tax/market arbitrage)",
-      "if in cohort: reset (TGtoken deployment or a later config) and the pair's net USDT depletion"
     ]
   },
   "eip155:56:0x729c502a7dfd5332a9bdbcacec97137899ecc82c17d0797b9686a7f9f6005cb7": {
@@ -1110,34 +1072,6 @@
     "note": "AventaRewardClaim sized a claim from the caller's current IntelliQuant balance and only required user == msg.sender, so a chain of fresh helper addresses could each buy IntelliQuant, claim AVENTA out of the owner's allowance, and sell both tokens back within a single flash-swap. Victim 0x33b860fc7787e9e4813181b227eaffa0cada4c73.",
     "missing": [
       "no record yet"
-    ]
-  },
-  "ethereum:2026-05-04:smartcredit-leveraged-lido": {
-    "name": "SmartCredit Leveraged Lido",
-    "date": "2026-05-04",
-    "refs": [
-      "https://x.com/smartcredit_io/status/2051361795789496337",
-      "https://hacked.slowmist.io/",
-      "https://api.llama.fi/hacks"
-    ],
-    "note": "SmartCredit confirmed on 2026-05-04 18:02 UTC that its Leveraged Lido module was hacked for 26.382 ETH, paused it and covered stakers from the Loss Provision Fund; it thanks @banteg for the analysis, but no technical write-up or tx was found. The SmartCredit factory 0x31ba589072278d82207212702de9a1c2b9d42c28 (TransparentUpgradeableProxy, impl 0x90de6b950b90d3977cfc832c5ea33ed3c8ebf7e4, deployer 0x77d1d1638d6770de23125f6298d2814a6ecebccc) emitted no events and made no internal ETH transfers in blocks 24990000-25040000, so the leveraged-staking contract is a separate deployment.",
-    "missing": [
-      "identify the Leveraged Lido contract (stETH collateral, Curve ETH/stETH exit; not created by deployer 0x77d1d163 or the factory) and the 26.382 ETH outflow on 2026-05-04 (blocks ~25010700-25025000), e.g. from banteg's analysis or ETH/stETH flows into a fresh attacker EOA",
-      "then derive defect, reset and earlier exploits"
-    ]
-  },
-  "ethereum:2026-05-30:afi-protocol": {
-    "name": "AFI Protocol afiUSD vault",
-    "date": "2026-05-30",
-    "refs": [
-      "https://x.com/afiprotocol_xyz/status/2061395851986247795",
-      "https://coinedition.com/afi-pauses-afiusd-vault-after-480k-mainnet-exploit/",
-      "https://api.llama.fi/hacks"
-    ],
-    "note": "AFI confirmed a ~$480k exploit of the afiUSD vault on Ethereum (2026-05-30), paused it and rotated operational keys across the platform; no post-mortem or tx found. DefiLlama adds that the attacker swapped ~$252k DAI to ETH and sent ~150 ETH to Tornado Cash. The afiUSD share token 0x0b4c655bc989baafe728f8270ff988a7c2b40fd1 (afiProxy, impl afiToken 0x9005dbd91a4b7a5d2316271db24061f05c3ebe55) holds little USDC and shows only one requestRedeem (0x3ea432e6, 199,621 afiUSD by AFI-safe operator 0xfddb17a5) in blocks 25195000-25230000, so the drained assets sat in a strategy or custody contract. The key rotation suggests an operator key may be involved.",
-    "missing": [
-      "find the drain tx (DAI and other assets from AFI's afiUSD strategy/custody contracts on 2026-05-30, Ethereum blocks ~25204464-25218797; follow the 150 ETH Tornado deposits back) or AFI's post-mortem",
-      "decide keys/privileged versus code defect, then derive"
     ]
   },
   "ethereum:2026-06-03:gpu-net": {

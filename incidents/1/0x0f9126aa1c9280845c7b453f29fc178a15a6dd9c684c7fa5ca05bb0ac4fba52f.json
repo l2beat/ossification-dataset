@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "SmartCredit",
+  "name": "SmartCredit Leveraged Lido position unwind with zero minimum output",
+  "summary": "SmartCredit's Leveraged Lido position contract 0xda0ff1c5, an EIP-1167 clone of the unverified implementation 0x03e33b89, unwinds a loan through 0x55c2a77d, which sells the position's stETH on the Curve stETH/ETH pool named in SmartCredit's address registry with a minimum output set by a caller-supplied slippage percentage and repays the lenders from the proceeds; it accepts the call from any caller and any percentage up to 100, i.e. a zero minimum. The attacker flash-borrowed about 2,000 wstETH from Morpho, unwrapped it and sold about 2,470 stETH into the pool 0x21e27a5e, called 0x55c2a77d with 100% slippage so the position sold 8.24 stETH for 6.24 ETH, then bought its stETH back; it repeated this 16 times in four transactions in block 25018941, selling the position's 136.25 stETH for 102.69 ETH, and withdrew 26.38 ETH.",
+  "targets": [
+    {
+      "address": "0xda0ff1c55bc0c41ac89fe37cbcbdd6dff36a28a3",
+      "code": "0x03e33b89c6ba724d10165871a78b6f85d33f8fff",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xbe9b0db21af9c212d31bb7219312f4a7dd43809ebc7dfc5769a9321d0c87d318"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 79796.05,
+    "assets": [
+      {
+        "token": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+        "symbol": "stETH",
+        "amount": "33.558527179418504702",
+        "usd": 79796.05
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:1:0x316f24ba178f5ce077a6de0eccbff4a1660947e44e365816f34a74f74ce3a98a",
+    "eip155:1:0x5492870f9c543a9fac883aaf72c0c4e358f82c64b3ec258c77873566846333bf",
+    "eip155:1:0xb6d994de967217d69a83bcb9476982996cfd756fbec0ae816fd7ac6db34e0d6d"
+  ],
+  "refs": [
+    "https://x.com/smartcredit_io/status/2051361795789496337",
+    "https://api.llama.fi/hacks",
+    "eip155:1:0xa7ecafdd5a961d68a6ebfbaf3965fe46d627f4945077e4bf9016e471691fbbea"
+  ],
+  "notes": [
+    "The implementation is unverified; the defect is read from the call traces. The attacker's helper 0xf870a4d6, created by the attacker's deployment 0xf8cb7141 in the same block, calls 0xda0ff1c5.0x55c2a77d with 0x64 (100) in the second calldata word, where the position owner 0x165904c6 and SmartCredit's deployer 0x77d1d163 (through the factory's 0x0331b0c2) always passed 0x32 (50); the clone reads the pool 0x21e27a5e from registry 0x550bf90c and calls its exchange(1, 0, amount, min_dy, self) with min_dy = amount x (100 - that percentage) / 100, which is 0 in the attack and half the input in the owner's calls (e.g. 4.3579 for 8.7159 stETH in 0xc8db0c28).",
+    "Target and reset: 0xda0ff1c5 is a minimal-proxy clone created by the SmartCredit factory 0x31ba5890 in 0xbe9b0db2 (block 20003243); a clone's code is fixed, so it ages from its creation (rule 9).",
+    "Earlier exploits: the pool 0x21e27a5e emitted 44,801 TokenExchange events from block 18000827 to the anchor; 24 transactions before the anchor carry a swap by one of the factory's 559 clones. 19 are the owner 0x165904c6's own 0x55c2a77d calls on 0xda0ff1c5, four are SmartCredit's deployer 0x77d1d163 unwinding through the factory, and one is 0x09ca3520 closing 0.019 stETH on clone 0xd1830769 at the market rate. Five of the owner's and deployer's unwinds (0xc8db0c28 at block 22809333, 0x33a4a03a, 0x806bc818, 0xc8fb1abf and 0xe382f974 at block 24038877) were sandwiched in the same block by MEV bots 0xca4f620a, 0xba6d84cc and 0x1898036f and filled at 0.75-0.96 ETH per stETH, within the 50% tolerance the protocol itself chose; they trade against that chosen slippage, not the missing caller check, so they are not exploits of this defect.",
+    "Loss: in the four transactions the position sent 136.250166669 stETH to the pool and received 102.691639490 ETH, which it paid to its seven lenders; its shortfall, 33.5585 stETH at DefiLlama's 2,377.82 USD, is the loss. Pricing the two legs separately (stETH at 2,377.82 USD, ETH at 2,382.06 USD) gives 79,360.59 USD. The attacker kept 26.382390016 ETH, withdrawn in 0xa7ecafdd; the rest went to the pool as fees and price impact. SmartCredit reported 26.382 ETH extracted and covered the loss from its Loss Provision Fund (a later recovery, not subtracted)."
+  ]
+}
