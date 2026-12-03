@@ -1,0 +1,63 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Vestra DAO",
+  "name": "Vestra DAO LockedStaking unStake never closes the position",
+  "summary": "Vestra DAO's LockedStaking.unStake(maturity) pays out stakeAmount plus yield and sets isActive to false, but it checks only stakeAmount > 0 and never clears the stake, so the same matured position can be unstaked again and again. The attacker's contract 0x81ad996a staked 500,000 VSTR in the 1-month maturity on 2024-11-04 (0x99b7ca13). After it matured, the anchor called unStake(1) 91 times, each paying 520,000 VSTR, until the maturity's totalStaked counter underflowed. 22 follow-up transactions refilled totalStaked by staking 500,000 VSTR through each of 60 fresh helper contracts and unstaked the attacker's position 60 more times, netting 1.2m VSTR each. The 73.72m VSTR was sold into the VSTR/WETH Uniswap V3 pool for 139.05 ETH.",
+  "targets": [
+    {
+      "address": "0x8a30d684b1d3f8f36b36887a3deca0ef2a36a8e3",
+      "reset": {
+        "kind": "config",
+        "tx": "0xa4aba9e327ad3f12c628f6ca6b04f303f825b863ddc1a525bc85f02c085fb08e",
+        "address": "0x8a30d684b1d3f8f36b36887a3deca0ef2a36a8e3",
+        "slot": "0xabd6e7cb50984ff9c2f3e18a2660c3353dadf4e3291deeb275dae2cd1e44fe05"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:1:0x213991ca681019f599f8f52a25ab6a5e39e690eac2ad206faf24f0c549e844c7",
+    "eip155:1:0xd1b88a08cb66e0c35e897001be8e9440f86f1b7a390c2d3bd3103c787a8d033d",
+    "eip155:1:0x6556588c320f8652289dcc0fe1c0e49266e0ccba0d25aa9ca05ea0a86875be7a",
+    "eip155:1:0x1af281d610c092dbfbab29bb3a098f37c06e99eb06d578e7b6c788907d95770c",
+    "eip155:1:0x9fa25ca9c4d3fdb684ab4dcfe0ce601cf278b578651ec2004fd0948366202570",
+    "eip155:1:0xe87563ff54bd374962646b905ddc7922fc8243ae701cca741e7a97acb752f262",
+    "eip155:1:0x1b861030278e99af4b228bdd312416b86cb9fc53245fcc31ecdff486e8ef2e40",
+    "eip155:1:0xb653b2f2f65979daf12708afa01289f289f325dfe44319f3cfe471f8651f7e4b",
+    "eip155:1:0x05e096ecd59312337bbbfdc0a43928be3c07a0e68034b49d1decebb7bb4ce67c",
+    "eip155:1:0xec7b977f880ccfc11bc11e123a2da9cf2d596775a451124d8860d02f5de5181b",
+    "eip155:1:0x9a1d02a7cb9fef11fcec2727b1f9e0b01bc6bcf5542f5b656c84d6400a1b4604",
+    "eip155:1:0x8c4e6523651fb0900b147d9adae6bc7f149bc99e5c84e36cbe5153d16cb11b83",
+    "eip155:1:0x4d22ee77a40c1322c041bd85f8100a6886e3e1b5b88ae5475cd5cee4fbdb44ca",
+    "eip155:1:0x3fae72c6f181bf8b68875b216560094fa8a8a8284413a4f90f82b5ac8cda0f52",
+    "eip155:1:0x0d55b1b9cc639ec313680d92b87b0a8738bb2146e4b0b6d786148ba090d916b1",
+    "eip155:1:0x3dafeae61f9050785399830f7724d19914b7e1bce327eb6ec75a4b57f3cee44a",
+    "eip155:1:0x39b921dc043773111212debcaedf766782846f8c32f006bf986607a8b7b53be7",
+    "eip155:1:0x34c0ef9f578ac2dbe2673a03f95fd50fa2010dd40300da624b6f72cb29ec1147",
+    "eip155:1:0xcd4733ae0e959156e8b94506974d891d17587bacc5c07585a4a7094d678890f8",
+    "eip155:1:0x3e0fb0089a3ea05e132f7280d8b6f6bf74a7728270b51511c0849a4a981d30e8",
+    "eip155:1:0xf5526031225439fb18be299a88cc80f2214775e18d242b2106d1f8c7859cbd44",
+    "eip155:1:0xe84a5bb69cc66cf24211a97605e4ea9105c0773908a5450d5293367cd7523204"
+  ],
+  "loss": {
+    "usd": 511473.03,
+    "assets": [
+      {
+        "token": "0x92d5942f468447f1f21c2092580f15544923b434",
+        "symbol": "VSTR",
+        "amount": "73200000",
+        "usd": 511473.03
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://www.quillaudits.com/blog/hack-analysis/vestra-dao-500k-exploit-analysis",
+    "eip155:1:0x99b7ca1347ecd85f5d47dbe8fee6fb41865379020d2628602425cb73e16deae7",
+    "eip155:1:0x64f5d28c80b662d50dffb881124baa5b144e57fecc767b8a7b5b4049877f268a"
+  ],
+  "notes": [
+    "Reset: LockedStaking 0x8a30d684 was created in 0x74f8acf9 (block 20448625, 2024-08-03) with an immutable LAUNCH_TIME of 1730465872 (2024-11-01), and has no upgrade path. unStake and stake revert through onlyMaturity unless maturities[maturity].name is set, so the exploited 1-month maturity became usable when the owner 0x73395dd2 called createMaturityStake(1, '1 Month', 4, 2592000, ...) in 0xa4aba9e3 (block 20448636), which wrote the name at slot keccak256(1, 4). That is the latest change the exploit needed (rule 8, a launch of the path). The owner's other transactions only created the 3-, 6- and 12-month maturities in the next three blocks; staking opened at the immutable LAUNCH_TIME, which no transaction set after deployment.",
+    "Earliest exploit and campaign: from the contract's deployment to block 21329800 the contract emitted 1,431 Unstake events; the first repeat of an (account, maturity) pair is the anchor's second unStake(1) by 0x81ad996a. All repeats are in the anchor and in the 22 campaign transactions, which the attacker EOA 0x954386cb sent to 0x81ad996a (selector 0x22c3bbd7) in blocks 21329629-21329714; a 23rd such call, 0xefeed0b2 (block 21329686), reverted. Each campaign transaction has 60 fresh helper contracts each receive 500,000 VSTR from 0x81ad996a and stake it in maturity 1, so that the maturity's totalStaked counter does not underflow, and has 0x81ad996a unstake its spent position 60 times for 520,000 VSTR each. The helpers' stakes stay in LockedStaking.",
+    "Loss: LockedStaking's VSTR depletion per transaction is 47.32m in the anchor (91 payouts of 520,000) and 1.2m in each campaign transaction (31.2m paid out against 30m staked by the helpers in the same transaction), 73.72m VSTR in all (loss.mjs). The anchor's first payout of 500,000 principal plus 20,000 yield closed the attacker's genuine matured stake, so the victim loss is 73.2m VSTR. DefiLlama's VSTR price at the anchor (0.01253 USD, about 3.4e-6 ETH, which would give about 924k USD) predates the attacker's own selling: it sold 46.82m VSTR in the anchor for 102.45 ETH and the rest in 12 later sales, ending with 0x64f5d28c, for 139.05 ETH in total, at an average of 1.9e-6 ETH per VSTR, and its last sale fetched 1.6e-6 ETH per VSTR. Under rule 12, VSTR is valued at what the attacker realised: 73.2/73.72 of 139.05 ETH, 138.07 ETH, at DefiLlama's 3,704.46 USD per ETH at the anchor. DefiLlama reports 500k USD, QuillAudits about 500k USD."
+  ]
+}

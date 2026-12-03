@@ -13883,6 +13883,33 @@
     "claimsSha256": "a4f7763488eb9ebce2fb18963bffdf16e5ca606c0c6662f389b9a5d40a6e5fb0"
   },
   {
+    "id": "eip155:1:0xda0ea3144ec530d0212091e3be4a8cc234646e73940402ca817594398406dbef",
+    "chainId": 1,
+    "tx": "0xda0ea3144ec530d0212091e3be4a8cc234646e73940402ca817594398406dbef",
+    "protocol": "SharedStake",
+    "name": "SharedStake sgETH transferOwnership lets anyone grant itself the admin role",
+    "summary": "SharedStake's sgETH token 0x9e52db44 has transferOwnership(newOwner) call the unguarded internal _grantRole(DEFAULT_ADMIN_ROLE, newOwner) and then renounceRole(DEFAULT_ADMIN_ROLE, msg.sender), which only checks that the account is the caller, so anyone can make any address an admin. The admin can grant the MINTER role, mint sgETH and redeem it for ETH at SharedDepositMinterV2 0x85bc06f4, which burns sgETH 1:1 for its ETH buffer. The attacker 0xbbac1508's helper contracts made themselves admins three times; the third (0x0e57d49c) also granted itself MINTER and minted 100 sgETH, which 0x1261aed4 redeemed for 100 ETH. A second actor, 0x98536dbd, minted about 2^256 sgETH and redeemed the minter's remaining 2.36 ETH.",
+    "lossUsd": 169211.83,
+    "codeAgeSeconds": 3783180,
+    "exploit": {
+      "block": 18039284,
+      "index": 50,
+      "timestamp": 1693542083
+    },
+    "target": {
+      "address": "0x9e52db44d62a8c9762fa847bd2eba9d0585782d1",
+      "codeHash": "0x757598fc0f9c1299824d3e3826fd18d97d732491b30fad79e24c1e0a81141fd7"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x5cccee1ddd5fe6700f5fe0f36f76d2141f1789437ac7e74e91ef10216f4351b6",
+      "block": 17726345,
+      "index": 56,
+      "timestamp": 1689758903
+    },
+    "claimsSha256": "dac01d6a11307c0b6f846cd07d87982cc727edbac6879e9148d72eb6945756e7"
+  },
+  {
     "id": "eip155:1:0x256979ae169abb7fbbbbc14188742f4b9debf48b48ad5b5207cadcc99ccb493b",
     "chainId": 1,
     "tx": "0x256979ae169abb7fbbbbc14188742f4b9debf48b48ad5b5207cadcc99ccb493b",
@@ -15085,6 +15112,33 @@
       "timestamp": 1663385325
     },
     "claimsSha256": "0f3d8e7ee001eb036bdbd7d3b355767e2a059310760a27e8af2a6aff7f02503b"
+  },
+  {
+    "id": "eip155:1:0x03543ef96c26d6c79ff6c24219c686ae6d0eb5453b322e54d3b6a5ce456385e5",
+    "chainId": 1,
+    "tx": "0x03543ef96c26d6c79ff6c24219c686ae6d0eb5453b322e54d3b6a5ce456385e5",
+    "protocol": "Affine DeFi",
+    "name": "Affine LidoLevV3 strategy accepts Balancer flash loans it did not request",
+    "summary": "Affine's LidoLevEthStrategy 0xcd6ca2f0, the leveraged wstETH/Aave position behind the vault 0x1196b60c, acts on any Balancer flash loan sent to it: receiveFlashLoan checks only that msg.sender is the Balancer Vault and decodes the action and a destination from userData. Anyone can call Balancer's flashLoan with the strategy as recipient. The attacker's contract 0x12d85e58 first sent it a 318.97 WETH loan with the divest action, which repaid the strategy's 353.95 WETH Aave debt and swapped its wstETH collateral back to ETH. A second, empty loan with the upgrade action and the attacker as the new strategy then made it transfer its remaining 33.70 aEthwstETH to the attacker. Five hours later a copycat used the same path to take the strategy's leftover 0.70 ETH.",
+    "lossUsd": 91513.93,
+    "codeAgeSeconds": 5271144,
+    "exploit": {
+      "block": 19132935,
+      "index": 6,
+      "timestamp": 1706782595
+    },
+    "target": {
+      "address": "0xcd6ca2f0d0c182c5049d9a1f65cde51a706ae142",
+      "codeHash": "0xf2084b4c1c2c1c728036f03a5645aa064c3ed5224bbb54fa3622fc212dd92ebd"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x4e64782cbf9f13036594300ad69a474ba8ad588bc313e61174b10b4082e6e780",
+      "block": 18698002,
+      "index": 89,
+      "timestamp": 1701511451
+    },
+    "claimsSha256": "7c8f74ebcf34a1b38af84c81989e42eda7d867f2b2df573618499de4bc6cca64"
   },
   {
     "id": "eip155:56:0x380cd298a607d4422edc640b7f5a907ec0792841ee5fc963d265b1189397c905",
@@ -17607,6 +17661,33 @@
       "timestamp": 1781973297
     },
     "claimsSha256": "ca1c16ef4fb3f68109afa3893643888bde863ba45e3023a08b0bf766e003851b"
+  },
+  {
+    "id": "eip155:1:0xa0dcf9b177702c58c5d0353aff2caeab12589bce204fb2d0e62ccbf5717f1798",
+    "chainId": 1,
+    "tx": "0xa0dcf9b177702c58c5d0353aff2caeab12589bce204fb2d0e62ccbf5717f1798",
+    "protocol": "Vestra DAO",
+    "name": "Vestra DAO LockedStaking unStake never closes the position",
+    "summary": "Vestra DAO's LockedStaking.unStake(maturity) pays out stakeAmount plus yield and sets isActive to false, but it checks only stakeAmount > 0 and never clears the stake, so the same matured position can be unstaked again and again. The attacker's contract 0x81ad996a staked 500,000 VSTR in the 1-month maturity on 2024-11-04 (0x99b7ca13). After it matured, the anchor called unStake(1) 91 times, each paying 520,000 VSTR, until the maturity's totalStaked counter underflowed. 22 follow-up transactions refilled totalStaked by staking 500,000 VSTR through each of 60 fresh helper contracts and unstaked the attacker's position 60 more times, netting 1.2m VSTR each. The 73.72m VSTR was sold into the VSTR/WETH Uniswap V3 pool for 139.05 ETH.",
+    "lossUsd": 511473.03,
+    "codeAgeSeconds": 10625652,
+    "exploit": {
+      "block": 21329625,
+      "index": 0,
+      "timestamp": 1733321231
+    },
+    "target": {
+      "address": "0x8a30d684b1d3f8f36b36887a3deca0ef2a36a8e3",
+      "codeHash": "0x2fef6fe7216e6c1b92ca048b9246d6d000cb4017dde6871335986f45f38184ab"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0xa4aba9e327ad3f12c628f6ca6b04f303f825b863ddc1a525bc85f02c085fb08e",
+      "block": 20448636,
+      "index": 19,
+      "timestamp": 1722695579
+    },
+    "claimsSha256": "1706f4dfe64ee1103aeb0367b2af3a0ac42bf765d961dcaa5ffd43ea8ab4d6c2"
   },
   {
     "id": "eip155:1:0x4ab68b21799828a57ea99c1288036889b39bf85785240576e697ebff524b3930",
@@ -20153,6 +20234,33 @@
       "timestamp": 1766126061
     },
     "claimsSha256": "c75506df9cb17196de8747eaf64b925630373af4b825800300778c6f3ce232b9"
+  },
+  {
+    "id": "eip155:1:0x0a61a67f99501113c373284b6b6d52d128cf1b2926716774685e5a7ef82b12bc",
+    "chainId": 1,
+    "tx": "0x0a61a67f99501113c373284b6b6d52d128cf1b2926716774685e5a7ef82b12bc",
+    "protocol": "BasketDAO",
+    "name": "BasketDAO BMIZapper unvalidated aggregator call spends users' approvals",
+    "summary": "BasketDAO's BMIZapper 0x4622aff8 lets zapToBMI's caller name an _aggregator and _aggregatorData, and when the input token is not DAI, USDC or USDT, _primitiveToBMI makes the low-level call _aggregator.call(_aggregatorData) from the zapper without checking either. Users approve the zapper to pull their stablecoins, so an attacker who zaps 1 BUSD with USDC as the aggregator and transferFrom(victim, attacker, amount) as the data spends any user's remaining approval. The anchor's contract 0xec4574ea did this six times, taking 1.10m USDC from six wallets. Minutes later it used the same call on BMIBurner 0x01a903c1, which inherits BMIZapper, to pull 33,618 BMI from holders who had approved it for burning. Other attackers repeated the drain on both contracts from 2022 to 2026, including the January 2024 attack (0x97201900) that took 114k USDC.",
+    "lossUsd": 2135689.11,
+    "codeAgeSeconds": 22844399,
+    "exploit": {
+      "block": 14469082,
+      "index": 17,
+      "timestamp": 1648394888
+    },
+    "target": {
+      "address": "0x4622aff8e521a444c9301da0efd05f6b482221b8",
+      "codeHash": "0x73bbf14699c124a1684f9124d41b598398969a130a48e240df1b8d219f11e951"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x51830bbc9f88af68d2341977b2b109045d21409993712b4c183adcf1f2ca9e51",
+      "block": 12772139,
+      "index": 12,
+      "timestamp": 1625550489
+    },
+    "claimsSha256": "7e5031397ca4b76dc2d3995cdfd1ee83dcf6c6ae332b3b40ba5cbec50e326cf4"
   },
   {
     "id": "eip155:137:0xf90407e2be3834d8534869af41849f72e9fea666cd7e23bf5c52a2fc0a497a75",

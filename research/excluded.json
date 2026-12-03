@@ -1246,6 +1246,19 @@
     "rule": "keys",
     "reason": "CoinEx's own announcement names the leakage of the hot wallet private key as the cause. The drained Ethereum wallets are externally owned accounts: eth_getCode returns 0x for 0x33ddd548fe3a082d753e5fe721a26e1ab43e3598 and 0x53eb3ea47643e87e8f25dd997a37b3b5260e7336. The anchor transaction at block 18120510 is a plain 4,946.582 ETH value transfer with empty calldata from 0x33ddd548fe3a082d753e5fe721a26e1ab43e3598 to attacker 0x8bf8cd7f001d0584f98f53a3d82ed0ba498cc3de, which began swapping through routers roughly two hours later. The campaign spans Ethereum, BSC, Polygon and Arbitrum plus non-eip155 Bitcoin, Tron, Solana, XRP, Stellar, Kadena and Bitcoin Cash. SlowMist and Elliptic attribute it to Lazarus and link the infrastructure to the Stake.com and Alphapo incidents. No contract other than correctly functioning token contracts is in the path."
   },
+  "eip155:1:0xb7f4c84a68494b8526750748f0f57b2f7bb58fc8cb800934e725358b9a3aa507": {
+    "name": "Swerve Finance dormant-DAO governance takeover",
+    "date": "2023-03-30",
+    "rule": "privileged",
+    "reason": "Swerve, an abandoned Curve fork, was governed by an Aragon Voting app 0xdff7beb0cbf54d6553e4702ae0ffa60718822478 whose Agent 0xcce356a37930e075921b486c746ba8ed6ebcf172 owned the ownership proxy 0x2638d2680ab4914126ee05b9c5ee95bac311a95e of the swUSD pool 0x329239599afb305da0a2ec69c58f8a6697f9f88d. In March 2023 an attacker bought enough veSWRV to pass its own proposals in the near-empty DAO (The Block, Halborn). The proposals were executed by 0xcdedb901181b4b90181424ff581b627805186ca7: vote 8 in 0xb7f4c84a (block 16939522, 2023-03-30) committed the pool's ownership transfer to 0x2e322c0430c8c2ad5179660bb6298e3fbae03f87, vote 7 in 0x5d5ac6a6 (block 16961381, 2023-04-02) applied it, and vote 9 in 0xbd4c9a22 (block 16992516, 2023-04-06) called the ownership proxy's set_burner (0x1198c785) for DAI, USDC and TUSD with 0xcdedb901 as burner, which approved 0xcdedb901 to spend the proxy's balance of each, and committed the ownership of Swerve contract 0x0c4d90ca69104b4cb937fb21c8533c29554ae32c to 0xdead. 0xcdedb901 then pulled the admin fees that anyone had swept into the proxy in 0x1415fbfb (2023-03-25): 35,672.94 DAI, 39,517.92 USDC and 17,979.50 TUSD (about 93k USD; 30,408 USDT stayed in the proxy). No admin call touched the pool afterwards, and its LP liquidity left only through ordinary remove_liquidity calls. Every step was a validly passed governance vote executed by the DAO's own contracts; acquiring voting power and voting it is not a defect in executed EVM code, as in the Yam Finance and Build Finance exclusions. DefiLlama records the 1.3m USD TVL at risk as the loss.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.theblock.co/post/222744/defunct-swerve-finance-still-subject-of-1-3-million-live-governance-hack",
+      "https://www.halborn.com/blog/post/explained-the-swerve-finance-hack-march-2023",
+      "eip155:1:0xbd4c9a2277ac038dc14708e29d36f832bd92791efad74f99fa2fea835c9e7900",
+      "eip155:1:0x1415fbfb4d91e446e0f5a3618941fae0584d58c85ce5ae24f02d2f301c00660b"
+    ]
+  },
   "eip155:1:0xbb6fe88427c2f3bc179075109d47a805dcfedab0e475eaca0d979311873e131b": {
     "name": "HTX and HECO Bridge operator key compromise",
     "date": "2023-11-22",
@@ -2446,6 +2459,16 @@
     "rule": "offchain",
     "reason": "FixedFloat is a custodial instant-exchange service, not a protocol. About 26.1m USD of Bitcoin and Ethereum was taken from its own service wallets; FixedFloat confirmed the theft on 2024-02-18 and, as with its 2024-03-31 repeat, attributed the entry to vulnerabilities in third-party services it depended on rather than to anything it had deployed onchain. Both SlowMist Hacked and DefiLlama classify the event as third-party/infrastructure key leakage. The movement of funds is EOA-to-EOA on the Ethereum leg and UTXO spends on the Bitcoin leg; no smart contract of FixedFloat's was executed, so there is no victim contract to name and no executed EVM code whose age could be measured. I could not obtain a spot-checkable attacker address for this incident from any primary source, and the exclusion does not depend on one: a custodial service compromised through its own infrastructure is outside the cohort whatever the addresses are."
   },
+  "ethereum:2024-02-20:eggx": {
+    "name": "EGGX claim contract reward draining",
+    "date": "2024-02-20",
+    "rule": "no-exploit",
+    "reason": "DeFiHackLabs' PoC (https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-02/EGGX_exp.sol, after PeiQi's post https://x.com/PeiQi_0/status/1759826303044497726) forks block 19252566, flash-borrows EGGX (ERC404 0xe2f95ee8b72ffed59bc4d2f35b1d19b909a6e6b3) from its Uniswap V3 pool 0x26bebb6995a4736f088d129e82620eba899b944f so that NFTs are minted to it, and calls check() on the unverified claim contract 0xfb35de57b117fa770761c1a344784075745f84f9 to collect rewards, estimating about 2 ETH. Onchain, the claim contract was funded with 1,000,000 EGGX by its deployer 0xa98378ed in 0xdc442c1c (block 19245309) and has paid out only twice, both by direct EOA calls to check() from holders of the NFTs checked (traced: ownerOf returns the caller for all six ids): 8,000 EGGX to 0x6cc140d5 in 0xfb8d6c51 (block 19245598) and 48,000 EGGX to 0x6d369b22 in 0xe07e5772 (block 19247293), both before the PoC's fork block. EGGX's ERC20Transfer logs show no other transfer out of the claim contract to the chain head, and it still holds 944,000 EGGX. No successful exploit transaction exists.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-02/EGGX_exp.sol",
+      "https://x.com/PeiQi_0/status/1759826303044497726"
+    ]
+  },
   "ethereum:2024-02-27:serenity-shield-sersh-metamask-wallet-key-leak": {
     "name": "Serenity Shield SERSH MetaMask wallet key leak",
     "date": "2024-02-27",
@@ -2458,6 +2481,17 @@
     "rule": "keys",
     "reason": "The Block (https://www.theblock.co/post/282972/remilia-founder-charlotte-fang-claims-he-was-hacked-as-treasury-is-drained-of-millions) and Unchained (https://unchainedcrypto.com/milady-founder-claims-hack-after-millions-in-eth-and-nfts-drained/) report that the Remilia treasury multisig's signer keys were all stored in one Bitwarden vault that the founder says malware compromised; about 490 ETH, 58k USDC and hundreds of Milady, Remilio and NFTX assets (about 6m USD at floor) were moved by transactions the stolen keys signed. Some observers suspected an inside job; either way no contract check was bypassed."
   },
+  "ethereum:2024-03-20:layerswap": {
+    "name": "LayerSwap domain hijack",
+    "date": "2024-03-20",
+    "rule": "offchain",
+    "reason": "Attackers took over LayerSwap's GoDaddy account and changed layerswap.io's DNS to serve a phishing site, which drained about 100k USD from about 50 users before LayerSwap regained the domain hours later and promised refunds (Cointelegraph, crypto.news). DefiLlama classifies it as a frontend DNS hijack. No LayerSwap contract was exploited; users signed transactions on a malicious website.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://cointelegraph.com/news/layerswap-website-hack-100k-loss",
+      "https://crypto.news/layerswap-domain-hijack-ends-100k-stolen-funds-to-be-refunded/"
+    ]
+  },
   "ethereum:2024-03-21:airdao-amb-eth-uniswap-liquidity-key-theft": {
     "name": "AirDAO AMB/ETH Uniswap liquidity key theft",
     "date": "2024-03-21",
@@ -2469,6 +2503,18 @@
     "date": "2024-04-01",
     "rule": "offchain",
     "reason": "CoinDesk (https://www.coindesk.com/markets/2024/04/02/bitcoin-lightning-exchange-fixedfloat-sees-suspicious-transfers-of-3m-to-ethereum-tron) and Web3 Is Going Great (https://www.web3isgoinggreat.com/?id=fixedfloat-hack-2) report that on 2024-04-01 about 3m USD of ETH, USDT, WETH, DAI and USDC left the custodial instant exchange's wallets to Ethereum and Tron addresses, which FixedFloat attributed to a vulnerability in a third-party service, by the same group as its February breach. Custodial wallets were emptied through compromised offchain access; no victim contract exists."
+  },
+  "ethereum:2024-04-09:xblast": {
+    "name": "xBlast project wallet drain",
+    "date": "2024-04-09",
+    "rule": "keys",
+    "reason": "xBlast said its main project wallet was compromised and the attacker dumped the wallet's XBL for about 22-23 ETH (about 84.5k USD), after which it redeployed XBL (PeckShield alert, ChainCatcher). DefiLlama classifies it as a hot-wallet key compromise; no contract defect has been reported. Sources disagree whether XBL was on Ethereum or Arbitrum; the cause excludes it either way.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://x.com/PeckShieldAlert/status/1777554725774446768",
+      "https://www.chaincatcher.com/en/article/2119927",
+      "https://quadrigainitiative.com/casestudy/xblastunauthorizedtokentransfer.php"
+    ]
   },
   "ethereum:2024-06-04:lykke-exchange-custodial-wallet-drain": {
     "name": "Lykke exchange custodial wallet drain",
@@ -2487,6 +2533,28 @@
     "date": "2024-06-22",
     "rule": "offchain",
     "reason": "CoinStats' incident report covered by DL News (https://www.dlnews.com/articles/people-culture/coinstats-issues-security-incident-report-on-june-attack/) and BleepingComputer (https://www.bleepingcomputer.com/news/cryptocurrency/coinstats-says-north-korean-hackers-breached-1-590-crypto-wallets/) says a socially engineered employee installed malware that gave suspected Lazarus actors access to CoinStats' AWS infrastructure, from which keys of 1,590 app-hosted wallets were used to drain about 2.2m USD. The victims are EOAs whose keys CoinStats held offchain."
+  },
+  "ethereum:2024-07-11:opsec": {
+    "name": "OpSec staking contract takeover",
+    "date": "2024-07-10",
+    "rule": "keys",
+    "reason": "OpSec's statement, quoted by the Quadriga case study, says 'a private key with access to make changes to the staking contract was compromised', which the attacker used to move the staking contract's ownership from a team wallet to its own and take staked OPSEC worth about 800k USD that it sold for about 59 ETH (about 182k USD). DefiLlama classifies it as a private-key compromise. The contract honoured its owner's authority; no code defect is reported.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://quadrigainitiative.com/casestudy/opsecstakingsecurityprivatekeybreach.php",
+      "https://ambcrypto.com/opsec-crypto-plummets-89-amid-security-breach-details-here/"
+    ]
+  },
+  "ethereum:2024-07-23:dydx-domain": {
+    "name": "dYdX v3 domain hijack",
+    "date": "2024-07-23",
+    "rule": "offchain",
+    "reason": "dYdX's post-mortem (https://www.dydx.xyz/blog/dns-nameserver-hijacking-postmortem) says attackers took control of the dydx.exchange domain at its registrar Squarespace and pointed its nameservers to a phishing copy of the v3 site; dYdX stated that the v3 smart contracts and funds were not compromised (BleepingComputer). DefiLlama classifies the 31k USD loss as a frontend DNS hijack.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.dydx.xyz/blog/dns-nameserver-hijacking-postmortem",
+      "https://www.bleepingcomputer.com/news/security/defi-exchange-dydx-v3-website-hacked-in-dns-hijack-attack/"
+    ]
   },
   "ethereum:2024-08-07:nexera-nxra-proxy-owner-credential-compromise": {
     "name": "Nexera NXRA proxy-owner credential compromise",
