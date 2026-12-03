@@ -1,0 +1,35 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "ChiSale",
+  "name": "ChiSale pays the referral share on the refunded part of a capped purchase",
+  "summary": "ChiSale 0x05016359 sells CHI at 0.001 ETH and, in buy(referralAddress), sends the referrer 22% of the whole msg.value and refunds the buyer whatever the capped purchase did not use, so a buyer who names itself as referrer and overpays gets back the excess plus 22% of it. The attacker's contract 0x931b8905 flash-borrowed 25,000 WETH from Balancer, had a helper 0x83f015cf spend 1,993.49 ETH on 1,993,493 CHI plus bonus (2,456,112 CHI) with 0x931b8905 as referrer (438.57 ETH back), which left 32,505 CHI in the sale, then called buy(itself) with 18,457.75 ETH: tokensToBuy was capped at maxBonusThreshold, 2,500,000 CHI for 2,500 ETH, so 15,957.75 ETH came back as remainder and 4,060.71 ETH as referral share. The two purchases took out 5.78 ETH more than they paid in, all but 12 wei of the sale's ETH.",
+  "targets": [
+    {
+      "address": "0x050163597d9905ba66400f7b3ca8f2ef23df702d",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x3ce5267002ea02e519d1668de531ef7c7927c63622cad66860ea9341040973fb"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 16360.94,
+    "assets": [
+      {
+        "symbol": "ETH",
+        "amount": "5.780779999999999988",
+        "usd": 16360.94
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-11/ChiSale_exp.sol",
+    "https://x.com/TenArmorAlert/status/1854357930382156107",
+    "https://etherscan.io/address/0x050163597d9905ba66400f7b3ca8f2ef23df702d#code"
+  ],
+  "notes": [
+    "Reset: deployment (0x3ce52670, block 5259241, 2018-03-15). ChiSale is not upgradeable; its only owner functions are resetMaxBonusThreshold and withdrawEther, and the owner never sent it a transaction after deployment. The storage the exploit read changed after deployment only through purchases: slot 0x4, maxBonusThreshold, went from 0 to 2,500,000 in the first buy (0x825e11ee, block 5261550) because buy() raises it to the sale's CHI balance whenever it is lower, and slot 0x2, tokensSold, last moved in the purchase 0x4d89e41a (block 5572090). Both are live values any buyer sets, and the anchor's own first purchase would have set the cap had it still been 0, so neither resets the age (rule 8).",
+    "Earliest exploit and campaign: before the anchor the sale received eleven purchases in March to May 2018 of 0.001 to 3 ETH, all whole multiples of the price and under the cap, so none refunded a remainder; the referral payments among them (0xdf631d3a, 0xb36259da, 0x4f808629) were 22% of fully spent purchases, the program as designed. Nothing reached the sale after May 2018 until the anchor, the only transaction in which ChiSale sent out more ETH than it received; it left the sale 12 wei, and no transaction has reached it since.",
+    "Loss: ChiSale's ETH balance fell from 5.78078 ETH to 12 wei in the anchor (20,451.24 ETH in, 20,457.03 ETH out), valued at DefiLlama's 2,830.23 USD for WETH. The 2,488,617 CHI (0 decimals) it handed out are not counted: CHI has no market price and the attacker's two contracts still hold them (rule 12)."
+  ]
+}

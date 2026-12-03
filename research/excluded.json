@@ -677,6 +677,17 @@
     "rule": "offchain",
     "reason": "Kelp set the Ethereum receive route for source eid 30320 in transaction 0x2d48d9331d96c46f8b4a9f7a7bdcf256d2034dadb42f039d27dc28077d520592 to require DVN 0x589dedbd617e0cbcb916a9223f4d1300c294236b with 42 confirmations and no optional DVN. The setting persisted through the incident. In transaction 0xfe575668f895e10f8496fca3bb928fa53bebbea3e1de567d61bcd12d935f0d6f, that DVN's execute path accepted its own multisig authorization and called ReceiveUln302.verify for the forged nonce-308 packet. ReceiveUln302 then correctly counted the configured DVN, and permissionless commitVerification and lzReceive released 116,500 rsETH. A one-DVN route makes one verifier compromise sufficient, but it is the explicit trust model, not an EVM code or causal-configuration defect; the verifier authorized false offchain data while every onchain authorization check held."
   },
+  "eip155:1:0x1b4730e715286862042def956d5aaa6a53203ee02b97ea913de73fa462e48f90": {
+    "name": "BUBAI (ORAAI) rug pull",
+    "date": "2024-10-29",
+    "rule": "privileged",
+    "reason": "DeFiHackLabs files it as a rug pull. The verified ORAAI token 0xb0f34ba1, deployed by 0xdde5d056 (0xb43c35c7, block 21073392), hardcodes _oracex = 0xd15ef15e as its fee-exempt tax wallet, and stuckToken(address) sets _allowances[address][_oracex] to the full supply. 0xd15ef15e is a contract the attacker EOA 0xa60fae10 created at block 21074046 (0xe5276fee), at an address fixed in the token's code at deployment, and 11 blocks later the token deployer itself called stuckToken on the ORAAI/WETH pair 0x6dabcbd7 (0xa2f00243, block 21074057). In 0x1b4730e7 (block 21074246) 0xd15ef15e used that allowance to pull 93.75M ORAAI out of the pair, synced it to 100 units and sold for 45.93 ETH, sending 68.66 ETH to 0xa60fae10. The drain is the token team's built-in allowance for its own wallet, granted by the deployer, working as designed.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-10/BUBAI_exp.sol",
+      "https://x.com/TenArmorAlert/status/1851445795918118927",
+      "https://etherscan.io/address/0xb0f34ba1617bb7c2528e570070b8770e544b003e#code"
+    ]
+  },
   "eip155:1:0x203f837539b2b9a5c1560298395e04043b8631ed1e9611a675392d8fdccd6ef3": {
     "name": "Yam Finance",
     "date": "2026-09-14",
@@ -1101,6 +1112,16 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-10/DePayRouter_exp.sol"
     ]
   },
+  "eip155:1:0x9ec3fb4ac39e179c6a4f5323f2f757faca7b71718fc9f752153387c9204cee3d": {
+    "name": "AutoPooledTradingBot withdrawInvestment plus emergencyWithdrawAll double payout",
+    "date": "2025-08-17",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: AutoPooledTradingBot 0x879e993e's withdrawInvestment pays without burning shares, so emergencyWithdrawAll pays the same deposit again. In 0x9ec3fb4a (block 23160804) the attacker 0x8a6ce2d9's contract 0xe033880f deposited 0.192 ETH flash-swapped from the WETH/SPX pair and took 0.3648 ETH back (0.020064 ETH of it to the contract's fee collector 0x5b3fe473), so the contract's ETH fell 0.1728 ETH, from 0.1736 to 0.0008 ETH; at DefiLlama's 4,543.12 USD that is 785 USD, and the attacker kept 0.152 ETH. The only earlier withdrawInvestment-then-emergencyWithdrawAll sequence (0xad2d45bb and 0x0be35ac5, blocks 23128547 and 23128557, by 0xf366f978 on its own 0.01 ETH deposit) took 0.009 ETH extra, and the contract held 0.1736 ETH before the attack, so the whole exposure is under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-08/AutoPooledTradingBot_exp.sol",
+      "https://t.me/defimon_alerts/1676"
+    ]
+  },
   "eip155:1:0xa4e650772f6e6b7ecc0964fe4c3854850669d1467570a2fa2b6edfa0f112c4b7": {
     "name": "Maker CDP 28311 collateral drain",
     "date": "2022-08-13",
@@ -1211,6 +1232,16 @@
     "rule": "keys",
     "reason": "The HECO Bridge access control executed correctly and the attacker simply held the operator keys. The verified non-proxy contract named Bridge at 0xa929022c9107643515f5c777ce9a910f0d1e490c was created at block 11744422 on 2021-01-28T12:54:39Z by 0xd2b75596a63728d84d341f2e3ce6ddae66810128 and held 10,145.844673226576865507 ETH at block 18626539. The anchor transaction at block 18626540 index 6, status 1, is sent by 0x3d655889d197125fb90dcb72e4a287a8410ed1b9 with selector 0xd5b99d3c = withdrawNative(address,uint256,string,bytes32), whose source carries the onlyOperator and whenNotPaused modifiers and requires operatorRequireNum supporting operators. At block 18626539 getOperatorRequireNum() returns 2 and getAdminAddresses('operator') returns exactly [0x3d655889d197125fb90dcb72e4a287a8410ed1b9, 0x6b2286fc3a9265bab3f064808022aca54de4b6ce], so the attacker controlled both authorised operator keys and the 2-of-2 threshold was satisfied as written. The simultaneous HTX hot wallet drains from 0xb9f775179bcc7fcf4534700a48f09c590e390ead, whose eth_getCode is 0x, are ordinary EOA transfers with the same key-management origin. CertiK and SlowMist both conclude operator key compromise; no deployed-code invariant failed, so there is no code-age observation."
   },
+  "eip155:1:0xbb82787a24d9b8d1047bbc12fe5d4b8d4ad3fc3e32e997985043ec3ef6d7dffe": {
+    "name": "MultiTransferSwap multiSwapETHForExactTokens over-refund",
+    "date": "2025-04-27",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: MultiTransferSwap 0x6518905b refunds msg.value minus only the last iteration's amounts[0]. In 0xbb82787a (block 22361154) the attacker 0x7c982e93 drained its ETH from 0.3443 to 0.0053 ETH, a net 0.3390 ETH (610 USD at DefiLlama's 1,798.94 USD). Since the contract's first transaction (block 13192922) the only other transactions in which it paid out more ETH than it received (0x264efe9d, 0x2ab614df, 0xe347670c, blocks 25767726-25779507) took 0.0053 ETH together, so the whole incident is under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-04/multitransferswap_exp.sol",
+      "https://t.me/defimon_alerts/929"
+    ]
+  },
   "eip155:1:0xc6116f5ffa7935f3b06f71fc13e3ab0bf5e09a2b1091a134c79619447ce456f2": {
     "name": "Mutual Uniting System (MUS) early-pack bonus Sybil farm",
     "date": "2026-09-30",
@@ -1238,6 +1269,16 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-07/CompoundProvider_exp.sol"
     ]
   },
+  "eip155:1:0xd9fdc7d03eec28fc2453c5fa68eff82d4c297f436a6a5470c54ca3aecd2db17e": {
+    "name": "SASHA mispriced Uniswap V3 liquidity arbitrage",
+    "date": "2024-10-06",
+    "rule": "no-defect",
+    "reason": "SASHA 0xd1456d1b is a plain verified ERC20 whose Uniswap V2 pair 0xb23fc124 held 62.92 WETH and 128.44M SASHA (about 4.9e-7 WETH per SASHA) at block 20905301. At block 20903240 (0x9d202b97) 0x7176666c created the SASHA/WETH 1% Uniswap V3 pool 0x5eac5992 at an initial price of 0.5 WETH per SASHA and, in 0x37fb1ec4 (block 20903244), added 250 WETH and 499.96 SASHA to it. In 0xd9fdc7d0 (block 20905302) the attacker 0x493c5655 bought 142,298.85 SASHA for 0.07 WETH on V2, sent 1 SASHA to the V2 pair and sold 99,000 SASHA into the V3 position for 249.28 WETH. Both pools and the token behaved as written; the loss came from a liquidity provider's position priced a million times above the token's market, not from a vulnerability.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-10/SASHAToken_exp.sol",
+      "https://etherscan.io/address/0xd1456d1b9ceb59abd4423a49d40942a9485ceef6#code"
+    ]
+  },
   "eip155:1:0xdb3a507855abc229610f443b06d0f0896e47e2654a76c6f3e37c6e265d1f42cd": {
     "name": "Infini retained deployer admin drain",
     "date": "2025-02-24",
@@ -1255,6 +1296,16 @@
       "https://www.halborn.com/blog/post/explained-the-orbit-bridge-hack-december-2023",
       "https://www.rekt.news/orbit-bridge-rekt",
       "https://www.theblock.co/post/274411/orbit-bridge-firewall-sabotage-exploit"
+    ]
+  },
+  "eip155:1:0xe3a7bd727174526096ebb51672cd3f801fc03ff984d351673373df6b0c166393": {
+    "name": "Flashstake V2 FLASH/WETH pool stale price arbitrage",
+    "date": "2026-08-20",
+    "rule": "market",
+    "reason": "Flashstake's verified Pool 0xc9fc5a60 (created 2021, block 12030987) is a constant-product FLASH/WETH pool whose reserves move only through FlashApp 0xb0aeae6e; stakeWithFeeRewardDistribution prices a stake's upfront FLASH reward at getAPYStake, the pool's own x*y quote. In 0xe3a7bd72 (block 25798654) the attacker 0xa521f8c2 bought 296,288 FLASH for about 0.117 WETH on DODO 0x4d48078f, Uniswap V2 0x31d9b2d0 and through the AMP-to-FLASH conversion, staked it in FlashProtocol 0x15eb0c76 for 653 days with FlashApp as reward receiver, and the minted 145,125.56 FLASH reward sold into the pool for 0.5453 WETH, about ten times the price paid elsewhere. The reward follows FlashProtocol's FPY formula and the pool priced the sale at its reserves as written; the gain is the gap between the pool's stale quote and the external FLASH market. The pool's WETH fell from 1.930 to 1.385 WETH (0.5453 WETH, about 1,266 USD at DefiLlama's 2,321.62 USD, before netting the FLASH it received) and moved only by dust afterwards; DeFiHackLabs reports 0.4285 ETH attacker profit.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-08/FlashstakeV2_exp.sol",
+      "https://etherscan.io/address/0xc9fc5a6007c9801ebae1813d4d03208c4e85be44#code"
     ]
   },
   "eip155:1:0xe3eab35b288c086afa9b86a97ab93c7bb61d21b1951a156d2a8f6f5d5715c475": {
@@ -1302,6 +1353,16 @@
       "https://app.unpkg.com/@paraswap/sdk@7.2.3/files/README.md",
       "https://web3-ethereum-defi.readthedocs.io/api/velora/_autosummary_velora/eth_defi.velora.api.get_token_transfer_proxy.html",
       "https://velora.xyz/docs/api/velora-api/velora-market-api/build-parameters-for-transaction"
+    ]
+  },
+  "eip155:1:0xed71e72ba1be2cff06438fab558a79936414d24dd1f6d3e58ecadc2a8f673fe5": {
+    "name": "JAKE meToken owner wrapper mint/burn drain",
+    "date": "2026-03-15",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: the attacker cycled JAKE meToken 0x277697fa mints and burns through its unverified owner wrapper 0x237d59bf, which paid out more ETH per burn than the mint cost. In 0xed71e72b (block 24664323) the wrapper's ETH fell 0.2862 ETH, from 2.7418 to 2.4556 ETH, 599.64 USD at DefiLlama's 2,095.28 USD; 0.2787 ETH reached the attacker 0xbdcdc1d0 and 0.0075 ETH 0x82290dd1. The wrapper's other net ETH outflows since 2020 are single burns paying holders (e.g. 0xbe2f9fdf, 0x58267cf8) and none followed the attack, so the loss is under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-03/unverified_237d_exp.sol",
+      "https://x.com/DefimonAlerts/status/2034532549905580417"
     ]
   },
   "eip155:1:0xee8a0e425670b53e5066451362324fb6ef36fb5507a525567fc8c9b68a03709f": {
@@ -1430,6 +1491,16 @@
     "date": "2024-06-22",
     "rule": "keys",
     "reason": "The largest evidenced leg is 1,968,794.993 AVAX moved from the attacker consolidation account 0x327a81d0d128db8886d265be73c9fdda97194f30 on Avalanche C-Chain to 0x673f5704020459c8762e3d8e0eb8dac99b9775ba in exactly four plain value transfers with empty calldata between 2024-06-22T02:13:55Z and 06:11:43Z (blocks 47020316, 47020485, 47020548, 47027376). eth_getCode for that account returns 0x and it has no incoming C-Chain or internal transactions, meaning the AVAX arrived through an Avalanche X-Chain to C-Chain atomic import, so the actual victim wallet sits on the non-eip155 X-Chain. BtcTurk's own statement says the attack caused uncontrolled withdrawals from the hot wallets of ten cryptocurrencies while cold storage was untouched, and Halborn concludes a leaked private key. No contract was called and no BtcTurk Ethereum-side victim address is documented by any reputable source, so no code-age observation is possible."
+  },
+  "eip155:43114:0xd9e0d9b45f6a77415d9ec9458ad5f5616ded362da0e0f19b8f41f2bc0afae4b5": {
+    "name": "SWT public burn of the SWT/WAVAX pair",
+    "date": "2025-03-18",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: the unverified SWT token 0x3f274117 lets anyone burn(address,uint256) another holder's balance. In 0xd9e0d9b4 (Avalanche block 58875929) the attacker 0x000000b2 bought 10 SWT for 0.5 WAVAX, burned 64.1M SWT from the SWT/WAVAX pair 0x82340926, synced it and sold the 10 SWT for 0.8957 WAVAX. The pair held 0.3957 WAVAX of its own (7.39 USD at DefiLlama's 18.67 USD) and never held more than the 0.8957 WAVAX it paid out, so the loss is far under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/unverified_3f27_exp.sol",
+      "https://t.me/defimon_alerts/624"
+    ]
   },
   "eip155:43114:0xf88a7960a07832e1bf5be64edbd12a9e615b4f63959a4b87a147f0c63c007ed5": {
     "name": "Avalanche Safe approval squat (Trading Inventory Safe 0x631fca4a)",

@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "HoppyFrogERC",
+  "name": "Hoppy tax swapback fires on any sell with no slippage bound and can be sandwiched",
+  "summary": "Hoppy's _transfer sells min(amount, contract balance, 8.4138e12) of the token contract's own HOPPY into the Uniswap V2 pair 0x53eef67f with amountOutMin 0 whenever a transfer to the pair finds that balance above the 4.2069e12 threshold, and anyone can top the balance up by transferring to the contract. The attacker's contract 0xc976ed4b flash-borrowed 7.49e12 HOPPY from the Uniswap V3 pool 0xaa6f337f, sold 3.07e12 for 2.16 WETH, donated 0.21e12 to the contract and sold 4.21e12 more, so the contract's 4.21e12 swapback executed at the depressed price for 2.28 ETH paid to the tax wallet, then bought 7.56e12 back for 3.53 WETH, repaid the loan and kept 0.379 ETH.",
+  "targets": [
+    {
+      "address": "0xe5c6f5fef89b64f36bfccb063962820136bac42f",
+      "reset": {
+        "kind": "config",
+        "tx": "0xc4e15c17a2fce743e2494427cace6ca7ece7fb3a260e4e0ac2b710379e740e59",
+        "address": "0xe5c6f5fef89b64f36bfccb063962820136bac42f",
+        "slot": "0x14"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 1238.12,
+    "assets": [
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "0.3788248080208572",
+        "usd": 1238.12
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-04/HoppyFrogERC_exp.sol",
+    "https://x.com/ChainAegis/status/1775351437410918420",
+    "https://etherscan.io/address/0xe5c6f5fef89b64f36bfccb063962820136bac42f#code"
+  ],
+  "notes": [
+    "Reset: the owner's openTrading (0xc4e15c17, block 19568213, 103 blocks after deployment) created the pair, added its liquidity and set swapEnabled and tradingOpen, packed with the pair address in slot 0x14; swapEnabled was false from deployment, so before it no transfer could run the swapback the attack sandwiched (rule 8). The owner's removeTransferTax (0x8c2a9afc, slot 0xd, 70 to 0) and removeLimits (0xc9a2e232, slots 0xf and 0x10) followed within ten blocks; the first only removed a 70% tax on plain transfers such as the flash loan, which changes the cost and not the path, and the attacker's 7.56e12 buy stayed under the original 8.4138e12 max-transaction and wallet caps, so neither resets. The other slots that changed are buy and sell counters and balances.",
+    "Earliest exploit and campaign: the token contract sent HOPPY to the pair in 79 swapbacks between openTrading and block 19590007; in only two of them did WETH also enter the pair in the same transaction: openTrading's liquidity addition and the anchor. The attacker EOA 0x676c3262 sent no other transaction to its contract 0xc976ed4b.",
+    "Loss: the victims are the pair, the token's swapback balance and the tax wallet 0x8b75ce8e (the deployer). Their HOPPY flows cancel except the 74.85e9 HOPPY V3 flash fee, which HOPPY has no price to value, and their net ETH is the attacker's 0.3788 ETH: the pair lost 2.659 WETH and the tax wallet received 2.280 ETH. Valued at DefiLlama's 3,268.31 USD; the transaction paid no builder tip beyond a 0.01 gwei priority fee. DeFiHackLabs reports about 0.3 ETH."
+  ]
+}
