@@ -1,0 +1,34 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "StackMarket",
+  "name": "StackMarket bonding-curve buy refunds the unused ETH with its fees but still pays the fees",
+  "summary": "StackMarket keeps every account token's bonding-curve ETH in one contract. _buyFor takes 2% fees on msg.value and quotes the curve on the rest, but when the quote exceeds the market's remaining tokens _executeBondingCurveSwap refunds msg.value minus the ETH used, fee share included, and _distributeFees still pays the fees on the whole msg.value, so the fees on the refunded ETH come out of other accounts' liquidity. In one contract-creation transaction from 0xb00b527d, helper 0x5c6edbd5 flash-borrowed 334.82 WETH from Morpho, created a token 0x4cb3360d for itself as account and called referredBuyFor with 334.774 ETH naming itself as referrer: the buy took the last 6,374,267.53 market tokens for 27.4204 ETH, refunded 307.354 ETH and paid 6.6955 ETH of fees, 3.3477 ETH to the protocol fee recipient and 3.3477 ETH to the attacker as owner and referrer. That was exactly the market's balance before the transaction; the attacker sold its tokens back into the freshly graduated pool and kept 3.3436 ETH.",
+  "targets": [
+    {
+      "address": "0x555555555a4161c1c0ba310fc1c993086d3de042",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x0118c6a173c11ab0b8f16ec0b7eef5044f7832ce1de7cafa2177932e373ad4f5"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 15129.01,
+    "assets": [
+      {
+        "symbol": "ETH",
+        "amount": "6.69548074345801621",
+        "usd": 15129.01
+      }
+    ]
+  },
+  "refs": [
+    "https://basescan.org/address/0x555555555a4161c1c0ba310fc1c993086d3de042#code"
+  ],
+  "notes": [
+    "In the cohort as a code defect: _handleRefund(ethUsed) returns msg.value - ethUsed although the swap was quoted on netAmount = msg.value - fees, so the refund also returns the fees on the unused ETH while _distributeFees pays them again. It is a different defect from the graduation drain of incidents/8453/0xf2bfe196 (rule 4): those rounds bought less than the market balance, paid fees only out of their own payments and refunded nothing.",
+    "Reset is the StackMarket deployment (0x0118c6a1, block 23380203); the contract is not upgradeable and links its BondingCurve library 0x83be7ba2 at deployment. Per-account markets are storage in the same contract created by permissionless create() calls, so the attacker's own account does not reset its age.",
+    "Earliest exploit: the refund branch runs only when one buy takes the whole remaining market balance, which pushes the curve past the 50% graduation threshold, and StackMarket never emitted LiquidityAdditionAttempted, so every such buy emits TokenGraduated. Of the contract's 13 TokenGraduated events, the 12 before this one (seven ordinary graduations in January 2025 and the five March 2025 graduation-drain rounds) send no ETH back to the buyer in their call traces; only this transaction refunds. The contract held 0 ETH after it, and no graduation followed.",
+    "Loss is the contract's whole balance before the transaction, 6.69548074345801621 ETH at block 50210090, which was the earlier buyers' liquidity of other account tokens; it fell to 0 at block 50210091. The fees equal it exactly (2% of 334.774037172900760 ETH), because the fees are paid after the refund and graduation, so fees above the balance would have made the fee transfers revert. Both halves left the victims' liquidity: the protocol fee recipient 0x42c22ebd's 3.3477 ETH is counted with the attacker's (rule 11). The 0.02 ETH first buy and the 27.44 ETH graduation came from the attacker's own payments and are not counted. Priced at DefiLlama's ETH price at the anchor, about 2,259.65 USD."
+  ]
+}
