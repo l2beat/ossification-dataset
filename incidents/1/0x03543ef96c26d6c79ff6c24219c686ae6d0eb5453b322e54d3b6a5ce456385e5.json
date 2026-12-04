@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Affine DeFi",
+  "name": "Affine LidoLevV3 strategy accepts Balancer flash loans it did not request",
+  "summary": "Affine's LidoLevEthStrategy 0xcd6ca2f0, the leveraged wstETH/Aave position behind the vault 0x1196b60c, acts on any Balancer flash loan sent to it: receiveFlashLoan checks only that msg.sender is the Balancer Vault and decodes the action and a destination from userData. Anyone can call Balancer's flashLoan with the strategy as recipient. The attacker's contract 0x12d85e58 first sent it a 318.97 WETH loan with the divest action, which repaid the strategy's 353.95 WETH Aave debt and swapped its wstETH collateral back to ETH. A second, empty loan with the upgrade action and the attacker as the new strategy then made it transfer its remaining 33.70 aEthwstETH to the attacker. Five hours later a copycat used the same path to take the strategy's leftover 0.70 ETH.",
+  "targets": [
+    {
+      "address": "0xcd6ca2f0d0c182c5049d9a1f65cde51a706ae142",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x4e64782cbf9f13036594300ad69a474ba8ad588bc313e61174b10b4082e6e780"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 91513.93,
+    "assets": [
+      {
+        "token": "0x0b925ed163218f6662a35e0f0371ac234f9e9371",
+        "symbol": "aEthwstETH net of variableDebtEthWETH",
+        "usd": 89907.61
+      },
+      {
+        "symbol": "ETH",
+        "amount": "0.698838619341239314",
+        "usd": 1606.32
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-02/AffineDeFi_exp.sol",
+    "https://twitter.com/Phalcon_xyz/status/1753020812284809440",
+    "https://twitter.com/CyversAlerts/status/1753040754287513655",
+    "https://api.llama.fi/hacks"
+  ],
+  "notes": [
+    "Reset: LidoLevEthStrategy is not a proxy and was created in 0x4e64782c (block 18698002, 2023-12-02) by 0x4e283abd, granting its roles in the same transaction. The exploit needs no setting the strategy's owners made afterwards: Balancer's flashLoan lets any caller name the recipient, and the upgrade branch of receiveFlashLoan (_payDebtAndTransferCollateral) sends the aToken collateral to whatever address userData names. The vault's deposits into the strategy only sized the position.",
+    "Earliest exploit and campaign: the strategy received 56 Balancer flash loans from its creation to block 19140000. In the 54 before the anchor the flashLoan call came from the strategy itself, inside transactions sent to the vault 0x1196b60c by its depositors (deposits and withdrawals). In the anchor, Balancer's flashLoan was called by the attacker's contract 0x12d85e58, sent by 0x09f6be2a. The only later one, 0xa4acc847 (block 19134517, sender 0xe7a30cd2 through 0xa06431bf), had the strategy invest a 0.70 WETH loan and then hand the resulting 0.60 aEthwstETH to the caller through the upgrade branch.",
+    "Loss: in the anchor the strategy lost 340.788215 aEthwstETH of collateral (891,842.76 USD at DefiLlama's 2,617 USD) while its 353.947803 WETH variable debt was repaid (801,935.15 USD at the 2,265.69 USD per ETH loss.mjs used). The debt is a liability and nets against the collateral (rule 11), leaving 89,907.61 USD; the Curve stETH-to-ETH slippage is part of that. The 0.698839 ETH the strategy kept in the anchor is not offset (rule 11), and the copycat took it (1,606.32 USD). DefiLlama reports 88k USD, DeFiHackLabs about 88k USD."
+  ],
+  "campaign": [
+    "eip155:1:0xa4acc847693fed50f8b3a994902b6c3a7e1098923ee5eaa2b3f1ccd2f404bccf"
+  ]
+}

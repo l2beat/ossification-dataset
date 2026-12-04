@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Pennysia",
+  "name": "Pennysia Settlement executeSwap venue call spends users' approvals",
+  "summary": "PennysiaSettlement 0x3aad97e5 pulls the sell token from the caller with transferFrom, so app users approve it directly. Its SYNC route then calls a caller-chosen venue with caller-chosen calldata from the Settlement and only checks that the Settlement's balance of the caller-chosen spend token fell and its buy-token balance rose, crediting the rise to the caller as swap output. Attacker contract 0x96bb89e3 ran four executeSwap calls, each selling 1 unit of a freshly deployed fake token whose balanceOf it controls, with the victim's token as venue and transferFrom(victim, Settlement, amount) as calldata. The Settlement pulled 5,000 USDC from 0xf2ff84d4, 6.13 USDC from 0x61081de9, 0.05 wstETH from 0x56ebc608 and 101,000 YUNO from 0x40a86e91 through their standing approvals and paid each amount to the attacker as the swap's output.",
+  "targets": [
+    {
+      "address": "0x3aad97e5a91b8e43b7dc830aceb004307678795e",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xb2252be5b63c938ebae1fe572684a7b63b68f23e1f866565976137c7ebb77207"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 5129.19,
+    "assets": [
+      {
+        "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "symbol": "USDC",
+        "amount": "5006.133489",
+        "usd": 5003.67
+      },
+      {
+        "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+        "symbol": "wstETH",
+        "amount": "0.05",
+        "usd": 125.52
+      },
+      {
+        "token": "0x4b4f5286e0f93e965292b922b9cd1677512f1222",
+        "symbol": "YUNO",
+        "amount": "101000",
+        "usd": 0
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "eip155:1:0x919dd32b0dbd489c2e99c659a5a5e789de7ca4838f891e13d0f6d6a3af97a77e"
+  ],
+  "notes": [
+    "In cohort under rule 1: executeSwap pulls sellToken from msg.sender by transferFrom, so the protocol's own swap flow asks users to approve the Settlement. The victims had approved it for that flow: 0xf2ff84d4 approved USDC at block 26211184 and swapped through it (0x4226da23), 0x61081de9 made dozens of approve-then-executeSwap pairs from block 25931571, 0x56ebc608 approved USDC (block 25973249) and wstETH (block 26188604) alongside its USDC swaps, and 0x40a86e91 gave it an unlimited YUNO approval (0x71f4032d, block 25909309) without a later swap from that address.",
+    "Reset: deployment (0xb2252be5, block 25766741). The Settlement runs its own code with no proxy, swapEnabled is true from the constructor, and the owner's later calls set the SODAX hub settings, the fee recipient (slot 0, which also holds swapEnabled, unchanged) and ownership; none of them is needed by the SYNC route the exploit used.",
+    "No earlier exploit: all 71 earlier executeSwap transactions since deployment are ordinary swaps in which the Settlement pulled tokens only from the caller, with no third-party pull, and no later transaction up to block 26550465 repeats the anchor's pattern.",
+    "Loss is the four victims' depletion in the anchor. The attacker still held the 101,000 YUNO at the latest transfer checked, and DefiLlama has no YUNO price, so YUNO is valued at what the attacker realised, zero (rule 12); DefiLlama reports $5,131. Tx 0x919dd32b is the Settlement owner Safe's onchain message to the exploiter naming the anchor."
+  ]
+}

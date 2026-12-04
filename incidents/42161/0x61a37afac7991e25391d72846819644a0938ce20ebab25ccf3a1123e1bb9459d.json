@@ -1,0 +1,52 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Zoo Finance LNT (Aethir vault)",
+  "name": "VTSwapHook books the full pre-fee specified amount into its reserves",
+  "summary": "VTSwapHook 0xbf4b4a83 is a Uniswap v4 custom-curve hook that makes the market between Zoo Finance's Aethir vault token vATH 0x24ef95c3 (VT) and ATH 0xc87b37a5 (T). For each swap, _getUnspecifiedAmount asks the protocol's VTSwapHookHelper 0xa341e92b for the amounts, which the helper prices on the fee-adjusted input along a nonlinear curve, and then writes the full pre-fee specified amount into the reserves as if it were always the input. Alternating an exact-input ATH->vATH swap with an exact-output vATH->ATH swap therefore moves the curve's reserves away from what was paid and leaves the caller with positive PoolManager deltas in both currencies. In one contract-creation transaction the attacker 0xf378840d ran 13 such swaps inside a PoolManager unlock and took 2,007,935.14 ATH and 4,507,034.03 vATH, nearly all of the hook's liquidity.",
+  "targets": [
+    {
+      "address": "0xbf4b4a83708474528a93c123f817e7f2a0637a88",
+      "reset": {
+        "kind": "config",
+        "tx": "0x19ac7deb7af217e48a00ffac6b6980225f491d5d574d9b9e1d6bd9589c3bf9ce",
+        "address": "0xbf4b4a83708474528a93c123f817e7f2a0637a88",
+        "slot": "0xa"
+      }
+    },
+    {
+      "address": "0xa341e92b22b1a2c94b24163eae09aed34e8ea134",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xd60b2f4565cd1ae0d5fa1206f9e0fe0f77d3bad789c4f29124e2dad94295fbc4"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 14420.6,
+    "assets": [
+      {
+        "token": "0xc87b37a581ec3257b734886d9d3a581f5a9d056c",
+        "symbol": "ATH",
+        "amount": "2007935.135797166477561277",
+        "usd": 13663.82
+      },
+      {
+        "token": "0x24ef95c39dfaa8f9a5adf58edf76c5b22c34ef46",
+        "symbol": "vATH",
+        "amount": "4507034.031976468367338089",
+        "usd": 756.78
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-03/VTSwapHook_exp.sol",
+    "https://x.com/DefimonAlerts/status/2038647146098954283",
+    "https://arbiscan.io/address/0xbf4b4a83708474528a93c123f817e7f2a0637a88#code"
+  ],
+  "notes": [
+    "Reset: the hook is not upgradeable (deployment 0xa59a6820, block 361367331, 2025-07-25) and reads the pricing helper through the protocol 0x170e0c91's vtSwapHookHelper() pointer, which already named helper 0xa341e92b (deployed at block 361366812) when the hook was deployed and never changed before the exploit. Its pool could not trade until it had reserves: the first addLiquidity 0x19ac7deb (block 361384451, by 0x69b29756) wrote reserve0 (slot 0xa) from zero, and the exploited swap trades through this pool itself, so that first liquidity is the latest reset (rule 8). The settings write 0xea5ad3bb (block 361381004) that set the vault's initialAnchor curve parameter to 3e18 came 3,447 blocks earlier; the later global VestingRate update 0xf80e8d0b is not read by the exploit, and the remaining writes to the hook are reserves and LP balances. Aging from the hook's deployment would add 4,271 seconds.",
+    "Earliest exploit: the PoolManager emitted 33,145 Swap events for this pool (id 0xd360506b) from the hook's deployment to the block before the anchor, each in a different transaction, so no earlier transaction alternated swaps within one unlock as the exploit must. In the 8,000,000 blocks after the anchor the only transaction with more than one swap on the pool is the anchor; the attacker's later single swaps (for example 0xb0040585, 0x0e76bdf6) sold vATH back into the hook at its curve price.",
+    "Loss: loss.mjs with the PoolManager, which holds the hook's liquidity, as victim gives 2,007,935.14 ATH, priced at DefiLlama ($0.006805), and 4,507,034.03 vATH, which has no DefiLlama price and whose only market is the drained hook. vATH is valued at what the attacker realised (rule 12): 105,341.96 ATH from its two vATH->ATH swaps into the hook (0xb0040585, 0x0e76bdf6), at DefiLlama's $0.007184. It redeemed the remaining 4,409,205 vATH at the vault 0xf8dfaa09 for 116 Aethir Checker License NFTs (0x545d3951 and later), moved to 0xdb6e496d and unpriced, so the total is a lower bound; at the hook's pre-exploit quote of 365.57 ATH per 1,000 vATH the vATH would be worth about $11,200."
+  ]
+}

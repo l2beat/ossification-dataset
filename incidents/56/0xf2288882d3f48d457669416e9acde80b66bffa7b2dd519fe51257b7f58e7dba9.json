@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Min Token",
+  "name": "MIN burnPairToken lets anyone burn a time-accrued amount from the pair, regardless of its reserve",
+  "summary": "MIN 0x90f7a75a's public burnPairToken(), once the owner has enabled it, removes (block.timestamp - lastBurnTime) * 180 MIN straight from the MIN/USDT pair 0xe691e7f0's balance and calls sync() whenever one MIN quotes at or below 1 USDT, as it did at the anchor (about 0.000047 USDT). The amount does not depend on the pair's reserve, so after the attacker 0xa499688d's contract 0xd37781c3 flash-borrowed 25.1m USDT from four pools and bought 3.49bn of the pair's 3.51bn MIN for 23.86m USDT, the 6.39m MIN accrued over the 9.9 hours since the owner's last burn was 26.6% of the 24m MIN left; it burned them, sold 2.83bn MIN back for 23.87m USDT and 282m more for 12,001 USDT, repaid the loans and kept 26,611 USDT of the pair's 164,318 USDT. A contract it created earlier in block 47847386 had registered the attacker's accounts as each other's referrers so they collected MIN's referral fees on these trades.",
+  "targets": [
+    {
+      "address": "0x90f7a75afc82f1e86c37e72ac6e572a8823dc067",
+      "reset": {
+        "kind": "config",
+        "tx": "0x5fa5a5a28e251c00453c50c7420dfaf3cf10c8a90ae0949daedc731091501107",
+        "address": "0x90f7a75afc82f1e86c37e72ac6e572a8823dc067",
+        "slot": "0x8"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 26598.7,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "26611.128442788733425318",
+        "usd": 26598.7
+      }
+    ]
+  },
+  "refs": [
+    "https://x.com/SlowMist_Team/status/1905448377980256401",
+    "https://hacked.slowmist.io/?c=BSC&page=4",
+    "eip155:56:0x580f4a9d874fc365f30da482943f9421c8d4dfdd7344f56b42a0afb5e9bfa238"
+  ],
+  "notes": [
+    "MIN is verified and not upgradeable (deployment 0x85c68ad1, block 44954836). burnPairToken reverts until the owner calls setStartBurn(true), which its deployer 0x95095b52 did in 0x5fa5a5a2 (block 45057485, slot 0x8, where startBurn is packed with the router address); that launch flag first made the exploited path usable and sets the age (rule 8), about 96.9 days before the anchor. lastBurnTime (slot 0x9), last set by the owner's own burnPairToken call 0x93b8371f at block 47836082, is a live accumulator that only sized the burn.",
+    "Earlier exploits and campaign: MIN emitted 13,021 pair-to-0xdead burn transfers from deployment to block 50,500,000; every one except the anchor's came from a transaction sent by the deployer 0x95095b52, which called burnPairToken about every 200 blocks. 0x580f4a9d (block 47847386) only deployed the attacker's helper 0xcb4c8f56, whose constructor bound the referral chain while its code size was still zero; it moved no USDT and is a reference. Later large USDT outflows from the pair (0x8b91a8d8 removing liquidity, and sells through 0x00684751 and routers) contain no burn.",
+    "Loss is the MIN/USDT pair's net USDT depletion in the anchor, 26,611.13 USDT (26,598.70 USD at DefiLlama); the pair's MIN realised only that (rule 12) and is not valued separately. SlowMist reports about 21,400 USD."
+  ]
+}

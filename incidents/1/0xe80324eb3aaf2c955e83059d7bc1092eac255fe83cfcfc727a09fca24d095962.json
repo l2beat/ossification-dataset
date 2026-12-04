@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Vara Bridge",
+  "name": "Vara Bridge MessageQueue accepted proofs of non-canonical Vara merkle roots",
+  "summary": "MessageQueue.submitMerkleRoot is permissionless and relies only on PlonK verifier 0xb7142e82 to prove that a Vara block's message-queue merkle root was finalized. The verifier accepted the attacker's proofs for roots at Vara blocks 37,070,000, 37,071,000 and 37,072,000, about 38k blocks past finality, which canonical Vara never had; processMessage then released bridged WETH and USDT from ERC20Manager 0x16fcff97 against messages under those roots.",
+  "targets": [
+    {
+      "address": "0xb7142e82ceead0df5d0b3507240a503e99e1881e",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xd3a73abf0b038fef7e9544e29c62dce62aaa08317aca47225372d19254497d87"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 12877.12,
+    "assets": [
+      {
+        "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "symbol": "USDT",
+        "amount": "12776",
+        "usd": 12766.22
+      },
+      {
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "symbol": "WETH",
+        "amount": "0.046047022692197676",
+        "usd": 110.9
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:1:0x0cefa3282d9941e918c136fa5699a7e1cda1b94d427d5d3102bed0ba51561a65",
+    "eip155:1:0x6c746f43ab39d23e2c6bef95ce05b574d02634b5413c3399bbb5851b221adddd",
+    "eip155:1:0x946b10c9a5b330dbe7baa822b1c31640428e6aa7305bd6572a123e92e8e615a6",
+    "eip155:1:0x1ca3b0116503a043c83e6ca542fc83eadbf00b0ac0e0db2649cceededec43779",
+    "eip155:1:0x9cd5178d9150ff7980635e501fd5314909cc5ada10ba8ebd0f3338c381b45b3e"
+  ],
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://etherscan.io/address/0xadf9f599277f41907cf86109833d1601b433dc5b#code",
+    "https://github.com/gear-tech/gear-bridges"
+  ],
+  "notes": [
+    "Cause: submitMerkleRoot binds only (root, block number) as public inputs, and verifier.safeVerifyProof at block 26229600 returns false when the root's lowest bit or the block number of 0xe80324eb's inputs is changed, so the verifier is not malleable in them; the roots it accepted are nonetheless not Vara's. Vara's archive node (archive-rpc.vara.network, GearEthBridge.QueueMerkleRoot) holds 0x0 at blocks 37,070,000, 37,071,000 and 37,072,000, against the attacker's 0x63600e91..., 0xcd78237d... and 0x66f1328f..., while it matches the honest relayer's root 0xc9c73ff3... for block 37,032,325 (0x8021e64a, the last honest submission before the attack). When submitted, those blocks were about 38k blocks (about 32 hours) beyond Vara's finalized head, so an honest finality proof for them could not exist; the alternative to a defect in the proof system is a GRANDPA justification signed by at least two thirds of Vara's validator keys for a fabricated fork, which no source reports. DefiLlama classifies the incident as a Proof Verifier Bug. Gear has published no post-mortem (gear-bridges has no commit or issue about it as of 2026-12-03), and neither the verifier nor the MessageQueue implementation changed afterwards; observer 0xe01a2b14 challenged roots from block 26233002 and the bridge stayed halted.",
+    "The anchor is the first forged-root submission, which ran the verifier; the messages it enabled were processed in 0x0cefa328 (0.046 WETH), and the second and third roots (0x6c746f43, 0x1ca3b011) in 0x946b10c9 (12,500 USDT) and 0x9cd5178d (276 USDT). Attacker EOA 0xaccd3a55 had no earlier submitMerkleRoot or processMessage calls.",
+    "Target and reset: the defect sits in the circuit behind verifier 0xb7142e82 (deployed at block 24369192); MessageQueue proxy 0x8e01fbf1 started using it in upgrade 0xd3a73abf (block 24371238), which set its verifier from 0xface0878 to 0xb7142e82 (verifier() view). The later MessageQueue implementation upgrade 0xfcd57539 (block 25894090) kept that verifier and does not change the code carrying the defect.",
+    "Loss is the ERC20Manager 0x16fcff97's outflows in the three processMessage transactions (loss.mjs, ERC20Manager as victim), at DefiLlama prices. The attacker's own 0.001 WETH and 2 USDT bridged to Vara through 0x16fcff97 (blocks 26172351, 26172759) are not subtracted: they remain locked behind its Vara-side balance, not taken back."
+  ]
+}

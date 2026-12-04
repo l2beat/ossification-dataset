@@ -1,0 +1,515 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Ramses Exchange",
+  "name": "Ramses FeeDistributor getPeriodReward pays next-period bribes to votes that can be withdrawn",
+  "summary": "Ramses' FeeDistributor, one TransparentUpgradeableProxy per gauge running implementation 0x570c3a5e, records a vote in the next period's veShareByPeriod when Voter.vote() deposits it, but getPeriodReward(period, tokenId, token) accepts any period, including that unfinished next period. A claim there pays the veNFT's share of tokenTotalSupplyByPeriod at once, and only veWithdrawnTokenAmountByPeriod of that tokenId records it; Voter.reset() later removes the vote without taking the payout back. Thirty seconds into the epoch starting 2024-10-24, attacker 0x1d8b0ee3 (contract 0xc7102775) flash-borrowed WETH, USDC and ARB, bribed amount X of each into 47 FeeDistributors for the next period, voted with veNFT 18785 as the period's only voter, claimed X from each with getPeriodReward, reset the vote, split the lock into a fresh veNFT and voted and claimed again, so each FeeDistributor paid 2X against the X deposited and the surplus came out of fees and bribes held for other voters. Two more transactions in the next 102 blocks repeated it on 45 FeeDistributors with other reward tokens.",
+  "targets": [
+    {
+      "address": "0x4f900da7d820670b1bb1b8405e6b83c3a0c57c4f",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xa3371a4dd3dfdcd482d4b464a1f1860336048449b205e3417afcc2137c2323bd"
+      }
+    },
+    {
+      "address": "0x4164f8520e2c75be29cbd52a03b5c8d8e22c9adf",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x33ecffeb55917ab7f616bd5b9e87c6d123f2b0006c30f5f8cc7d8e505ce10481"
+      }
+    },
+    {
+      "address": "0x3327fcaa76082abd17c20899a5170dfc2b528b04",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xc3df826efda871b524d71ec43d77d2e26ed3cfcc061edbd0777b18486bd09053"
+      }
+    },
+    {
+      "address": "0xbd22fd7225f4ca1bf4504582590d9ecfea388202",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x57640c080ce3ba7f035b1cea0255335610dd9c4435e8ddba84a0f5dcf0c74cfc"
+      }
+    },
+    {
+      "address": "0xe1a4a4b4ab8abd80c14110fe35ebf68af4500ebf",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xa2110813dc884c75e6ec2609124b61561a19069752ea2f7e873869ab14afe360"
+      }
+    },
+    {
+      "address": "0x9ec0195a2a5dbb8c7eced1e845f51a91df5e8515",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x0b600d3376d406aa2b5806c9dff5ed9dde11fa0f4ca9df110994eef3c0e1829c"
+      }
+    },
+    {
+      "address": "0xfb3b6da7646d9a469505684a64b801d6ed4b3e0a",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xb2ac8f56fc1a428580c8c7527ac21a03601333e7462efd5e082a244c305ced77"
+      }
+    },
+    {
+      "address": "0x78548b7f4aca29a7b7ad9d2148d1c75a0ede3b88",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x4e56e2d7feac4f1d0afe4998d35033292ce70a41c2839743dd8dac0cbc1db216"
+      }
+    },
+    {
+      "address": "0x605555931f22dce32172eaab543edd59aede796b",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x319982618d757fe3180df33f83b44220aa93b245a0f8ddb4b1a5d8b87fc98157"
+      }
+    },
+    {
+      "address": "0x1f6d20984d1f05e0f9baf3b7d37f3fb2162ca59c",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x21aeb008b06147c1b6651e1ae2c1e05ac7893d4eeacf377f8ba86b95a94c701a"
+      }
+    },
+    {
+      "address": "0x835b1b25348c23175b422b347c2c57f164bdfdbf",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x9ba528df663853b31baf03d3edcb0225ff9714850e9fe2aae4686a185c43f2dc"
+      }
+    },
+    {
+      "address": "0x1a8b7b2989b834844c5a9b177d8a0c108db62265",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x188e3bc33814793e1a91b518ac5a05c646bdea447e64ea78f0f01630743701db"
+      }
+    },
+    {
+      "address": "0x05b9e38106c273c9a452c620cbfdae64ab6b732a",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x9eecf9804c62b2401f94ac4068ea43c0691a6c2be0ccc62e83303bb1aa6ffeff"
+      }
+    },
+    {
+      "address": "0xbf6f2ecdcac0fd2f5420ee6e6f4d1bdd9a1d9403",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x4e057e2a957fc4f6e6c15e1866b96c17fc3dbd055bb664a7e1f27d65aeea0227"
+      }
+    },
+    {
+      "address": "0x8bc9bf9e7139f52c7de20517860880d7d7b97a03",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x62bbd257808fca55c9e8ce94dce7c5ee17c58e8d6e3ca91d3d8c6cddac4b624e"
+      }
+    },
+    {
+      "address": "0x011f4a373e8bd3874e78dcbbb1953bddd7146d15",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xad370fc8f9ede8b00ff5fc70682bf2b9b2487738ad3977a9b93f07addc6508c1"
+      }
+    },
+    {
+      "address": "0x83fe42e10d744a7d43037918c5ac996a202962f8",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x8a24e06039b86955efefcd0bd5870e9df679e73531f9e49f1b3dfee36f22a419"
+      }
+    },
+    {
+      "address": "0x3f96c2110563f62900d6818dac4c32b6c996761b",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xa18a2d430e10b141e710e1047f4d5ab23bcbb22698df3c5c09d436462231c86b"
+      }
+    },
+    {
+      "address": "0x49894a90c15fde52bad37ac4a8cb54465fec3a72",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xf19adab9e86d36591773741f7754cf76394c07d662a2ed0a714378535b2d5d48"
+      }
+    },
+    {
+      "address": "0xe40a1b6e4b822fb7b75ad69c45c1d4097c6f6b8e",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x5fdc0362fd810e2d4be6fe256e1d020f307dbe96a9936773b49ccd5b60059003"
+      }
+    },
+    {
+      "address": "0xc3b7b6901d34e8c1fead9dc8bfc27f7a22067b66",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x946a11aeb8af0acb5063366daba2a7596b05dced11de1624d4c1076c2bd62830"
+      }
+    },
+    {
+      "address": "0x6b2e8b3d96d62b17805b6b0e57db8468e10f11d9",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xd711a3cd7390082e7522d30f3aaf9f967facf79cf832d852c1f7aead11372db5"
+      }
+    },
+    {
+      "address": "0x6fde7fa5e8f5b68fc2c35535fde925a63ff01c20",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x3aec10359fbca6c19db48d8e603cb7781bcbaf4e62abc8abf231a9f0289b3474"
+      }
+    },
+    {
+      "address": "0x4aee679348bc34abbc76745809424b36882efb2f",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xe6d9a9dc377c941b18ba473ecb41e02a7c54a837e77ff05cb12a12a2b5d89936"
+      }
+    },
+    {
+      "address": "0xe3003b04fbb20a3a18497bc5106a0e45d601ac4f",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x8b89316607a050fc98289480efa46da484947ea385a257f9885fed55a4eb208b"
+      }
+    },
+    {
+      "address": "0x35a1f468b339b746a2188c9e193c4a3b4caa98a0",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xc4f31a212669320061777fc2811fc86af45657d2bd9f53279414a2df56672f17"
+      }
+    },
+    {
+      "address": "0xab5b397487aab908794a1d9633faca10e031f6b5",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x324329981b2159b1eb6e821c2d07de039f597554104ff69550e9cdcf2734f1e1"
+      }
+    },
+    {
+      "address": "0x0f86c1328ed6908ca270a177b32374495be37b37",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xc27a8ac562d2c852ce230f64cff9113208c4016d63ce2b48934958c3a897a41c"
+      }
+    },
+    {
+      "address": "0x743d7683e67cf5719fad4149311cd7c24e3d1ffa",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x30badbea1f05a7c5f3a8d1f16be06e87845114acefe2a16e39a88a221ab44683"
+      }
+    },
+    {
+      "address": "0x02624af5e4834c6493d8c7e33fb9310f8a741b0c",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0x255978f0a10c01a7ce7952597f4e8aedbd4ec6ff",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0x337e382eca4aefe48e5b9babbc810cf6d4dde0ea",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0x4203e0b63f709ecff31760f8fa2634047950e9f7",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0x99e0896d149c3d2a50a6afd44fe41fb73448dbb5",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0xb69bb749bcc1cdd56861525ff9dadf5af76fc5f1",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0xbc0fe5dfce759b042db380874f8d548afbdfd890",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0xdc16a1877e44ac80b6befdda5a6d8a89300cbff9",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0xf6e540dce09baa7b37a75011ca253c0c889d8ae5",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0xf8e55c008d0693ea0df9b7e36a6e0a55b5b212ca",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x84897b09d7ad79d5f2f2b2cbfd8e6d1209fe74889eb11f75435fdc18d4f36b4e"
+      }
+    },
+    {
+      "address": "0x210bac6c0bb3763db95fe5dcf6eb2b97bd7f5810",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x4b993d85edc572a32859d1057c8c76c12b5cd98cb3200acc2fee0886a0b34f95"
+      }
+    },
+    {
+      "address": "0xe8ce5b64bee559fc4c3ac022eea35d910c11fb51",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x368a3751a0400d0b9caaed36e9376748778ae10250697c53580e79ff877e2ab9"
+      }
+    },
+    {
+      "address": "0xeb473a6a0bf7b4d820d8fed61d2ab1402d637994",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x30e6d622fa681004e5ad5389a7bbbc59ea54e280768289431f87a47da7423783"
+      }
+    },
+    {
+      "address": "0x43db1214e9c5d7d980267a2031b380fc80b88f86",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x60f9fbca76de82f847778f310c476b93c7463e1e53b024e49c2ad65ae3011ca7"
+      }
+    },
+    {
+      "address": "0x42d05d13f951aa7c35cc14453d594427928bf898",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x9740b133c2b2dcea99cb53665d6cde46c9389f8ee330484be3c65bfff153ab2e"
+      }
+    },
+    {
+      "address": "0x3e4a47dc074ac39f74f6bde79a7e96b522922108",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x6661b5b265ff5abcc0ddede40046f9ba5c434fcf19b2a59a1c424e19faa88309"
+      }
+    },
+    {
+      "address": "0xe365837b452282a3393e5747a2fb2df077241d4f",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x2bfa19928c4e116cd584f482469ad1a4a407c07f182c75dee1ecf2df9a560fbc"
+      }
+    },
+    {
+      "address": "0xe711b62080af607f8a27c1e120e03c682260da21",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x0da354bb782939b3b6607c08c130e9e391d0325a6399a4ccaf36086e7c0f10fb"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:42161:0x4d345a8cae1e39654904bb7ca04e552b0fc8728ed68a28563ea4b151b96262aa",
+    "eip155:42161:0x4205e3aeac9d32260bd531f1edc265701e3f05d59ec71a61dcecf450ec8e9dee"
+  ],
+  "loss": {
+    "usd": 94509.94,
+    "assets": [
+      {
+        "token": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+        "symbol": "WETH",
+        "amount": "12.226321676798512205",
+        "usd": 30835.3
+      },
+      {
+        "token": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+        "symbol": "USDC",
+        "amount": "21944.703316",
+        "usd": 21935.07
+      },
+      {
+        "token": "0x912ce59144191c1204e64559fe8253a0e49e6548",
+        "symbol": "ARB",
+        "amount": "30853.422680189221826695",
+        "usd": 17256.23
+      },
+      {
+        "token": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "symbol": "WBTC",
+        "amount": "0.05995504",
+        "usd": 3979.16
+      },
+      {
+        "token": "0x9d2f299715d94d8a7e6f5eaa8e654e8c74a988a7",
+        "symbol": "FXS",
+        "amount": "1645.258298056569904854",
+        "usd": 3306.97
+      },
+      {
+        "token": "0x17fc002b466eec40dae837fc4be5c67993ddbd6f",
+        "symbol": "FRAX",
+        "amount": "3099.535778298205850216",
+        "usd": 3089.47
+      },
+      {
+        "token": "0x6985884c4392d348587b19cb9eaaf157f13271cd",
+        "symbol": "ZRO",
+        "amount": "817.81774732185643239",
+        "usd": 3025.93
+      },
+      {
+        "token": "0xaaa6c1e32c55a7bfa8066a6fae9b42650f262418",
+        "symbol": "RAM",
+        "amount": "215290.623343444321719301",
+        "usd": 2760.09
+      },
+      {
+        "token": "0x35751007a407ca6feffe80b3cb397736d2cf4dbe",
+        "symbol": "weETH",
+        "amount": "0.814914900474473878",
+        "usd": 2160.17
+      },
+      {
+        "token": "0xde5ed76e7c05ec5e4572cfc88d1acea165109e44",
+        "symbol": "DEUS",
+        "amount": "83.636583569329493199",
+        "usd": 1512.99
+      },
+      {
+        "token": "0x74ccbe53f77b08632ce0cb91d3a545bf6b8e0979",
+        "symbol": "fBOMB",
+        "amount": "32481.975548673363064962",
+        "usd": 1158.0
+      },
+      {
+        "token": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+        "symbol": "USDT",
+        "amount": "903.288723",
+        "usd": 902.19
+      },
+      {
+        "token": "0x6a7661795c374c0bfc635934efaddff3a7ee23b6",
+        "symbol": "DOLA",
+        "amount": "733.643641462749520915",
+        "usd": 726.94
+      },
+      {
+        "token": "0x5979d7b546e38e414f7e9822514be443a4800529",
+        "symbol": "wstETH",
+        "amount": "0.174454116523402994",
+        "usd": 520.36
+      },
+      {
+        "token": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+        "symbol": "USDC",
+        "amount": "379.96566",
+        "usd": 379.49
+      },
+      {
+        "token": "0xf97f4df75117a78c1a5a0dbb814af92458539fb4",
+        "symbol": "LINK",
+        "amount": "33.344323521987452821",
+        "usd": 377.46
+      },
+      {
+        "token": "0x2416092f143378750bb29b79ed961ab195cceea5",
+        "symbol": "ezETH",
+        "amount": "0.140322412703352455",
+        "usd": 363.02
+      },
+      {
+        "token": "0x0c880f6761f1af8d9aa9c466984b80dab9a8c9e8",
+        "symbol": "PENDLE",
+        "amount": "47.207878957538505722",
+        "usd": 221.1
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://www.quillaudits.com/blog/hack-analysis/ramses-exchange-exploit",
+    "https://blog.verichains.io/p/ramses-exchange-hack-analysis",
+    "https://arbiscan.io/address/0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a#code",
+    "eip155:42161:0x4d50f3705eaddcae100e00c238f7ad2788348d0dca51a47fde32934551512af3"
+  ],
+  "notes": [
+    "Targets: the 47 FeeDistributor proxies the anchor claimed from, each delegating to implementation 0x570c3a5e (verified FeeDistributor). Each reset is the latest Upgraded event naming 0x570c3a5e before the anchor: the proxy's creation through Voter.createGauge for 37 of them, and Ramses' batch upgrade 0x84897b09 (block 119018900) for ten older ones. No proxy changed implementation again before the anchor. The youngest, 0x4f900da7, was created by createGauge from 0xc7c10871 in 0xa3371a4d (block 252663488), so it sets the age (rule 9); the defect itself ran on the earliest of these proxies from block 100175210 (2023-06-11).",
+    "Earliest exploit: a legitimate claim covers a period that has begun, so the exploit's mark is a ClaimRewards event whose period lies after the claiming block's period (getPeriod() = floor(timestamp / 1 week) * 1 week). All 361,873 ClaimRewards(uint256,uint256,address,address,uint256) logs on Arbitrum from block 55,000,000 (before Ramses' first FeeDistributor at block 70243991) to the anchor were checked against their block's period: none from a Ramses FeeDistributor claims a future period before the anchor. The only hits are 22 logs in blocks 90289056-92202179 from other contracts whose periods are not multiples of a week (another codebase). The ten FeeDistributors upgraded in the batch ran the same getPeriodReward and event before it (implementation 0x3606230b, verified).",
+    "resets.mjs finds, after each recorded reset, only isReward flags set from 0 to 1 by the first bribe or notifyRewardAmount of a reward token; the attacker's own bribe() sets the same flag, so they are not resets.",
+    "Campaign: the same sender and contract ran 0x4d345a8c (block 266982862) and 0x4205e3ae (block 266982912), claiming next-period rewards in WBTC, ZRO, weETH, USDT, FRAX, FXS, wstETH, USDC.e, ezETH, LINK, PENDLE, DEUS, fBOMB, DOLA and RAM. The same scan finds no other next-period ClaimRewards from the anchor to block 268,400,000; Ramses upgraded the FeeDistributors to 0xa2cbdae5 from block 267496661 (ref).",
+    "Loss: loss.mjs with the 57 FeeDistributors that paid out in the three transactions as victims, so the bribes the attacker deposited and took back in the same transaction cancel (rule 11); each FeeDistributor lost exactly the attacker's deposit X per token. Prices are DefiLlama's at block time; weETH and wstETH, unpriced there, are valued from DefiLlama's WETH price at the anchor ($2,522.04) times their Ethereum exchange rates at block 21031735 (weETH getRate 1.05105, wstETH stEthPerToken 1.18268). DefiLlama reports $93,000."
+  ]
+}

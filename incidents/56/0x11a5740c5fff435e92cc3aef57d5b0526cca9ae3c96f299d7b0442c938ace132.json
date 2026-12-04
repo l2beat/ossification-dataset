@@ -1,0 +1,45 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "IEXCBP",
+  "name": "IEXCBP spot-priced deposits and IEX payouts",
+  "summary": "IEXCBP, a referral investment contract, swaps each USDT deposit into IEX through PancakeSwap at whatever price the depositor's own minimum accepts, credits USD income on the deposit's face value (5% of it at once to the referrer as direct bonus, plus level and ROI income), and pays withdrawals in IEX converted with router.getAmountsOut over the IEX/USDT pair's spot reserves. In the anchor the attacker contract 0x98a78ac4 and a referral chain of eleven helpers deposited 597.88m USDT in total, recycling about 130m of flash-borrowed USDT, so each deposit credited the previous account about 2.3m USD of bonus; the contract's buys put those deposits into the IEX/USDT pair, and the attacker sold the 791k IEX it had withdrawn back into the pair for 597.98m USDT, recovering its deposits plus 97.4k of the pair's own USDT. With IEX crashed from about 1.63 to 0.011 USDT, six further transactions withdrew the helpers' accrued income at the crashed spot price, taking 4.77m IEX from the contract, which the attacker sold for 7.6k USDT.",
+  "targets": [
+    {
+      "address": "0x575f30b2e7b7711be16d49a50786c8edabd755f1",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x657a22866ba91278456b1302bf6e1fb1e945ade2a55fc2077d8f1165d2481e79"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 103775.29,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "103775.287745661311301765",
+        "usd": 103775.29
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:56:0x769fb0fa0a395fdaa67d9e8091bff7358c41ccfe442091fe9ac2205847447de8",
+    "eip155:56:0xf1cb0c8da7059ae78fe6affd2b1b8aa7809b719d2ac05c17110a8cf23098ae84",
+    "eip155:56:0xe37efed5e3ed07f6572eea6f00befd369198fe423e0dc33ff07e4120e0fe17a0",
+    "eip155:56:0xdec1149b72a8037d331c59078c813bc38b7facbce609a979c9d8ebf117f98cd4",
+    "eip155:56:0xb793d8ccccfa5a9a8f7e8bf9264cac090af0636c25d9a4284aee73160bda0bbf",
+    "eip155:56:0x72c836be873b9548ad610a98dc94c2657ebb0481fb1b70f81284bda4db43c81d"
+  ],
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://sourcify.dev/server/v2/contract/56/0x575F30B2E7B7711Be16d49a50786C8EDAbd755f1",
+    "eip155:56:0x656103ee3dde2369ccd6827a267e46d3756ac97817e1a301311070861aa0f4e8",
+    "eip155:56:0xafab3385f278a25c81998dfc8dada1d81335c574e9eb8d6c5d122bfa5c9745c0"
+  ],
+  "notes": [
+    "IEXCBP is verified on Sourcify (exact match). It is not upgradeable; its developer-only setters (updateDepth, updateControllerAddress, updateDeduction) change referral depth, the fee recipient and the 1-10% withdrawal deduction, none of which the exploit needed, so its deployment (0x657a2286, block 92169631) sets the age. The IEX/USDT pair 0x027c40e3 already held 4,500 USDT and 1.49m IEX at that block, so its first liquidity does not reset it.",
+    "Earlier exploits: all 45,110 IEXCBP events from its deployment to block 97943903 come from 18,033 transactions, none with more than one Deposit or with both a Deposit and a Withdraw; the largest deposit is 2,500 USDT. The attacker's EOA 0xa8ef8a50 first called its contract in 0x656103ee (block 97943904), which only registered the helpers with 100 USDT deposits each (1,200 USDT) and moved nothing out, so it is a reference, not the anchor. The anchor (block 97943965, 2026-05-12) and the six withdrawal-only transactions (blocks 97944581-97946172) are every attacker transaction that touched IEXCBP. Later withdrawals by ordinary users at the crashed price are the same payout rule on their own credits and are not counted.",
+    "Loss: the IEX/USDT pair's USDT reserve fell from 105,139.98 before 0x656103ee to 1,364.69 after the attacker's sale 0xafab3385 (block 97947034; 4.42m IEX for 7,598.78 USDT), with no other trade in between; that 103,775.29 USDT equals the attacker group's net USDT gain over its eight transactions and the sale (97,376.51 in the anchor plus 7,598.78, less the 1,200 setup deposit). IEXCBP's 5.56m IEX (9,677,493.54 before, 4,119,820.48 after) is valued at that realised USDT, since the attacker's own sales crashed IEX (rule 12). DefiLlama puts the loss at about 97k USD."
+  ]
+}

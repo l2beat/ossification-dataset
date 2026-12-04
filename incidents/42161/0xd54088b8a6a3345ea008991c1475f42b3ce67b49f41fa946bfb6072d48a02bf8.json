@@ -1,0 +1,72 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Rosa Finance",
+  "name": "Rosa Finance empty roWETH market donation and redeemUnderlying rounding",
+  "summary": "Rosa Finance, a Compound v2 fork on Arbitrum, listed roWETH (CErc20Immutable 0x811c8e96) on 2024-01-16 with an 80% collateral factor and no supply. Its exchange rate counts the raw WETH balance and redeemUnderlying rounds the burned shares down. Two days later the attacker's contract 0x6858f645 flash-borrowed 110 WETH from Balancer, minted roWETH with 1 WETH, redeemed all but 2 wei of shares, donated 100 WETH to inflate those 2 wei, entered the market and borrowed the whole cash of six markets (12,601.63 DAI, 2,749.10 USDC, 0.2317 WBTC, 97.13 GMX, 3,873.36 ARB and 3,395.54 PENDLE), then took the donation back with redeemUnderlying(100.0000000004 WETH), which burned 1 wei of shares.",
+  "targets": [
+    {
+      "address": "0x811c8e96913645d14ceb1f472e2b48d0ea1323d0",
+      "reset": {
+        "kind": "config",
+        "tx": "0x3ad199cbfaae03d7e8ee86801a55450d36769cebeb014df955da82ff63d811d8",
+        "address": "0x6ff02f02f456c49489981a73ab665f9b93564128",
+        "slot": "0xd001aaeee21daa704263f044b9871da1e14160a2274253e41d67720399652f85"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 44784.56,
+    "assets": [
+      {
+        "token": "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+        "symbol": "DAI",
+        "amount": "12601.6251",
+        "usd": 12577.15
+      },
+      {
+        "token": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "symbol": "WBTC",
+        "amount": "0.2317",
+        "usd": 9916.06
+      },
+      {
+        "token": "0x912ce59144191c1204e64559fe8253a0e49e6548",
+        "symbol": "ARB",
+        "amount": "3873.3551",
+        "usd": 7630.51
+      },
+      {
+        "token": "0x0c880f6761f1af8d9aa9c466984b80dab9a8c9e8",
+        "symbol": "PENDLE",
+        "amount": "3395.5434",
+        "usd": 6811.17
+      },
+      {
+        "token": "0xfc5a1a6eb076a2c7ad06ed22c90d7e710e35ad0a",
+        "symbol": "GMX",
+        "amount": "97.1293",
+        "usd": 5101.23
+      },
+      {
+        "token": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+        "symbol": "USDC",
+        "amount": "2749.1",
+        "usd": 2748.44
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:42161:0x7fe37702871e61cc868bd0334a825c7bdf994881e31be46d3ae90f8520cfefe7",
+    "eip155:42161:0xf21db994bd3621c575c515eb5f435110f3d22a6cc92dc04b37c89d8e452b9eae"
+  ],
+  "refs": [
+    "https://hacked.slowmist.io/?c=Arbitrum&page=3",
+    "https://twitter.com/rosa_finance/status/1747917232644948236"
+  ],
+  "notes": [
+    "Contracts are verified Compound v2 code (CErc20Immutable roWETH, comptroller 0x6ff02f02); the mechanism is read from the anchor's trace, which shows the 1 WETH mint, the 4,999,999,998-share redeem, the 100 WETH donation, six borrow() calls and redeemUnderlying burning 1 share.",
+    "Reset: the comptroller's _setCollateralFactor(roWETH, 0.8) (0x3ad199cb, block 171110403, slot markets[roWETH].collateralFactorMantissa), the latest change the exploit needed. roWETH was created in 0xaa5068c7 (block 171109242) and listed shortly before; its reserve-factor setting (0x974af07f) and the comptroller's later reward-speed and index writes do not bear on the exploit, and the attacker's enterMarkets (0xfe9e55aa, block 171623151) is setup.",
+    "Earliest exploit: roWETH had no supply before the anchor and none of Rosa's twelve markets saw a Borrow before it except four direct EOA borrow() calls on 2024-01-17 (0x0766028b, 0x305c307b, 0x65d0a7b4, 0xce7e3d65). Two later transactions repeated the empty-market inflation on other unused markets, by the same EOA through roUSDT 0xa972b655 (0x7fe37702) and by 0x4937e2d8 through rowstETH 0xfb9df539 (0xf21db994); each supplied flash-borrowed USDC or WBTC and borrowed the same amount back, so they moved no net cash out of Rosa and add nothing to the loss.",
+    "Loss: the six borrowed markets' net outflow in the anchor (loss.mjs, victims = all twelve Rosa markets, DefiLlama prices at block time); the 1-wei roWETH share is not counted. SlowMist reports about $45,000."
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Perpy Finance",
+  "name": "Perpy liquid-staking proxy: upgradeTo without access control",
+  "summary": "Perpy's PRY liquid-staking contract, ERC1967 proxy 0x8f354057 running the unverified UUPS implementation 0x4e3b2692 since 2023-11-24, let any caller run upgradeTo: the call reads only the implementation and rollback slots and never the owner slot, so _authorizeUpgrade enforced nothing although the proxy had an owner. The attacker deployed implementation 0xb494a175, and a contract it created in 0x3dec73c9 called upgradeTo(0xb494a175) on the proxy. Its next transaction called the new code's 0x963cd92c(PRY, ...), which transferred the proxy's entire 58,489,594 staked PRY to the attacker, who sold it through 1inch for 41.895 ETH.",
+  "targets": [
+    {
+      "address": "0x8f35405732c0e6026a849f87aa5e60878f53ffdd",
+      "code": "0x4e3b2692c054f367a1347b6cc83f9af82fc8fcc6",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xb936e7515fa94b0bbbabee0b34bbed4a7d138c2b3198ae4eeb09d8dd5d8575e2"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 132705.72,
+    "assets": [
+      {
+        "token": "0x1824a51c106efc27d35a74efb56d9bf54ddb22d4",
+        "symbol": "PRY",
+        "amount": "58489594.366224965541055544",
+        "usd": 132705.72
+      }
+    ]
+  },
+  "refs": [
+    "https://perpy-finance.beehiiv.com/p/update-recent-exploit",
+    "https://api.llama.fi/hacks",
+    "eip155:42161:0xb6cce4d6f5d43e36ded448a0954912aec7e40a637b0966855f60dc158978253e",
+    "eip155:42161:0x781bb7e0872afb0937fce3d1321fa4e8e8fdcf98190fa207051b129a365e23f1",
+    "eip155:42161:0x67daee14d3326f7a7aa417100f388fac52d3208cd8e326902bab7c051dbd51c1"
+  ],
+  "notes": [
+    "Anchor and rule 10: the drain ran attacker-installed code (0xb494a175, deployed in 0x84f8d427), so the record is anchored on the first use of the victim defect, the unauthorised upgradeTo in 0x3dec73c9 (block 208329732); the drain 0xb6cce4d6 (block 208329973) four minutes later is in refs. The prestate trace of 0x3dec73c9 shows the proxy's storage reads were only the EIP-1967 implementation slot and the rollback slot; the owner (slot 151, 0x7b7d8e1d, the deployer) was set and never checked. Perpy attributes the breach to an initialization error in the proxy of its liquid staking module, a fork of Camelot's vested staking added after its audit.",
+    "Reset: the proxy's creation 0xb936e751 (block 153603162, 2023-11-24), which installed implementation 0x4e3b2692; the proxy's Upgraded events are only that one, the attacker's and Perpy's remediation 0x67daee14 (block 209119241). The deployer's enableDistributedToken call two blocks later and the users' allocate, deallocate and dividend calls do not bear on upgradeTo.",
+    "Earliest exploit: no Upgraded event or upgradeTo call by anyone else precedes the attacker's; the proxy's PRY balance went from 58,489,594.37 to zero in 0xb6cce4d6.",
+    "Loss: the 58,489,594.37 PRY taken from the stakers' contract. The attacker's 1inch sale (0x781bb7e0, block 208337823) collapsed the PRY pools, so the PRY is valued at what it realised (rule 12): 41.89499 ETH at DefiLlama's $3,167.58, against $213k at the pre-sale DefiLlama price of $0.00365. Perpy reports the same 58,489,594 PRY and 41.895 ETH and spent about 170K USDC buying PRY back for stakers, which rule 11 does not subtract."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Dyson Money",
+  "name": "Dyson Thena USD+/USDT+ vault: unharvested rewards captured by a deposit before a public harvest",
+  "summary": "Dyson's Beefy-style vault 0x2836b64a prices shares from the LP it and its strategy 0x2b9bda58 hold, without the THE rewards pending in the Thena gauge, and anyone may call the strategy's harvest(), which claims those rewards, swaps them to USDT+ and USD+ and compounds them as LP for all shareholders; harvestOnDeposit was off. The strategy was last harvested in November 2023 and the vault's last large holder left in February 2024, leaving about 1e12 LP (a few dollars) staked as the gauge's only position while 87,797 THE accrued. In the same block the attacker's contract 0x00db7239 minted about 1,800 USD of USD+/USDT+ LP and deposited it at the stale share price (0x86710f1f), then called harvest(), which compounded 16.3e15 LP into the vault, withdrew 17.14e15 LP (95% of the vault) and redeemed it for 52 BNB. It repeated a smaller round three hours later on the strategy's leftover USDT+ and USD+.",
+  "targets": [
+    {
+      "address": "0x2836b64a39d5b73d8f534c9fd6c6abd81df2beb7",
+      "code": "0x6e668080ff8fa5f606cdc200229d054aa5b8fb13",
+      "reset": {
+        "kind": "config",
+        "tx": "0x5c13b698b21a57e8814b4bdea8b3c81c142aadee4f9ae1982d1bf81f2926883b",
+        "address": "0x2836b64a39d5b73d8f534c9fd6c6abd81df2beb7",
+        "slot": "0xc9"
+      }
+    },
+    {
+      "address": "0x2b9bda587ee04fe51c5431709afbafb295f94bb4",
+      "code": "0xaff18b43dfb44d9b56c2b88e8569b3b0880c2a56",
+      "reset": {
+        "kind": "config",
+        "tx": "0xfb7b87df6c1ee49bdf931aed3f3154000c5f9eaa7612678b40971691bbdd072b",
+        "address": "0x2b9bda587ee04fe51c5431709afbafb295f94bb4",
+        "slot": "0x9a"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:56:0xaec9a53d20cb8244d3850cbe1cbec52ca2dde9c54a620b06144935ef5d915abb"
+  ],
+  "loss": {
+    "usd": 35419.53,
+    "assets": [
+      {
+        "token": "0x1561d9618db2dcfe954f5d51f4381fa99c8e5689",
+        "symbol": "sAMM-USDT+/USD+",
+        "amount": "0.017357095030692054",
+        "usd": 35419.53
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-06/Dyson_money_exp.sol",
+    "eip155:56:0x86710f1f6833391c59e1a8d3fc21bbe6af95c8de43bd45219e670b5ae36d0924",
+    "eip155:56:0x87e0ebbd6407a93037fa0ee485e95cc865d638960e9eba739b8af1e0f646f0a6"
+  ],
+  "notes": [
+    "Anchor: the attacker's setup deposit 0x86710f1f is transaction 1 of block 39684703 and the harvest-and-withdraw 0xbac614f4 is transaction 2, so both carry the same timestamp; the record is keyed by the transaction that took the rewards, the one DeFiHackLabs cites, and lists the deposit in refs.",
+    "Targets and reset: the vault (TransparentUpgradeableProxy, implementation 0x6e668080 since creation 0x6e38d4d6, block 29476406) and the strategy (proxy, implementation 0xaff18b43 since creation 0xe59aefc5, block 29476398); neither was upgraded. The latest change the exploit needed is the vault's setStrategy (0x5c13b698, block 29476425, slot 0xc9), which pointed it at the strategy, after the strategy's setVault (0xfb7b87df, block 29476416, slot 0x9a). Later writes are harvest bookkeeping and share balances. harvestOnDeposit was false from deployment.",
+    "Earliest exploit: campaign.mjs lists 61 earlier harvest or withdraw calls on the pair since deployment; they are the operator 0x7754d8b0's harvests, two third-party harvests (0x2e4beda5, 0x87e0ebbd) that only claimed and compounded rewards with no deposit or withdrawal around them, and a holder's withdrawAll of 0.2019 LP (0xb445d0df, block 36800263). None captured rewards with a fresh deposit. The attacker's follow-ups 0x06cb6b2d and 0xacba5c94 only unwrapped and redeemed leftovers.",
+    "Loss: the LP the attacker withdrew above what it deposited, which is the vault's depletion (rule 11): 17.1399e15 - 0.8240e15 LP in the anchor and 1.7135e15 - 0.6723e15 LP in 0xaec9a53d. The LP has no market price, so it is valued at what the attacker realised by burning it (rule 12): 15,571.19 USDT+ and 18,734.92 USD+ for the anchor's 17.14e15 LP, pro rata $32,656.91; in 0xaec9a53d the burn returned 3,854.87 USDT+ and 757.67 USD+, less the 1,345.73 USD+/USDT+ the attacker had redeposited at the end of the anchor and the 500 USD+ and 10 THE it sent the strategy before harvesting, $2,762.61. USD+ and USDT+ are counted at $1. The attacker EOA received 59.45 BNB from its contract against 4 BNB sent in (DeFiHackLabs: about 52 BNB for the anchor)."
+  ]
+}

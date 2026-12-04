@@ -1,0 +1,39 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "YDT",
+  "name": "YDT proxyTransfer trusts a caller-supplied module address",
+  "summary": "YDT (Yellow Duck Token) 0x3612e4cb exposes proxyTransfer(sender, recipient, amount, callerModule), a raw transfer meant for its sub-modules that checks only that the callerModule argument equals one of the module addresses, not that msg.sender is that module. The attacker 0x0a412569's contract 0xaacd03de, created in the same block, called proxyTransfer(pair, itself, balance - 1,000 YDT, taxModule 0x013e2979), moving 16.17m of the YDT/USDT pair 0xfd13b6e1's 16.17m YDT out, called sync() so the pair's YDT reserve fell to 1,000, and sold a tenth of the YDT back for 41,362.92 of the pair's 41,365.77 USDT. A second bot 0xa6037041 repeated the call one block later for the remaining 2.85 USDT, and the attacker took the dust in a third transaction.",
+  "targets": [
+    {
+      "address": "0x3612e4cb34617bcac849add27366d8d85c102efd",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0xe758400cb8328afc71f330f852cbc4e7601bc783b5c32256e14fadf28a19a19e"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 41407.14,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "41365.77236128594183699",
+        "usd": 41407.14
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:56:0x298fdcb6a522af6d32aa12c1966bf7bee05e45a2e80fec207b2ebac0316be79c",
+    "eip155:56:0x93d5009305a7b99eb9382f5b31650c39393713ac3823c953e2d9415b29d8291b"
+  ],
+  "refs": [
+    "https://x.com/TenArmorAlert/status/1926587721885040686",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-05/YDTtoken_exp.sol"
+  ],
+  "notes": [
+    "YDT is verified and not upgradeable; its constructor deployed the tax, referral, deflation, liquidity, liquidity-removal and LP-tracking modules whose addresses proxyTransfer accepts (0xe758400c, block 50232689), so the defect dates from the deployment, about 17 hours before the anchor. Later owner calls set the fee recipient addressA (0x9dbf1be2, block 50268918) and transferred ownership (0xfef577c3, block 50270956); neither is needed by the exploit. The pair's first liquidity (0x7f405cf0, block 50268701; 20,000 USDT and 18m YDT) is not a reset: proxyTransfer moves the pair's tokens without trading, and the pair only gives the attacker somewhere to sell.",
+    "Earlier exploits and campaign: every proxyTransfer call from YDT's deployment to the chain head was traced. Before the anchor the only caller was the tax module itself during an ordinary transfer (0x7f405cf0); after it, 0xa6037041 (from 0xfb135028) took 2.85 USDT in 0x298fdcb6 (block 50273547) and the attacker took 0.0002 USDT in 0x93d50093 (block 50273555). The calls in 0xae6fa748 and 0xfd9af14f came from YDT's deflation module 0xd1f1aa8b in deflation runs that moved pair YDT to the burn and reward addresses, and moved no USDT. The pair's USDT left it in no other transaction within 90 days of the anchor.",
+    "Loss is the YDT/USDT pair's net USDT depletion per transaction: 41,362.92, 2.85 and 0.0002 USDT, 41,365.77 USDT (41,407.14 USD at DefiLlama). The pair's YDT realised only what these sales took (rule 12), so it is not valued separately. TenArmor reports about 41.4k USD."
+  ]
+}

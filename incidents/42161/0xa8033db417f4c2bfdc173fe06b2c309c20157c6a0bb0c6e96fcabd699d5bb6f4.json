@@ -1,0 +1,516 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Magpie Protocol",
+  "name": "MagpieRouterV2 checks a custom call's last registered selector, not its first four bytes, letting swap() spend users' approvals",
+  "summary": "MagpieRouterV2 builds each command's calldata from sequences in the swap() input: raw data slices, addresses, amounts and selectors looked up in an owner-set registry. For a generic Call it only checks that the last selector sequence used was registered and was not transferFrom (0x23b872dd); it never checks that this selector sits at the start of the calldata. Its TransferFrom command requires the source to be msg.sender, but a Call can bypass it. The attacker's recipient address 0xe8eda9df\u2026eb2 begins with 0xe8eda9df, a registered selector. In the anchor 0xa8033db4 on Arbitrum, the Call's calldata was a data slice holding transferFrom's selector, the victim and 12 zero bytes, then the registered selector, then the rest of the recipient address and the amount. The check passed, and the router called USDC.transferFrom(0x0606320e, 0xe8eda9df\u2026, 9,207.88 USDC) on the victim's approval to the router. EOAs 0xa32e94f9 and 0xc14cd93b repeated it within three hours on Arbitrum, Optimism, Polygon, Ethereum, Base, Avalanche and BSC, against the March 2024 router 0xcf32c5bb and older deployments of the same contract. A copycat followed the next day.",
+  "targets": [
+    {
+      "address": "0xcf32c5bb41f7a302298a2d2072155800871baad3",
+      "reset": {
+        "kind": "config",
+        "tx": "0xa03d3c42b60c0ae2ec22a1c72bb025c4541038855ebb10f372adc672df372d4c",
+        "address": "0xcf32c5bb41f7a302298a2d2072155800871baad3",
+        "slot": "0xad3228b676f7d3cd4284a5443f17f1962b36e491b30a40b2405849e597ba5fb5"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:10:0xcd2598c31619f8df42ea3cc1c03e627fae9e29b8652f7d34217b6ef050da6613",
+    "eip155:42161:0xd8a03f102939248c83991c3f0daeeb3357ce20970aba69e4239f2fe0e20edb32",
+    "eip155:42161:0x555d3a94900cc3f0969662dc755069c43bba77a85cd3ab2227c1dcacf316afa0",
+    "eip155:42161:0xc32b5b8b217293c29539252e72af799318799ee5a3e06311c7031862503f96cd",
+    "eip155:42161:0x46f3fc5e1c27fc6e04b9aecfce9aa20fbc351e13b4e78f960ca262852af52183",
+    "eip155:137:0xcbf0b97d6dcee03b481bed54d6f6f2869b9343c39aa4ee505beb1a2ed977e0b6",
+    "eip155:42161:0xeeb7afb57ea32f2334b87b9bf32faee38589080f2c616239916e32686dcb981b",
+    "eip155:1:0xe0fff7e33dc463d7896c900820b8e62e9dae4071fcb43b02e39e48554cc869e6",
+    "eip155:10:0x7cb7e531bdd2b54660d115d813e287b5207bc9f501b32dcb3a23be029d4eeefe",
+    "eip155:8453:0xf0ad00117aba60ad48782ac10c87ed46fb089e1e6410caec7639b381ab0af2d0",
+    "eip155:8453:0xf23a4b24b670af808b5a388697760047870bd6f66cda50baec6e82c3ce3dc5b9",
+    "eip155:43114:0x3b72a84ab91288f59e323a6392971fd06121f31c1054c347861c558201da7127",
+    "eip155:43114:0x179068566b939f7651d4d42eb0a4507e3c6d9d53f356ab40d5e3c2541110b7be",
+    "eip155:137:0x0fe966999e2ba9ff2ae572bf0af38b5100fda3f41112b8dc91995a4a50b3bfa8",
+    "eip155:137:0x16c9baa0e24455f2645205c6a509c07c5927e82ea320a406fc453445dcfc92a9",
+    "eip155:137:0xb8686780f533bb48898236d0ab67f45997169f36a5be4b930ef5e5b8ab66cc88",
+    "eip155:56:0x3b7602a0ec103ac0e18a37ab13dea080d3897347122802fe62c30337abe6bc3b",
+    "eip155:56:0x15f475cb39d944b415879effd4c74ab0e2e045bf36d2e9903082dc497d8fdad4",
+    "eip155:10:0xfa2339feacdb97ecf3a6e339bce6d17d9408400de149ab511f85c0900655f470",
+    "eip155:56:0x29fe90be9598240171fe95bc07f867b73d6e925e9a6642d6aa5bd14ef504a4f1",
+    "eip155:43114:0x418cb9cdaef8da03b0dc63866871bdd6173d30a580e2b93ba946770fdfbb21d4",
+    "eip155:56:0x8d4a7883d9f2264afc193ffc19c5196a8b3a2a96dcd5ddeeffe1485ea35df673",
+    "eip155:137:0x8a3c1fbfef0f04ccef1e36cf1808bb469ed9b8c8338e864c3f1788b9e33aae32",
+    "eip155:42161:0xffc202df43121da77c124b94b7c555c50714b0f2e44742071075a46231c772d2",
+    "eip155:42161:0xea868c124aff17258da70e58426d6c3096b1c7cdf980b7ba4150c038919f747d",
+    "eip155:42161:0x98d1ec900e0698650d13367fe4ed37ef4e334bbd9283ce5280c1a05ac23f9fa8",
+    "eip155:42161:0x971bca91fe94a5381375bb8346d641b56f1d3f602ff56cf4c22915625a39b588",
+    "eip155:137:0x4ed9f2fb7a1f5b2a7240e77b32facf1e9bee71bcc0f63901744f8e9bc963fa76",
+    "eip155:42161:0xc98b74ba99bb703df8733eaee76f9e84d00d86701c2f6353c15602a12d247999",
+    "eip155:42161:0xb87c8fbb61c5802fb9acb6ec643b128430fac4178c0986fae1afeb072812c623",
+    "eip155:42161:0x45f17cc003f158649acdc313f358f7fc28d9ca018329a94ff557a1721db82630",
+    "eip155:56:0x633fb4b0b44852baa30ad79b7bde61bca240760c7671eb7726f53f4c2f3ebd73",
+    "eip155:42161:0xf8a59c02eee88e54fe242d98bb9b9b588183dfcfdcef213c8caa2aba323e80c0",
+    "eip155:42161:0x4e1b6073bafd0d86e374b85d01e3ebef517345958564b7562dce0fe57cefb695",
+    "eip155:42161:0xb0852270d0d792978bf65b003be82a33881522e64cb00fc5c79cee76bbde0e17",
+    "eip155:42161:0xdfe764c7c6a1ceec16b2abdbb2104c1db3a954ed57794adc32adab80b2eae95d",
+    "eip155:42161:0x20f31b5d6032ed139dfacd57836f211e5dd0d9ed03d1be06bee517213df22165",
+    "eip155:42161:0x14024d15e5c309bf644f780897cd622825f8209e151c2347dc4af414e321f619",
+    "eip155:42161:0xee31690f5872f68d96800e324155a8c6390e78cd4aeac0ef4fbd06a890285d61",
+    "eip155:42161:0x36660d0c7965a8495f5c7b1c0e815fcf39758c5d93af0966925618db1f9d9609",
+    "eip155:137:0x01355392b20aea5540c637ea4d53a7ac5aa170df542da567a7d6edd6222458ba",
+    "eip155:42161:0xba04255cbc841a9b17129f43b30572f9ae43f5c23b9e2a973bc444191e391c07",
+    "eip155:137:0xf05650e34868a85506ac8ebbea1628d36f6a2d1e53b53fea8e2d460880456c4a",
+    "eip155:42161:0xf8d76113420be0efe9deb5224566e8ea7d21b50943a2277f241fb76e58f34699",
+    "eip155:42161:0x463b6a9412e754ead7f7551b871c3dfc6108caed1a87c940c889c387ce065dd5",
+    "eip155:42161:0x356a10cb9dba75a204b13d7f3fe2089b6bbf011b6b7b3d2f1a883eec6bd250f7",
+    "eip155:42161:0x0a397e49927af24103ee0f5039a1f90b92848fa4043a9fcf8cec37ebd5e03e1f",
+    "eip155:42161:0xa183ebd39d364334729198495de1a1a9d8353d0ab1cd3b4000989b9ae47480fd",
+    "eip155:42161:0xb914fafe9eae3d476305012633b3f584cf27c06bf1aa6545cc2b691c924e8ea5",
+    "eip155:42161:0x9de37c3196a96a788f6b66bf837baa3fde9e9c4e2513c0fd6d59334d361f8853",
+    "eip155:42161:0x80bacfaf1e89f0b762f1ed84c35383e5bab0bbc29bb40b4e82cf1bbb33430517",
+    "eip155:42161:0x44172c0f408db96934d9996d47f06cc8d41ec1e74229ec209ec925b755940921",
+    "eip155:42161:0xca67902a3846319df03a24264b13c092489d9f2bdc61f27ba455017701b657ce",
+    "eip155:42161:0xd16a77a582b19bb348d22c15c2aa97ffdcbd197dc1e307eb36305c765933e1fe",
+    "eip155:42161:0xc648afc3cbbe157b23ab8968dfe1630ae18c288078eeed6b6b0999f9a2bbae81",
+    "eip155:42161:0x48798c7163416a5d02f6ba30c6a5f2a61ba072f2812a4a098ba149a48baee137",
+    "eip155:42161:0xb5d326247b0bd198b8ed85eca91c667252c2d5f360c6860b0a63c7c50cce2bf4",
+    "eip155:42161:0xe63cedda09d08974f6ca9cca9d71189515f8b09164e4898ec25bf35c748c7705",
+    "eip155:42161:0xfe0b445e44fc4b70058465a6fd23fb897bc4e1162a15201ca26b8bc1b1842528",
+    "eip155:137:0x523667c0d94f48741f349278610eea57a1278b3d8eb10240fa52ace6f691576b",
+    "eip155:137:0x943767a71c8fd0ae0e3a825a46fe1e89b79534a28de7384bdcb3c8347b3a80c7",
+    "eip155:42161:0x05aae8c8ddb776e31f6aed2f650469029f92faaf282f01c042b50927c14e3d04",
+    "eip155:42161:0xc66fd57349d448e9f87e445c3f63b0faa01c61fb3b648ff32891b058ac74e9d4",
+    "eip155:56:0xea207bb0e40270ac8d1cdd21471870b87879328f5cf655547f56a0ba5610eb39",
+    "eip155:42161:0x90f49ba798bb75deb352174be16290db1902e9d38ab2281b512b56af29b9d746",
+    "eip155:1:0x7efa391cf902d6f423ae39f81b5777ab2392c9587a0afff8ca1c572b828e5dcb",
+    "eip155:42161:0xf8a22bdf0599d4e6277c030bf3fde8cf1299bbba63203d02ac1679caa132f603"
+  ],
+  "loss": {
+    "usd": 127519.7,
+    "assets": [
+      {
+        "token": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+        "symbol": "USDC",
+        "amount": "39344.588628",
+        "usd": 39321.13
+      },
+      {
+        "token": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+        "symbol": "USDC",
+        "amount": "12065.103676",
+        "usd": 12062.81
+      },
+      {
+        "chainId": 137,
+        "token": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+        "symbol": "WETH",
+        "amount": "3.134651913408769937",
+        "usd": 9912.21
+      },
+      {
+        "chainId": 1,
+        "token": "0x14fee680690900ba0cccfc76ad70fd1b95d10e16",
+        "symbol": "$PAAL",
+        "amount": "29024.876949636",
+        "usd": 9441.6
+      },
+      {
+        "chainId": 137,
+        "token": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
+        "symbol": "USDT",
+        "amount": "8509.767964",
+        "usd": 8512.59
+      },
+      {
+        "chainId": 56,
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "4482.328514375379518811",
+        "usd": 4485.24
+      },
+      {
+        "chainId": 137,
+        "token": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174",
+        "symbol": "USDC",
+        "amount": "4184.283539",
+        "usd": 4182.98
+      },
+      {
+        "token": "0x912ce59144191c1204e64559fe8253a0e49e6548",
+        "symbol": "ARB",
+        "amount": "3023.813687908794740877",
+        "usd": 3568.1
+      },
+      {
+        "chainId": 56,
+        "token": "0x7bc75e291e656e8658d66be1cc8154a3769a35dd",
+        "symbol": "LIME",
+        "amount": "25531.1",
+        "usd": 2172.59
+      },
+      {
+        "chainId": 8453,
+        "token": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "symbol": "USDC",
+        "amount": "2098.317493",
+        "usd": 2098.19
+      },
+      {
+        "chainId": 43114,
+        "token": "0x8729438eb15e2c8b576fcc6aecda6a148776c0f5",
+        "symbol": "QI",
+        "amount": "91000",
+        "usd": 1723.65
+      },
+      {
+        "token": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+        "symbol": "USDT",
+        "amount": "1706.195021",
+        "usd": 1706.64
+      },
+      {
+        "chainId": 8453,
+        "token": "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca",
+        "symbol": "USDbC",
+        "amount": "1471.85029",
+        "usd": 1474.79
+      },
+      {
+        "token": "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+        "symbol": "DAI",
+        "amount": "1282.194298810784339883",
+        "usd": 1281.53
+      },
+      {
+        "chainId": 10,
+        "token": "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58",
+        "symbol": "USDT",
+        "amount": "1046.146441",
+        "usd": 1066.02
+      },
+      {
+        "chainId": 56,
+        "token": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+        "symbol": "USDC",
+        "amount": "777.757611053076664232",
+        "usd": 778.54
+      },
+      {
+        "chainId": 137,
+        "token": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+        "symbol": "USDC",
+        "amount": "765.892891",
+        "usd": 765.4
+      },
+      {
+        "chainId": 43114,
+        "token": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+        "symbol": "USDt",
+        "amount": "602.31",
+        "usd": 602.66
+      },
+      {
+        "chainId": 1,
+        "token": "0x20561172f791f915323241e885b4f7d5187c36e1",
+        "symbol": "CAL",
+        "amount": "66344.6",
+        "usd": 595.15
+      },
+      {
+        "token": "0x000f1720a263f96532d1ac2bb9cdc12b72c6f386",
+        "symbol": "FLY",
+        "amount": "9594.136436",
+        "usd": 470.79
+      },
+      {
+        "chainId": 10,
+        "token": "0x7f5c764cbc14f9669b88837ca1490cca17c31607",
+        "symbol": "USDC",
+        "amount": "437.498795",
+        "usd": 437.52
+      },
+      {
+        "token": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+        "symbol": "WETH",
+        "amount": "0.126204565759786347",
+        "usd": 399.12
+      },
+      {
+        "chainId": 10,
+        "token": "0x323665443cef804a3b5206103304bd4872ea4253",
+        "symbol": "USDV",
+        "amount": "355.249688",
+        "usd": 355.15
+      },
+      {
+        "chainId": 1,
+        "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "symbol": "USDC",
+        "amount": "298.743407",
+        "usd": 298.67
+      },
+      {
+        "chainId": 8453,
+        "token": "0xafb89a09d82fbde58f18ac6437b3fc81724e4df6",
+        "symbol": "DOG",
+        "amount": "15919.09575384156074496",
+        "usd": 243.08
+      },
+      {
+        "chainId": 1,
+        "token": "0xde30da39c46104798bb5aa3fe8b9e0e1f348163f",
+        "symbol": "GTC",
+        "amount": "169.98",
+        "usd": 215.87
+      },
+      {
+        "chainId": 43114,
+        "token": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+        "symbol": "USDC",
+        "amount": "190.829006",
+        "usd": 190.82
+      },
+      {
+        "chainId": 43114,
+        "token": "0xd402298a793948698b9a63311404fbbee944eafd",
+        "symbol": "SHRAP",
+        "amount": "891.900118182748572859",
+        "usd": 171.7
+      },
+      {
+        "chainId": 137,
+        "token": "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063",
+        "symbol": "DAI",
+        "amount": "125.3",
+        "usd": 125.27
+      },
+      {
+        "chainId": 8453,
+        "token": "0xe3b53af74a4bf62ae5511055290838050bf764df",
+        "symbol": "STG",
+        "amount": "222.00410322957057483",
+        "usd": 123.47
+      },
+      {
+        "chainId": 1,
+        "token": "0xb528edbef013aff855ac3c50b381f253af13b997",
+        "symbol": "AEVO",
+        "amount": "57",
+        "usd": 98.04
+      },
+      {
+        "chainId": 8453,
+        "token": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+        "symbol": "DEGEN",
+        "amount": "3226.0713285",
+        "usd": 88.75
+      },
+      {
+        "chainId": 10,
+        "token": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+        "symbol": "USDC",
+        "amount": "86.973813",
+        "usd": 86.92
+      },
+      {
+        "chainId": 137,
+        "token": "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
+        "symbol": "WMATIC",
+        "amount": "92.144965066003250796",
+        "usd": 66.93
+      },
+      {
+        "chainId": 137,
+        "token": "0x4e3decbb3645551b8a19f0ea1678079fcb33fb4c",
+        "symbol": "jEUR",
+        "amount": "55.320634351390709858",
+        "usd": 59.06
+      },
+      {
+        "chainId": 8453,
+        "token": "0x717d31a60a9e811469673429c9f8ea24358990f1",
+        "symbol": "EVERY",
+        "amount": "1547",
+        "usd": 54.73
+      },
+      {
+        "chainId": 43114,
+        "token": "0xd586e7f844cea2f87f50152665bcbc2c279d8d70",
+        "symbol": "DAI.e",
+        "amount": "50.118679866245362146",
+        "usd": 50.11
+      },
+      {
+        "chainId": 1,
+        "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "symbol": "USDT",
+        "amount": "50",
+        "usd": 49.99
+      },
+      {
+        "chainId": 8453,
+        "token": "0x50c5725949a6f0c72e6c4a641f24049a917db0cb",
+        "symbol": "DAI",
+        "amount": "50",
+        "usd": 49.99
+      },
+      {
+        "chainId": 1,
+        "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+        "symbol": "DAI",
+        "amount": "50",
+        "usd": 49.97
+      },
+      {
+        "chainId": 137,
+        "token": "0x172370d5cd63279efa6d502dab29171933a610af",
+        "symbol": "CRV",
+        "amount": "98",
+        "usd": 45.01
+      },
+      {
+        "chainId": 10,
+        "token": "0x4200000000000000000000000000000000000006",
+        "symbol": "WETH",
+        "amount": "0.013900122949643815",
+        "usd": 43.94
+      },
+      {
+        "chainId": 8453,
+        "token": "0xcfa3ef56d303ae4faaba0592388f19d7c3399fb4",
+        "symbol": "eUSD",
+        "amount": "43.9",
+        "usd": 43.89
+      },
+      {
+        "chainId": 10,
+        "token": "0x9560e827af36c94d2ac33a39bce1fe78631088db",
+        "symbol": "VELO",
+        "amount": "201.109132969110106232",
+        "usd": 39.42
+      },
+      {
+        "chainId": 137,
+        "token": "0xbbba073c31bf03b8acf7c28ef0738decf3695683",
+        "symbol": "SAND",
+        "amount": "67.003727120772570722",
+        "usd": 32.3
+      },
+      {
+        "chainId": 8453,
+        "token": "0x8bf591eae535f93a242d5a954d3cde648b48a5a8",
+        "symbol": "suUSD",
+        "amount": "32.37",
+        "usd": 32.16
+      },
+      {
+        "chainId": 10,
+        "token": "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+        "symbol": "DAI",
+        "amount": "30.196517766050243731",
+        "usd": 30.19
+      },
+      {
+        "chainId": 8453,
+        "token": "0x64b88c73a5dfa78d1713fe1b4c69a22d7e0faaa7",
+        "symbol": "MAV",
+        "amount": "22.7",
+        "usd": 10.25
+      },
+      {
+        "chainId": 8453,
+        "token": "0xb8d98a102b0079b69ffbc760c8d857a31653e56e",
+        "symbol": "toby",
+        "amount": "306885758",
+        "usd": 9.76
+      },
+      {
+        "chainId": 56,
+        "token": "0xc71b5f631354be6853efe9c3ab6b9590f8302e81",
+        "symbol": "ZK",
+        "amount": "5.55",
+        "usd": 9.55
+      },
+      {
+        "token": "0x539bde0d7dbd336b79148aa742883198bbf60342",
+        "symbol": "MAGIC",
+        "amount": "1",
+        "usd": 0.87
+      },
+      {
+        "chainId": 137,
+        "token": "0x18e73a5333984549484348a94f4d219f4fab7b81",
+        "symbol": "DUCKIES",
+        "amount": "120",
+        "usd": 0.65
+      },
+      {
+        "chainId": 10,
+        "token": "0x58b9cb810a68a7f3e1e4f8cb45d1b9b3c79705e8",
+        "symbol": "NEXT",
+        "amount": "300.27",
+        "usd": 0
+      },
+      {
+        "chainId": 137,
+        "token": "0x60d55f02a771d515e077c9c2403a1ef324885cec",
+        "symbol": "amUSDT",
+        "amount": "17711.808",
+        "usd": 17679.11
+      },
+      {
+        "chainId": 1,
+        "token": "0xb1815d19a881d3adafafbb8bc4f6eaf54a3e1dec",
+        "symbol": "GANG",
+        "amount": "132500",
+        "usd": 104.83
+      },
+      {
+        "chainId": 8453,
+        "token": "0xaae7e60f36f45e9927e4774b760aae7bc361dc40",
+        "symbol": "DRAGON",
+        "amount": "9.829914307941110693",
+        "usd": 0
+      },
+      {
+        "chainId": 8453,
+        "token": "0x68f216bde507f6ce6c66955d1b4216a402e94cf3",
+        "symbol": "PIU",
+        "amount": "350000",
+        "usd": 0
+      },
+      {
+        "chainId": 43114,
+        "token": "0x130966628846bfd36ff31a822705796e8cb8c18d",
+        "symbol": "MIM",
+        "amount": "25",
+        "usd": 0
+      },
+      {
+        "token": "0xefd5a713c5bd85e9ced46070b2532e4a47a18102",
+        "symbol": "esVELA",
+        "amount": "18.926506782768013104",
+        "usd": 0
+      },
+      {
+        "token": "0xce12bb556677709afb58347a9ad38c8503c8288a",
+        "symbol": "MIRTH",
+        "amount": "2098470739",
+        "usd": 0
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://quadrigainitiative.com/casestudy/magpieprotocoluncheckedcontractinputs.php",
+    "https://twitter.com/flytrade_/status/1782749110673559657",
+    "https://revoke.cash/exploits/magpie?chainId=1",
+    "https://arbiscan.io/address/0xcf32c5bb41f7a302298a2d2072155800871baad3#code",
+    "eip155:42161:0x87912010939eb232b11ab5a8ff5cd74b55d5849685d73e12e592358eabfe07d5",
+    "eip155:1:0x58dfc25f1135710b882e17723a5b5c6e8d990ceceaba93d30ea8583ce7074130"
+  ],
+  "notes": [
+    "Reset: MagpieRouterV2 0xcf32c5bb is not upgradeable (Ownable2Step, verified source). 0xc8d7d0bd created it on Arbitrum in 0xae60bd8b (block 194385056, 2024-03-26 11:17 UTC) with an empty selector registry, and a Call command reverts with InvalidSelector until a selector is registered. The owner's multicall 0xa03d3c42 (block 194774004, 2024-03-27 14:22 UTC) registered the selectors, among them 0xe8eda9df at slot 0xad3228b6, the one slot of the router the anchor read. That first made the Call path usable, so it is the reset (rule 8); resets.mjs finds no later change before the anchor, and aging from the deployment would add 97,493 seconds. The owner's next multicall, 0x87912010 (block 203975408, 10:56 UTC on the exploit day), set that slot back to zero.",
+    "Targets and siblings: the same deployer created 0xcf32c5bb at the same address on Ethereum, BSC, Polygon and Optimism on 2024-03-26, and 0x6a1431bb on Base and 0x746b0ca3 on Avalanche. The attackers also hit older MagpieRouterV2 deployments by 0xe7699541 from 2024-02-28/29: Polygon 0x2fa12030 and 0x787eb8a4, Optimism 0x254395a2, Base 0xec2b65fb and Avalanche 0x9a82ce01. The copycat used Arbitrum 0xd90588ea and Ethereum 0x59a1a665. All are deployments of the same code hit in one campaign (rule 4). The anchor executed only Arbitrum's 0xcf32c5bb, so that router alone is the target (rule 6).",
+    "Earliest exploit and campaign: Etherscan transaction lists of the 42 MagpieRouterV2 deployments the two deployers created from January 2024 on Ethereum, BSC, Polygon, Arbitrum, Optimism, Base and Avalanche were scanned from each router's creation to May 2024. They contain no successful swap() whose calldata carries the raw transferFrom selector before the anchor. The first such call is the anchor, sent by 0xa32e94f9 (funded with 0.4 ETH by 0xc14cd93b in 0x51b87248). Both EOAs sent their proceeds to 0xe8eda9df. Their 65 transactions run from 07:57:55 UTC (Arbitrum) to 10:42:48 UTC (BSC): Optimism from 07:59, Polygon from 08:08, Ethereum at 08:20, Base at 08:23, Avalanche at 08:26 and BSC from 08:33. The only later ones are the copycat 0x05bd6afb's three on 2024-04-24 (0x90f49ba7, 0x7efa391c, 0xf8a22bdf), which used other vanity recipients starting with 0xe8eda9df. The scan sees direct calls only. The attackers' EOAs have no transactions on Blast, zkSync Era, Manta, Linea or Scroll, which DefiLlama or Revoke.cash list among the router's chains; Polygon zkEVM was not checked.",
+    "Loss: loss.mjs over the 67 transactions with the 234 drained wallets as victims (every third-party sender of a token transfer to the attackers' recipients in them), at DefiLlama block-time prices. DefiLlama has no price for Aave Polygon amUSDT. The attacker redeemed 17,712.31 amUSDT for USDT and swapped it for 24,273.51 MATIC worth 17,679.61 USD in 0xcbe931c0, so the 17,711.81 amUSDT taken are valued pro rata at 17,679.11 USD (rule 12). The 132,500 GANG sold for 0.0329 ETH (104.83 USD) in 0x2e446d4b. NEXT, DRAGON, PIU, MIM, esVELA and MIRTH have no DefiLlama price, the attacker's disposal of them was not traced, and they are recorded at 0. Magpie reported about 129k USD from 221 wallets and reimbursed users; the reimbursement is a later recovery and is not subtracted (rule 11)."
+  ]
+}

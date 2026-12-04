@@ -1,0 +1,45 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Scorch",
+  "name": "Scorch OTC scorch() pays ETH at a manipulable Uniswap V2 spot quote",
+  "summary": "Scorch's OTC token 0xa3d0e72c pays ETH from its own balance to anyone who burns OTC through scorch(amount), at the Uniswap V2 router's getAmountsOut quote for amount OTC on the OTC/WETH pair 0xbb67277f, capped per call at 0.1 ETH while it holds at most 1 ETH. The quote is the pair's spot price within the caller's transaction, so a buy first inflates every burn. The attacker's contract 0x60e1a571 flash-borrowed 4 WETH from Uniswap V3 pool 0xe0554a47, bought OTC, called scorch() eight times for 0.7428 ETH, sold the remaining OTC and repaid; the contract's ETH fell from 0.7441 to 0.2174. Three later contract-driven transactions drained the ETH the contract had since collected the same way.",
+  "targets": [
+    {
+      "address": "0xa3d0e72c8a2fe9127a77412bf34bee5e4945bd49",
+      "reset": {
+        "kind": "deployment",
+        "tx": "0x4aede386bb071f1602e189d78b239613bc656848bfa7bada3020df20a5ff0a3e"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 2859.3,
+    "assets": [
+      {
+        "symbol": "ETH",
+        "amount": "1.006751986996528245",
+        "usd": 2859.3
+      },
+      {
+        "token": "0xa3d0e72c8a2fe9127a77412bf34bee5e4945bd49",
+        "symbol": "OTC",
+        "amount": "34742.569202640360469661",
+        "usd": 0
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:1:0x020e0a9dbc8a619b90101d67f1cc1a4b5e3a558f8dc38f8b7548e36060412789",
+    "eip155:1:0xbef31a6d01bfd644b9f4f1bcba5afad4b9ab7b4d00d446752607000b7e8b2e7e",
+    "eip155:1:0xac422ed87e75bcbac9110af9b6ce69a030385226718c7179b0b6b5f3c53baa8a"
+  ],
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-02/Scorch_exp.sol",
+    "https://t.me/defimon_alerts/451"
+  ],
+  "notes": [
+    "Reset: the token's deployment 0x4aede386 (block 18050657, 2023-09-02). It has no setters for the scorch path; the owner's only later calls were transferOwnership, one 0x2cdae5cb call and the renounce to 0x\u2026dEaD (0xcfb4dd02, block 18143375), and resets.mjs finds only balance and allowance writes before the anchor. scorch() reads the pair's price but does not trade through it, so the pair's first liquidity does not reset the age (rule 8).",
+    "Earliest exploit: the token's 40 BurnedTokensForEth events before the anchor (blocks 18143305 to 18220973, September 2023) are each a single direct scorch() call by an EOA with no swap in the transaction. Only four transactions burn through a contract, several times after buying: the anchor and the campaign, 0x020e0a9d (2025-02-22, 3 burns, 0.279 ETH), 0xbef31a6d (2025-11-13, 10 burns, 0.213 ETH) and 0xac422ed8 (2026-02-15, 46 burns, 0.050 ETH), the last two by senders 0x888a8dfe and 0x888d7026 through contract 0x144f3f78.",
+    "Loss: loss.mjs with the token contract as victim over the anchor and campaign: 1.0068 ETH of its balance net of the ETH its own tax swaps brought in within the same transactions, plus 34,742.57 OTC from its tax balance in 0x020e0a9d, which has no market price (rule 12). The anchor alone took 0.5268 ETH ($1,430); of the ETH moved in it, 0.316 ETH ended in the OTC/WETH pair, 0.136 ETH with 0x6adb3bab and 0.072 ETH with the former owner's wallet 0xad844b2e; DeFiHackLabs reports the attacker's 0.14 ETH profit."
+  ]
+}

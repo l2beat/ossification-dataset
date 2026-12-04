@@ -1,0 +1,65 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "ACB",
+  "name": "ACB staking values stakes at the manipulable PancakeSwap spot price",
+  "summary": "ACB's staking proxies (0x2f5cd394 running unverified 0xd3dd93bc, 0xbca23b49 running 0x286e8429) take stakes through 0x382e227f(plan, usdAmount): they price ACB with PancakeSwap router getAmountsIn(1 USDT, [ACB, USDT]), which reads the ACB/USDT pair's spot reserves, pull usdAmount times that many ACB from the staker and record the stake at usdAmount, and rewards are paid by that recorded value. The attacker contract 0xdd9a85fd flash-borrowed 28,000,000 USDT from two PancakeSwap V3 pools, bought 32.47bn ACB from the pair 0xa5ea35c4, staked 1.21bn ACB as 200,000,000 USD in 0x2f5cd394, 181.6M ACB as 30,000,000 USD in 0xbca23b49 and 60.5M ACB in a third proxy, 0x43da65a1, sold the rest back and repaid. Over the next two and a half hours six claim transactions collected the rewards on those inflated values (claim() pays the project's 'USDC' 0xed13e70d, which 0x0ab1b114 exchanges for ACB at the restored price) and sold the ACB into 0xa5ea35c4, which paid out 93,318.40 USDT.",
+  "targets": [
+    {
+      "address": "0x2f5cd394b111ae54092617a302cd612ad2796d0a",
+      "code": "0xd3dd93bc0c2c493ee30dab97f07ebde641c23843",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x605b6ccb11385b2b9c8aa0507745d20fbbe39e38415b29584d5be20e883a8469"
+      }
+    },
+    {
+      "address": "0xbca23b495ba7078b99728f0bf8446f9834383617",
+      "code": "0x286e8429017ac432fd1de01623f68aa984e368e5",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xdfbe08f7b72ff6c5603d8f70b8cf904ed9f00a3ec97530e32a726085df3d6fe8"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:56:0xca29ad35c05979b0caaa86fa9cb133c8e795c26027efc528de33e2bff100ce5a",
+    "eip155:56:0x415b296fe394a68d3b10ef3227fda11958fa0abb571a26bacd9998f6ad175f5d",
+    "eip155:56:0x6d2b5ce039f89405b188f1257a12de4318a951731f61a377516024b008f0696a",
+    "eip155:56:0x23d8164581871f781998d71210dbd54a79bbc3e74d40b4dc9de7ae0bf4a0e07c",
+    "eip155:56:0x069febb8453656f03d149e2ba6247c3d9e5cf74770ae72b7a30db45d3cebdeec",
+    "eip155:56:0xcac190bff299983dbb16e1f1d861880386e79bfbd2ea80494536f944a59051d3"
+  ],
+  "loss": {
+    "usd": 93356.6,
+    "assets": [
+      {
+        "token": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "amount": "93318.404170561661103355",
+        "usd": 93356.6
+      },
+      {
+        "token": "0x4b1bf735731e29e2d385e4bedcce5031eac259bb",
+        "symbol": "ACB",
+        "amount": "1989238939.780764314360822724",
+        "usd": 0
+      },
+      {
+        "token": "0xed13e70ded5cb9a5f62e4db3d0d9af3936ee2680",
+        "symbol": "USDC",
+        "amount": "23327.777777777777777125",
+        "usd": 0
+      }
+    ]
+  },
+  "refs": [
+    "https://x.com/SlowMist_Team/status/1915239816486412697",
+    "https://hacked.slowmist.io/?c=BSC&page=4"
+  ],
+  "notes": [
+    "The implementations are unverified. The mechanism is read from the anchor's trace: in 0xbca23b49 and 0x2f5cd394, 0x382e227f reads ACB, USDT and the router from the config proxies 0x163b3d0c and 0xd9bfb9b0, calls getAmountsIn (0x1f00ca74) for 1e18 USDT over [ACB, USDT] against reserves of 169.94M ACB / 28.14M USDT left by the attacker's purchase, and pulls 6.05 ACB per declared dollar (1,210,738,979.09 ACB for 200,000,000; 181,610,846.86 ACB for 30,000,000), then pays referral shares and burns part of it. The claims' 0x0ab1b114 values the 'USDC' reward with getAmountsOut (0xd06ca61f) at the restored price.",
+    "Targets and reset: the anchor staked in three proxies. 0x2f5cd394 switched to 0xd3dd93bc in 0x605b6ccb (block 48152389), its latest upgrade before the anchor and the latest reset of all targets, so it sets the age. 0xbca23b49 last switched to 0x286e8429 in 0xdfbe08f7 (block 47576737). The third proxy, 0x43da65a1 (implementation 0x04546657 since 0x648df803, block 47610571), lost nothing in the claims and is not listed. resets.mjs finds no other write before the anchor beyond the stake counters (slot 0x1).",
+    "Earliest exploit and campaign: the attacker EOA 0xea8e090b deployed 0xdd9a85fd at block 48587901; its first call into it is the anchor, followed by the six claims (0x67629c62) and Tornado deposits. campaign.mjs --outflows over the pair and both proxies from 0xbca23b49's creation (block 47405895) to block 48700000 finds no USDT outflow above 2,315 before the anchor; the largest ACB outflow before it, 0x576d299a (block 47718307), is a router swap. After the claims the pair's outflows are Universal Router and aggregator trades by other holders as the price fell.",
+    "Loss: loss.mjs over the anchor and the six claims with the three proxies and the pair as victims. The USDT is the pair's outflow in the claims, 25,967.95 / 24,977.27 / 23,325.63 / 17,327.50 / 953.77 / 766.28. It includes the USDT that ACB's own sell tax swapped out of the pair in the same transactions (for example 1,770.25 USDT to the token 0x4b1bf735 and 1,754.72 to 0x9336a565 in 0xca29ad35); the attacker EOA received about 85.8k USD in BNB. The pair's 13,395.92 USDT gain in the anchor is not subtracted (rule 11). ACB and the project's 'USDC' have no market price and were realised only through that USDT, so they count 0 (rule 12)."
+  ]
+}

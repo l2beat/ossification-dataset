@@ -1,0 +1,46 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "SharedStake",
+  "name": "SharedStake sgETH transferOwnership lets anyone grant itself the admin role",
+  "summary": "SharedStake's sgETH token 0x9e52db44 has transferOwnership(newOwner) call the unguarded internal _grantRole(DEFAULT_ADMIN_ROLE, newOwner) and then renounceRole(DEFAULT_ADMIN_ROLE, msg.sender), which only checks that the account is the caller, so anyone can make any address an admin. The admin can grant the MINTER role, mint sgETH and redeem it for ETH at SharedDepositMinterV2 0x85bc06f4, which burns sgETH 1:1 for its ETH buffer. The attacker 0xbbac1508's helper contracts made themselves admins three times; the third (0x0e57d49c) also granted itself MINTER and minted 100 sgETH, which 0x1261aed4 redeemed for 100 ETH. A second actor, 0x98536dbd, minted about 2^256 sgETH and redeemed the minter's remaining 2.36 ETH.",
+  "targets": [
+    {
+      "address": "0x9e52db44d62a8c9762fa847bd2eba9d0585782d1",
+      "reset": {
+        "kind": "config",
+        "tx": "0x5cccee1ddd5fe6700f5fe0f36f76d2141f1789437ac7e74e91ef10216f4351b6",
+        "address": "0x9e52db44d62a8c9762fa847bd2eba9d0585782d1",
+        "call": "0x91d14854f0887ba65ee2024ea881d91b74c2450ef19e1557f03bed3ea9f16b037cbe2dc900000000000000000000000085bc06f4e3439d41f610a440ba0fbe333736b310"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:1:0x65bf8ae5826b72643fc62fce9e18c8d4de818c55bf0688e20a15dd8d0add85e3",
+    "eip155:1:0x0e57d49c17a0df63f3d513a30ed0d49328372acd6cc3deac40316b97e77b9f44",
+    "eip155:1:0xf6e01a6ef0c06810014e14a37ac82ac4deec2c49753879139a4b312611da45b9",
+    "eip155:1:0x4d5177755d6c6fd7a74b66217270420b7ad1d1df60c346993147da74dc3b4ea0"
+  ],
+  "loss": {
+    "usd": 169211.83,
+    "assets": [
+      {
+        "symbol": "ETH",
+        "amount": "102.3599271999999",
+        "usd": 169211.83
+      }
+    ]
+  },
+  "refs": [
+    "https://medium.com/@chimera_defi/sharedstake-exploit-postmortem-sep-1-2023-50a85061d58c",
+    "https://api.llama.fi/hacks",
+    "https://research.castlelabs.io/p/stake-hacked-unibot-vs-banana-metal",
+    "eip155:1:0xe3dfde558388dec125223119bd4641a7438d4e1ec8114738fdb0f74218cd9ab6",
+    "eip155:1:0xb68b0269f644caa4c16a61a1a26f0c70883886b8a7b13717ee1c6c35826df970"
+  ],
+  "notes": [
+    "Reset: sgETH is not upgradeable; it was created in 0x08cfa7c3 (block 17726297, 2023-07-19). The ETH payout needs SharedDepositMinterV2 0x85bc06f4 to hold sgETH's MINTER role, since its withdraw() burns the caller's sgETH through that role before paying ETH; the deployer granted it in 0x5cccee1d (block 17726345, a mint grant, rule 8), and that is the latest change the exploit needed. The deployer's transfer of the admin role to 0xebc37f4c in 0x7d475037 (block 17726349) gave an unchanged role a new holder.",
+    "Anchor: the defect is the unguarded admin grant, so the record is anchored on its first use by an outsider (rule 10's reasoning for unprotected setters). In 0xda0ea314 (block 18039284, 2023-09-01) the attacker EOA 0xbbac1508 had its contract 0x6ce58f92 call transferOwnership(0xafe86b05), which granted DEFAULT_ADMIN_ROLE to 0xafe86b05; its attempts to add a minter and mint 100 sgETH in the same transaction reverted. 0x65bf8ae5 (block 18039316) repeated this with a misspelled addMinter, and 0x0e57d49c (block 18039333) succeeded in granting MINTER to 0xb710e6d2 and minting 100 sgETH to 0xbbac1508. Anchoring on that first mint instead would change the age by 49 blocks.",
+    "Earliest exploit and campaign: from the reset to block 18682205, sgETH's only earlier transferOwnership is the deployer's own (0x7d475037). The campaign also holds 0xf6e01a6e (block 18039343), where 0x1261aed4, which had approved the minter at block 18039280 and received the 100 sgETH from 0xbbac1508 in 0xa0c5dc2f, redeemed it for 100 ETH, and 0x4d517775 (block 18041976), where 0x98536dbd's contract 0x97032be6 made itself admin and minter in one transaction and redeemed the remaining 2.3599 ETH. Chimera's post-mortem names 0xbbac1508 and 0x98536dbd as the attackers. In 0xe3dfde55 (block 18042231) 0x938ef8eb granted itself the admin role and renounced it in the same call, gaining nothing. SharedStake's 0xa1feaf41 used the same call to take the admin role in 0xb68b0269 (block 18043270), and the post-mortem says the minter was then paused.",
+    "Loss: SharedDepositMinterV2's ETH, 100 ETH in 0xf6e01a6e and 2.3599272 ETH in 0x4d517775, at DefiLlama's 1,653.28 and 1,645.74 USD per ETH (loss.mjs). The post-mortem puts the loss at about 105 ETH, Castle Labs at 102 ETH, DefiLlama at 175k USD."
+  ]
+}

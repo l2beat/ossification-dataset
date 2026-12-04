@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "IntelliQuant / Aventa",
+  "name": "AventaRewardClaim sizes the migration claim from the caller's current IntelliQuant balance",
+  "summary": "AventaRewardClaim 0x33b860fc lets IntelliQuant (IQ) holders claim the successor token AVENTA, paid by transferFrom out of its Owner's wallet 0x3b068f4f. claim(user) only requires user == msg.sender and computes the amount in getClaimableAmount() from IntelliQuant.balanceOf(user) at call time, a 25% one-time share plus time-based ROI since launchTime, with no snapshot, so any fresh address that holds IQ for the length of a call is paid as a migrating holder. The attacker's contract, created in the anchor, flash-swapped 0.01 WETH from Uniswap V2 pair 0xa2107fa5 and had twelve fresh helpers each buy IQ, call claim(), and sell the IQ and the AVENTA back to WETH, taking 16,019,528.48 AVENTA out of the Owner's 32.17m AVENTA allowance and 4.10 WETH out of the AVENTA/WETH pair 0xb664b3d6. A c0ffeebabe executor copied it twice in the next block and another bot once 43 minutes later.",
+  "targets": [
+    {
+      "address": "0x33b860fc7787e9e4813181b227eaffa0cada4c73",
+      "reset": {
+        "kind": "config",
+        "tx": "0x5fabdce1c66f86d689c2a86076fd1c437773f675934e57e11e65b7334b7f05ef",
+        "address": "0xd9641fc2826ecc9bebf4f3852fe4ed92a5239f02",
+        "call": "0xdd62ed3e0000000000000000000000003b068f4fa718ed1f21d291f4c20ab1c80909a5d300000000000000000000000033b860fc7787e9e4813181b227eaffa0cada4c73"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:1:0xada8316a1b0c8a9add008c91845e33aa7e9f19d102469fccc9aa2f65de8fe516",
+    "eip155:1:0xcc14e5c84e98dc7af393675ad85ad8f8149d867a9b9fac2401c36f4d7e86abcf",
+    "eip155:1:0x908b1606da91d3cd0f5ba53c3e554c1f4ff89d9aff7f301f307043abbd2f6d29"
+  ],
+  "loss": {
+    "usd": 8054.63,
+    "assets": [
+      {
+        "token": "0xd9641fc2826ecc9bebf4f3852fe4ed92a5239f02",
+        "symbol": "AVENT",
+        "amount": "17535184.373146318092249873",
+        "usd": 8054.63
+      }
+    ]
+  },
+  "refs": [
+    "https://api.llama.fi/hacks",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-04/AventaRewardClaim_exp.sol",
+    "https://t.me/defimon_alerts/927",
+    "https://etherscan.io/address/0x33b860fc7787e9e4813181b227eaffa0cada4c73#code"
+  ],
+  "notes": [
+    "Reset: AventaRewardClaim is not upgradeable and was deployed in 0x05fcc693 (block 20634500, 2024-08-29). Before the exploit its owner set launchTime (0xbaaae8fc, block 20842054), switched the payout token to AVENTA 0xd9641fc2 (setAventaAddress, 0xe9cc55c9, block 20887183) and transferred ownership to 0x3b068f4f (0xcad54140, block 20888565), whose wallet funds every claim. That wallet then approved the claim contract for 50m AVENTA in 0x5fabdce1 (block 20888616, 2024-10-04), the operator granting its own contract custody of the payout funds, which the exploit needed; it is the latest change and sets the reset (rule 8). resets.mjs finds no other write to the contract's storage before the anchor.",
+    "Earliest exploit and campaign: the contract emitted TokensClaimed in 30 transactions. The 26 from 2024-10-02 to 2024-10-09 are direct claim() calls by holders' own EOAs with no IntelliQuant transfer in the transaction, i.e. migrations of IQ already held. The four others each buy and sell IQ around the claim in one transaction: the anchor (12 claims), c0ffeebabe executor 0xe08d97e1's 0xada8316a and 0xcc14e5c8 (block 22358984) and 0x287c4b62's 0x908b1606 (block 22359200).",
+    "Loss: the Owner wallet lost 16,019,528.48 AVENTA in the anchor and 646,063.00, 583,751.29 and 285,841.60 AVENTA in the copies, 17,535,184.37 in all. AVENTA had only the thin AVENTA/WETH pair 0xb664b3d6, which the sales drained, so it is valued at what each transaction realised from that pair (rule 12): 4.0979, 0.1550, 0.1236 and 0.0876 WETH, 4.4642 WETH in total, at DefiLlama's ETH price of 1,804.24 and 1,807.30 USD. The anchor's attacker EOA 0x7c982e93 gained 3.9034 ETH net of gas; DefiLlama lists the incident at 7,000 USD."
+  ]
+}

@@ -28,6 +28,17 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "apechain:2026-12-02:apechain-native-yield-balance-duplication": {
+    "name": "ApeChain native-yield APE balance duplication",
+    "date": "2026-12-02",
+    "rule": "non-evm",
+    "reason": "DefiLlama (ApeChain Bridge, 9.87m USD, 'Unbacked Mint') and Blockaid describe an attacker inflating about 1 APE into about 268m native APE on ApeChain (eip155:33139, Arbitrum Orbit) with a CREATE2/SELFDESTRUCT loop and bridging 138m through ApeCoin's LayerZero OFT, which released about 138m genuine APE from ApeCoin Staking on Ethereum. The inflated asset is the native gas token, whose yield-bearing balance (shares times a global share price plus a fixed balance minus debt, with a delegate mode that redirects yield) is ApeChain's protocol-level native-yield accounting in its modified ArbOS node, exposed through a custom eth_getBalanceValues RPC. Yuga Labs' VP of blockchain (0xQuit) said the attacker delegated an account's yield to a contract and self-destructed it in the same transaction, and a bug left a copy of the balance behind, doubling it in each of 28 rounds; he and LayerZero's CEO said the bug sat in the chain itself, not in the token or bridge contracts. The OFT and the Ethereum staking contract honoured a native balance the chain had created; the defect is in chain node software, not executed EVM bytecode. The sequencer was halted (last block 56535991 at 2026-12-02 18:29:04 UTC) and about 130m APE frozen. The exploit transaction is not yet public, and no post-mortem was out on 2026-12-03.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.altcoinbuzz.io/apechain-paused-after-hacker-turns-1-ape-into-138m-ape",
+      "https://startupfortune.com/apechain-exploit-turns-1-ape-into-268-million-and-drains-99-million-from-apecoin-staking/"
+    ]
+  },
   "arbitrum:2023-02-20:hope-finance-tradinghelper-swap-exit-scam": {
     "name": "Hope Finance TradingHelper swap exit scam",
     "date": "2023-02-20",
@@ -46,6 +57,16 @@
     "rule": "keys",
     "reason": "Neptune Mutual's analysis (https://neptunemutual.com/blog/how-was-concentric-finance-exploited/) and crypto.news (https://crypto.news/concentric-app-suffers-1-7m-social-engineering-hack-on-arbitrum/) show a team member was socially engineered into installing malware, the Concentric deployer key was stolen, and the attacker used its upgrade authority to replace the vault code, call adminMint for CONE LP tokens and burn them to withdraw pool assets, about 715.7 ETH (about 1.72m USD). Upgrade and admin-mint authority executed as designed for the stolen key.",
     "refs": []
+  },
+  "arbitrum:2024-02-16:xpet": {
+    "name": "xPET",
+    "date": "2024-02-16",
+    "rule": "offchain",
+    "reason": "xPET's PvP contract, proxy 0xa3d462f44f8c9f1a85e9757d874db6646d4b7b7b (implementation 0xb79fc3dc369d485c8c58b90962c0af49cb8e8e98 from block 181354660; 0x603b259d2002ba9d3791a1954637485b0114eccd before it differs only in one event topic), is a deposit and merkle-claim bridge for an offchain game: swap(uint256) 0x94b918de only pulls BPET (0x6daf586b7370b14163171544fca24abcc0862ac5) from the caller and emits an event (e.g. 0x3b69d6ed842fac04757c3940eac9248de3bb278ec1e0b625bf4e5aa9c5a54148, 10,000 BPET in), and claim(bytes32[] proof, uint256 amount) 0x3b439351 pays BPET only against the root that UPDATER_ROLE 0xc3783d82d547505cb1a691675a2fe0ea6e35c788 posts through updateRootHash every 10 minutes. eth_call replays of the 420,000 BPET claim 0x500713e7c025d5ab71e2446069a46a60009ef8060d2537bc4b29296c6f76f9d7 at block 181372939 succeed for the attacker 0x22518a5c1f3e29b01d8b04145953ce20d3c99f31 but revert 'XpetPVP: Invalid proof' with amount+1 or another sender, and revert 'XpetPVP: Not time' before root 0x5525c1945b49d3fd9e9d782cf2fd0b3092966c2cfb041ad3ef57cef34ea915c9 (block 181372779, 40 s earlier) and after the claim, so each claim is bound to sender, amount and one root. On 2024-02-16 the attacker swapped in 140,110 BPET in 21 calls and claimed 1,091,550 BPET in five claims, each right after a new root (24,550 at 0x5d1b13fb, 4,000 at 0xf7c9dd4b, 183,000 at 0x058b8808, 460,000 at 0x1ad1f753, 420,000 at 0x500713e7), then sold through OKX DEX for the 91.5 ETH SlowMist reports. The contract paid exactly what the backend's roots granted; the CEO, relayed by Coinpaper, places the flaw in the POTION-to-BPET swap of the PvP game, and POTION exists only in the offchain game (no POTION token moves in swap or claim). The excess was computed offchain; the funds were returned after negotiation.",
+    "refs": [
+      "https://hacked.slowmist.io/?c=Arbitrum&page=3",
+      "https://coinpaper.com/3377/drainer-steals-91-million-memecoin-with-zero-liquidity-major-incidents-from-past-week"
+    ]
   },
   "arbitrum:2024-10-16:radiant-capital-multisig-malware": {
     "name": "Radiant Capital (multisig malware)",
@@ -95,6 +116,24 @@
     "rule": "no-defect",
     "reason": "The CLS vault ran on Cascade's Arbitrum Orbit L3 (rollup 0x869E22EC4a03BF7145074396F1Cfa1385B1a61f2 on 42161, chainId()=27182), which has no public RPC or explorer, so the exploit transaction, vulnerable artifact and code age cannot be identified. Only settlement is observable on Arbitrum: L3 account 0xaab4ae284ee49f541edca49972d119b4e7e1b61c (EIP-7702, funded by EOA 0x285996ba0b464f841d3a63e88c7cc319d70d9b55) deposited 500+50 USDC via 0x444e4d6948e95a3c98b9b498262fb2b7a05fd544 (Arbitrum blocks 484235340, 484244315); Outbox.executeTransaction in 0xcd801d24eb5957a4b2739cd9c3b24ddfc470935479d747e2b418a9a752578314 (block 484256243, index 1; L3 block 708106) paid 1,343,921.816016 USDC from L1USDCGateway proxy 0x6b01ca28 to the EOA (WithdrawalFinalized exitNum 0xb10; gateway USDC 2,585,633.586709 -> 1,241,711.770693), and 8,999 USDC followed in 0x36bd74193ecb69e8fc1e1d31537516681380d6b7f4ad5f9397b68b5abe237263. These are canonical bridge payouts of L3 balances, not execution of the vulnerable code. Reported mechanisms conflict (contract flaw; oracle/spot manipulation; mark-price and liquidation manipulation) and an offchain matching engine cannot be excluded. Reopen if a chain-27182 RPC or archive becomes available."
   },
+  "arbitrum:2026-11-17:hegic": {
+    "name": "Hegic offchain pricing of ETH puts",
+    "date": "2026-11-17",
+    "rule": "offchain",
+    "reason": "DefiLlama and Hegic: the attacker bought ETH puts at incorrect prices supplied by Hegic's off-chain pricing module and collected over 1m USD from the operational pool; Hegic reported no smart-contract vulnerability.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "avalanche:2026-11-19:the-moats": {
+    "name": "The Moats leaked automated-rewards admin keys",
+    "date": "2026-11-19",
+    "rule": "keys",
+    "reason": "DefiLlama and The Moats: the attacker brute-forced a team member's Hetzner account, read the private keys of the automated-rewards administrator wallets from the backend server and used those admin powers to withdraw rewards, staked and locked tokens on Avalanche and Robinhood Chain (about 600k USD); the contracts were not exploited.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "base:2024-03-21:ticker-airdrop-developer-token-dump": {
     "name": "TICKER airdrop-developer token dump",
     "date": "2024-03-21",
@@ -113,6 +152,18 @@
     "rule": "privileged",
     "reason": "Cointelegraph (https://cointelegraph.com/news/ethtrustfund-dao-transfers-treasury-apparent-rug-pull) and crypto.news (https://crypto.news/ethtrustfund-rug-pulls-on-base-leading-to-2m-in-investor-losses/) report that on 2024-07-20 the developers of the Olympus fork moved about 607 ETH (about 2.1m USD) from the treasury they controlled to Ethereum, then through Tornado Cash and Railgun, and deleted all websites and social accounts. The team withdrew treasury funds under its own authority."
   },
+  "base:2024-09-13:basebros-fi": {
+    "name": "BaseBros Fi",
+    "date": "2024-09-13",
+    "rule": "privileged",
+    "reason": "Insider rug pull, not a third-party exploit of a defect. ChainAudits' incident report (https://x.com/ChainAudits/status/1834920031739682904, post-mortem https://github.com/ChainAudits/Projects/blob/main/2024/BaseBrosFi/ChainAudits_PostMortem_BaseBros_Rug_Post_Mortem.pdf) states that the BaseBrosFi team drained its own pools on Base on 2024-09-13 through an unaudited, unverified Vault contract it controlled, overriding functions of its Strategy contracts to withdraw the deposits and retire every strategy; Cointelegraph (https://cointelegraph.com/news/basebros-fi-defi-rug-pull-smart-contract-base) reports the same and that the team deleted its website, X and Telegram the same day. Cyvers (https://x.com/CyversAlerts/status/1834644293757329522) saw the contract deployed at 11:57 UTC and the drain at 13:04 UTC, with about $130K bridged to Ethereum address 0x022ecd2a5fd5c831d7070e32577d15d3f1fb8f73 and sent to Tornado Cash. The authority used was the operators' own control of the vault (rule 1).",
+    "refs": [
+      "https://hacked.slowmist.io/?c=Base&page=2",
+      "https://cointelegraph.com/news/basebros-fi-defi-rug-pull-smart-contract-base",
+      "https://x.com/ChainAudits/status/1834920031739682904",
+      "https://x.com/CyversAlerts/status/1834644293757329522"
+    ]
+  },
   "base:2024-12-01:clipper": {
     "name": "Clipper",
     "date": "2024-12-01",
@@ -123,6 +174,16 @@
       "https://coincodecap.com/clipper-dex-hacked-due-to-withdrawal-vulnerability-450k-lost",
       "eip155:8453:0x5db01a68fcb89dd7168038376d825863dfb8c364fdd405098cb3048bc2fbe9fe",
       "eip155:10:0x45fcb83d65d96d6ea0e90a71c6bf9b68ce8635031b67d0ee9389c8fba2cdc042"
+    ]
+  },
+  "base:2025-08:edenlayer-eden-bridge-deployment-solana-to-base": {
+    "name": "Edenlayer EDEN bridge deployment (Solana to Base)",
+    "date": "2025-08",
+    "rule": "no-exploit",
+    "reason": "No onchain exploit could be located and the lead has no source. Searched on 2026-12-03: SlowMist Hacked's search (hacked.slowmist.io, 'Edenlayer': no result), DefiLlama's hacks list (no Edenlayer or EDEN entry), DeFiHackLabs (no test), web searches for Edenlayer/EDEN with Base, bridge, proxy, hijack or mint, and DexScreener (no EDEN token on Base; Edenlayer's EDEN launched on Solana per https://mirror.xyz/0x4bcADD492b83d75a005910B7CA5835dC2f243a31/ZRvLOjKdd3OIOiWRQGG0MI7nSLia0y6OvE7jS6jqBWo). Without a proxy address or transaction the reported takeover cannot be tied to a contract.",
+    "refs": [
+      "https://hacked.slowmist.io/",
+      "https://mirror.xyz/0x4bcADD492b83d75a005910B7CA5835dC2f243a31/ZRvLOjKdd3OIOiWRQGG0MI7nSLia0y6OvE7jS6jqBWo"
     ]
   },
   "base:2025-10-27:402bridge": {
@@ -236,6 +297,33 @@
       "https://hacked.slowmist.io/"
     ]
   },
+  "bitcoin:2026-11-01:btcpay-server": {
+    "name": "BTCPay Server hot wallets",
+    "date": "2026-11-01",
+    "rule": "non-evm",
+    "reason": "DefiLlama: outdated self-hosted BTCPay Server installations were compromised and their BTC and LTC hot wallets drained.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "bitcoin:2026-11-08:lnbits": {
+    "name": "LNbits",
+    "date": "2026-11-08",
+    "rule": "non-evm",
+    "reason": "DefiLlama: vulnerabilities in LNbits, a Lightning wallet server, let attackers create accounts and withdraw sats.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "bitcoin:2026-11-15:luxor-commander": {
+    "name": "Luxor Commander hashrate redirect",
+    "date": "2026-11-15",
+    "rule": "non-evm",
+    "reason": "DefiLlama: a compromise of Luxor's mining-fleet management platform redirected about 13 EH/s of hashrate to an attacker payout address.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "bittensor:2024-07-02:bittensor-malicious-pypi-package-coldkey-exfiltration": {
     "name": "Bittensor malicious PyPI package coldkey exfiltration",
     "date": "2024-07-02",
@@ -247,6 +335,16 @@
     "date": "2024-02-25",
     "rule": "privileged",
     "reason": "CoinDesk (https://www.coindesk.com/markets/2024/02/26/blast-ecosystem-sees-first-apparent-scam-as-riskonblast-rug-pulls-13m-ether) and Web3 Is Going Great (https://www.web3isgoinggreat.com/?id=riskonblast-gambling-platform-rug-pulls-for-1-3-million) report that the anonymous RiskOnBlast team took the more than 420 ETH (about 1.3m USD) raised from over 750 wallets and sent it to ChangeNOW, MEXC and Bybit before disappearing. The team controlled the funds; no exploit of deployed code by an outside caller occurred."
+  },
+  "blast:2024-04-02:avolend-finance": {
+    "name": "Avolend Finance deployer fake-collateral rug pull",
+    "date": "2024-04-02",
+    "rule": "privileged",
+    "reason": "SlowMist lists Avolend Finance on Blast as a suspected rug pull (253k USD) after its site and X account went offline; the victim thread it cites (https://twitter.com/mouisaac/status/1775192739275244024) quotes the observation that the Avolend deployer 0x34e4bfd076eb8c528423e758a546904e1671b286 listed a fake token as collateral and borrowed all funds from the protocol, then bridged them away. Listing a market is a privileged action the deployer key performed as designed; no outside caller exploited a defect.",
+    "refs": [
+      "https://hacked.slowmist.io/search/?q=Avolend",
+      "https://twitter.com/mouisaac/status/1775192739275244024"
+    ]
   },
   "blast:2024-07-24:monoswap-developer-infostealer-key-compromise": {
     "name": "MonoSwap developer infostealer key compromise",
@@ -334,6 +432,20 @@
     "rule": "privileged",
     "reason": "ReHold CTO Michael Semin's disclosure (https://medium.com/@bifotofficial/700-000-unauthorized-withdrawal-from-rehold-protocol-full-disclosure-and-next-steps-097119d545cd) and the Quadriga Initiative case (https://www.quadrigainitiative.com/hackfraudscam/reholdrenatgafarovsmartcontractwithdrawal.php) state that on 2024-07-15 co-founder Renat Gafarov used his own privileged access to withdraw more than 700k USD of protocol profits and founders' capital from ReHold's contracts without his partner's approval, disclosed on 2024-09-26. A key holder withdrew through the owner path as designed."
   },
+  "bsc:2025-03-16:webkeydao": {
+    "name": "WebKeyDAO",
+    "date": "2025-03-14",
+    "rule": "privileged",
+    "reason": "WebKeyProSales (proxy 0xd511096a73292a7419a94354d4c1c73e8a3cd851, implementation 0xc39c54868a4f842b02a99339f4a57a44efc310b8, verified) sells packages through a public buy() at the price and immediate WKEY release that an OPERATOR_ROLE holder sets with setSaleInfo; buy() takes currentSaleInfo.price in USDT, mints currentSaleInfo.immediateReleaseTokens of wkeyDAO 0x194b302a to the buyer and pays referral commissions, as designed. WebKey's operator 0x2e554e6c set 67 packages at 1,159 USDT each with 230 WKEY released immediately (setSaleInfo, 0xda64c661, block 43799836, 2024-11-07), when the WKEY/USDT PancakeSwap pair 0x8665a78c held no liquidity. After WKEY listed near 58 USDT (pair reserves 78,210 WKEY / 4.52M USDT at block 45722244), the unchanged terms made each package worth about 13,000 USDT on release; attacker 0x3026c464 bought all 67 for 77,653 USDT, received 15,410 WKEY and sold it into the pair for 814,974 USDT, keeping 737,321 USDT (0xc9bccafd, block 47469060, 2025-03-14). No access check was bypassed and no code misbehaved: the loss came from sale terms the operator set and left in place (Verichains: an operational issue, not a flaw in the contract's logic). DefiLlama's description of an unprotected price setter is not borne out by the verified code (setSaleInfo requires OPERATOR_ROLE). The transaction Verichains links, 0xf13d281d (block 45722244), is an unrelated contract creation that trades other tokens.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://blog.verichains.io/p/webkeydao-hack-analysis",
+      "https://olympix.substack.com/p/webkey-exploit-737k-arbitrage",
+      "https://bscscan.com/address/0xc39c54868a4f842b02a99339f4a57a44efc310b8#code",
+      "eip155:56:0xda64c661c80739865c344d57415476c8a9cac4cee8ec51274dcb173939f976df",
+      "eip155:56:0xc9bccafdb0cd977556d1f88ac39bf8b455c0275ac1dd4b51d75950fb58bad4c8"
+    ]
+  },
   "bsc:2025-09-23:seedify-sfund-bridge-developer-key-mint": {
     "name": "Seedify SFUND bridge developer-key mint",
     "date": "2025-09-23",
@@ -358,6 +470,17 @@
     "rule": "keys",
     "reason": "SlowMist's alert and DeBot's statement reported by Bitget News (https://www.bitget.com/news/detail/12560605124233, https://www.bitget.com/news/detail/12560605124368) say an intrusion from a Japanese data center detected on 2025-12-09 exposed private keys of DeBot trading-bot wallets created before 2025-12-10; the attacker drained about 255k USD from those wallets, consolidating on BNB Chain and routing through Tornado Cash, and DeBot compensated users. The victims are custodial EOAs emptied with stolen keys."
   },
+  "bsc:2025-12-12:zerobase-frontend": {
+    "name": "ZEROBASE frontend",
+    "date": "2025-12-12",
+    "rule": "offchain",
+    "reason": "ZEROBASE's notice (https://www.kucoin.com/news/insight/USDT/693c189ced5e01000737e371) says a phishing contract on BSC, 0x0dd28fd7d343401e46c1af33031b27aed2152396, falsely presented itself as the official ZEROBASE interface and collected users' USDT approvals; SlowMist's founder reported the frontend as hacked (https://www.kucoin.com/news/flash/security-alert-zerobase-frontend-hacked-user-assets-stolen) and DefiLlama describes a malicious contract impersonating the frontend that drained hundreds of wallets (about $250k, one user $123k). No ZEROBASE contract is named as compromised; the loss is approvals granted to an attacker's contract through a phishing or compromised frontend.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.kucoin.com/news/insight/USDT/693c189ced5e01000737e371",
+      "https://www.kucoin.com/news/flash/security-alert-zerobase-frontend-hacked-user-assets-stolen"
+    ]
+  },
   "bsc:2026-02-25:holdstation-app-update-supply-chain-injection": {
     "name": "Holdstation app-update supply-chain injection",
     "date": "2026-02-25",
@@ -381,6 +504,20 @@
     "date": "2026-09-08",
     "rule": "keys",
     "reason": "DefiLlama classifies the $26.4k loss as a private key compromise."
+  },
+  "bsc:2026-09-11:symbiosis-btc-bridge-sybtc-mint": {
+    "name": "Symbiosis Bitcoin bridge unbacked syBTC mint",
+    "date": "2026-09-11",
+    "rule": "offchain",
+    "reason": "The inflated amount was computed and signed offchain; the EVM contracts minted exactly what the MPC signed. In the first 2^62 mint on BNB Chain, 0xa29f937a (block 121198105, 04:28:40 UTC), relayer 0x67f9b3e5 called BridgeV2 0xb8f275fb.receiveRequestV2Signed. The signature recovers to the bridge's own MPC address 0x855eeeae34d08597db031094efbd8b6d15f849f6 (BridgeV2.mpc()), and the signed payload, Synthesis 0x6b1bbd30.metaMintSyntheticTokenBTC, already carries amount 4,611,686,018,427,388,234 = 2^62 + 330 sat with a zero stable bridging fee. Synthesis then minted that amount of syBTC 0xa67c48f8 to 0x025122b6. The 330-sat deposit plus the subtracted negative fee was thus computed before signing, in Symbiosis's Bitcoin-side relayer/MPC software, which misread the BTC transaction's sender, treated the attacker as an authorised depositor and bridge administrator, and let it set a negative minimum fee (CoinDesk: https://www.coindesk.com/tech/2026/09/15/a-hacker-turned-25-cents-of-bitcoin-into-46-billion-fake-btc-tokens-on-a-defi-bridge). Symbiosis is rewriting that Bitcoin-side software. No EVM code check failed.",
+    "refs": [
+      "https://news.bitcoin.com/another-bitcoin-bridge-broke-and-this-time-billions-were-minted/",
+      "https://www.coindesk.com/tech/2026/09/15/a-hacker-turned-25-cents-of-bitcoin-into-46-billion-fake-btc-tokens-on-a-defi-bridge",
+      "https://x.com/symbiosis_fi/status/2099566361940795831",
+      "https://hacked.slowmist.io/",
+      "https://api.llama.fi/hacks",
+      "eip155:56:0xa29f937a2f455d1add3bbe5e343a91f8846456e65d33cc0f1cc7b4b7df790231"
+    ]
   },
   "bsc:2026-10-07:79th-vault-operator-key-compromise": {
     "name": "79th Vault operator key compromise",
@@ -408,6 +545,17 @@
     "refs": [
       "https://api.llama.fi/hacks",
       "https://x.com/predictdotfun/status/2115089547528950108"
+    ]
+  },
+  "bsc:2026-11-05:floki-trading-bot": {
+    "name": "FLOKI Trading Bot wallets",
+    "date": "2026-11-05",
+    "rule": "offchain",
+    "reason": "FLOKI's Telegram trading bot managed hot wallets for its users and held their signing keys (users could export them); on 2026-11-05 the team took the bot offline after unauthorized transactions from those wallets and told users who had exported keys to move remaining funds to wallets they control. No source names a smart-contract defect: Bitrue reports the cause, loss and affected-user count as unpublished and SlowMist lists the method as unknown, and there is no evidence the FLOKI token contracts were involved. Unauthorized spends from bot-custodied EOAs are an offchain key or backend compromise, not an EVM vulnerability.",
+    "refs": [
+      "https://hacked.slowmist.io/",
+      "https://www.bitrue.com/blog/floki-telegram-bot-exploit-wallet-security-refund",
+      "https://www.tapbit.com/en/learn/article/floki-hack-trading-bot-exploit-wallet-migration-20261113"
     ]
   },
   "carbon:2025-05-16:demex-nitron-dglp-collateral": {
@@ -480,6 +628,20 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "creditcoin:2026-12-02:ctc-chain-forged-zero-address-evm-origin": {
+    "name": "CTC Chain (Creditcoin) forged address(0) EVM origin: launchpad takeover and USD1 mint",
+    "date": "2026-12-02",
+    "rule": "non-evm",
+    "reason": "CTC Chain (Creditcoin 3, eip155:102030, Substrate with Frontier pallet-evm) says one vulnerability in 'the runtime configuration of an upstream open-source component', not the affected contracts, was used twice and patched by a runtime upgrade at 06:39 UTC. The chain data shows how. Substrate block 4746137 (01:19:00 UTC) holds a signed extrinsic from AccountId 0x00…0080 (y = 0 with the sign bit set, a small-order Ed25519 point) with an Ed25519 signature of R = 0x01 00… (the identity) and s = 0. Such a signature verifies under cofactored checking for any message. The extrinsic dispatches pallet-evm call (pallet 0x14, call 1) with source 0x0000…0000, the AccountId's truncated first 20 bytes, and runs acceptOwnership() (0x79ba5097) on the launchpad auction proxy 0x6c7cfb9d473b3058b53400b30aa6b9a24975dac3. The block has no Ethereum transaction, yet owner() moves from 0x478fdf3d to address(0) in it, because Ownable2Step accepts msg.sender == pendingOwner == 0. The attacker's contract 0x33e8fdc5 then took ownership and upgraded the proxy in EVM tx 0xc6b6ecb04fa69e35b9f359de3735a1b3ede2cddb4f6812265c243b177b694fb7 (block 4746139) and moved 17,733,828.63 CTC, which the team recovered by chain-level intervention. Substrate block 4747306 (06:11:15 UTC) repeats this on the USD1 proxy 0x111111d2bf19e43c34263401e0cad979ed1cdb61 with the same forged signer: acceptOwnership(), then transferOwnership(0x6df8b115). EVM tx 0x41bf706585a61c64fc23ebf911a7e2a06932a831fa2b2f2dd609f0e4158c22f4 (block 4747307) minted 1,000,000,000 USD1 to 0x6df8b115 and swapped it through PenguinSwap; per the team about 33k USD of USDT.C was bridged to Ethereum. The contracts behaved correctly for a caller that EVM semantics make impossible (address(0)). The defect is the node runtime's signature acceptance and origin mapping, not executed EVM code.",
+    "refs": [
+      "https://quantmirror.org/news/ctc-chain-attacker-mints-1-billion-unbacked-usd1-in-repeat-raid-ad45faae",
+      "https://crypto.news/ctc-chain-attack-unbacked-usd1-penguinswap/",
+      "https://www.kucoin.com/news/flash/ctc-chain-addresses-dual-hacks-recovers-stolen-tokens",
+      "https://x.com/CTC_Chain/status/2128145807496872391",
+      "eip155:102030:0xc6b6ecb04fa69e35b9f359de3735a1b3ede2cddb4f6812265c243b177b694fb7",
+      "eip155:102030:0x41bf706585a61c64fc23ebf911a7e2a06932a831fa2b2f2dd609f0e4158c22f4"
+    ]
+  },
   "cronos:2026-08-30:tectonic": {
     "name": "Tectonic",
     "date": "2026-08-30",
@@ -492,6 +654,15 @@
     "rule": "non-evm",
     "reason": "Dango is a Cosmos SDK appchain DEX, not an eip155 chain; the insurance-fund sign-check failure and the 410,010 USDC bridge outflow executed outside any EVM state, and the funds were returned. No EVM code defect and no standing loss remain to measure."
   },
+  "defichain:2026-11-03:account-transfer-overflow": {
+    "name": "DeFiChain account-to-account transfer overflow",
+    "date": "2026-11-03",
+    "rule": "non-evm",
+    "reason": "DefiLlama: an overflow in DeFiChain's native account-to-account transfer minted about 184.47bn DFI; node software, not EVM code.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "diamante:2026-10-27:diamante-security-breach": {
     "name": "Diamante security breach",
     "date": "2026-10-27",
@@ -500,6 +671,15 @@
     "refs": [
       "https://x.com/diamante_io/status/2115183662954356858",
       "https://phemex.com/news/article/diamante-discloses-security-breach-pledges-full-compensation-to-affected-users-101407"
+    ]
+  },
+  "eip155:100:0x8f5002327fea5f4c2ea20617ff4e592d418fa575f6d98bf12a25da3578cab705": {
+    "name": "Balancer V1 BPool copy (unverified factory 0x9b4214fd) single-join rounding on Gnosis",
+    "date": "2026-09-01",
+    "rule": "no-loss",
+    "reason": "The unverified BFactory 0x9b4214fd41cd24347a25122ac7bb6b479bed72ac on Gnosis (deployed 2021-06 by 0x089a16b1, 103 pools, Balancer V1 BFactory bytecode) is the only Gnosis BPool factory whose pools saw repeated single-asset joins after block 40000000: six transactions (0x8f500232 at block 48026490 by 0xddeac1a4, then 0xec4be9ca, 0xb86b63ab, 0x07069ef0, 0xd6012dc1, 0x306ecc13 by 0xb60d1d1c, blocks 48026729-48026740) each ran 80 joinswapPoolAmountOut calls on the WXDAI/WBTC/WETH pool 0x64a4579f4ac694fe6816e4fef095a7dfbfae6d1e and exited. The pool held about 20.7 WXDAI, 26,228 sat WBTC and 0.0084 WETH before; its net outflow over the six is 15.43 WXDAI, 0.00021784 WBTC and 0.00814 WETH, $52.33 at DefiLlama block-time prices (loss.mjs), below $1,000. Earlier joins on the factory's pools (blocks 40083048-46503099, nearly all by 0x7e093ba1) are one join per transaction.",
+    "refs": [
+      "eip155:56:0x1496ef7ab87bf9694dadb74103987c5fa070dd109c78e2a0e12e037adaecc6d5"
     ]
   },
   "eip155:10:0x8761164b8947a0690b57896a8e7370dd69fe8e9137ce61e0b21ff08581a2ce60": {
@@ -538,6 +718,17 @@
     "rule": "keys",
     "reason": "The contracts' ownership checks all passed because the attacker held the owner key. The victims are the verified bZxProtocol 0xfe4f0eb0a1ad109185c9aade64c48ff8e928e54b (Polygon, created block 14612379, 2021-05-17T17:32:45Z) and LoanToken 0x97ebf27d40d306ad00bb2922e02c58264b295a95 (Polygon, block 14964301, 2021-05-26T20:49:03Z), plus bZxProtocol 0xc47812857a74425e2039b57891a3dfcf51602d5d on BNB Chain, all deployed by the bZx developer EOA 0xb7f72028d9b502dc871c444363a7ac5a52546608. Exactly one OwnershipTransferred event exists on each between deployment and the incident: Polygon bZxProtocol at block 21009330, 2021-11-05T11:07:16Z, anchor transaction 0xbb1452e04d9b3451dd2f08920deadf3009e1e8233289cd628a391bdc1c37555d, moving ownership from 0xb7f72028d9b502dc871c444363a7ac5a52546608 to the fresh EOA 0x0acc0e5faa09cb1976237c3a9af3d3d4b2f35fa5; the LoanToken follows at block 21009382 (0xc078907ec967b68f257b5d809ab71dbbc56288d158861de6b357ed0aea59fd75) and the BNB Chain protocol at block 12386620 (0x9b16f5e8a648f72be3f9657880b26e525018e40e8873a14161690f8f48bf01b9). owner() read at block 21009445 is 0x0acc0e5f..., and that same address then calls selector 0x55072d96 with the collector 0x74487eed1e67f4787e8c0570e8d5d168a05254d4 as argument to sweep 5.88210232 WBTC (block 21009446, 0x028d92aac9e58572d6099973729ebfbdfa405566a5aa2386cad6a0744876f107), then 568.54 WETH, 27.35 WBTC and 283,459.66 WMATIC at 11:15:02Z, and on BNB Chain 651.01 WBNB, 56,162.25 CAKE, 11.91 BTCB and 87.80 ETH at 11:14:07Z. bZx's post-mortem states that a developer opened a phishing email carrying a macro-bearing Word document which ran a script that stole his wallet mnemonic; that EOA controlled the Polygon and BSC deployments. Ethereum was unaffected because it was under DAO control. A compromised owner key is not a defect in executed code."
   },
+  "eip155:1:0x04df306d1fd7101ea8bd3103e37c7738ffb7ebc632fa2d26ec891cdf26c3c729": {
+    "name": "Marvin Inu ETH-BSC bridge signed claims without deposits",
+    "date": "2022-04-10",
+    "rule": "offchain",
+    "reason": "The Ethereum side of Marvin Inu's bridge, verified Bridge 0x0cb602c7cf75cf60a2d48ffbbc9d837906f2194e, releases MARVIN (0xcaa9ed6d7502595b555113d4517668ae24038c8a) in claimToken(amount, txs, signature, deadline) only for a signature by its private signer over (sender, amount, txs, signer, deployer, deadline), once per txs id and per message, within a 10-minute deadline. Fresh EOA 0x202e374cd103b577081283a305103db5f32e6d71, with no BNB Chain history, claimed 28,899,194,599 MARVIN twice with two different valid signatures and txs ids 0x41f65f6c... and 0x690be45d... (0x04df306d, block 14559979, and 0x94f421af, block 14560064, 2022-04-10 ~20:05 UTC); neither id is a BNB Chain transaction. It sold the MARVIN through Uniswap's SwapRouter02 and sent 100 ETH to the Tornado Cash router 0xd90e2f92 (0xd8a6be03). SlowMist and PANews report about 110 ETH lost and the bridge closed. The contract checked what it was built to check; the loss came from the off-chain signer issuing claims for deposits that never happened (backend flaw or signer compromise), not from executed EVM code.",
+    "refs": [
+      "https://hacked.slowmist.io/search/?q=Marvin",
+      "https://www.panewslab.com/zh/sqarticledetails/1649643151433052.html",
+      "eip155:1:0x94f421affa950c13e9982e233f32760b5689bc3718757372773ec9efa578e651"
+    ]
+  },
   "eip155:1:0x0b21a19d9b52fe001366e7d417acfb70f18a40bce112c81230dbb906d5aa8f86": {
     "name": "BtcTurk second custodial-wallet incident",
     "date": "2025-08-14",
@@ -558,6 +749,17 @@
     "date": "2026-04-18",
     "rule": "offchain",
     "reason": "Kelp set the Ethereum receive route for source eid 30320 in transaction 0x2d48d9331d96c46f8b4a9f7a7bdcf256d2034dadb42f039d27dc28077d520592 to require DVN 0x589dedbd617e0cbcb916a9223f4d1300c294236b with 42 confirmations and no optional DVN. The setting persisted through the incident. In transaction 0xfe575668f895e10f8496fca3bb928fa53bebbea3e1de567d61bcd12d935f0d6f, that DVN's execute path accepted its own multisig authorization and called ReceiveUln302.verify for the forged nonce-308 packet. ReceiveUln302 then correctly counted the configured DVN, and permissionless commitVerification and lzReceive released 116,500 rsETH. A one-DVN route makes one verifier compromise sufficient, but it is the explicit trust model, not an EVM code or causal-configuration defect; the verifier authorized false offchain data while every onchain authorization check held."
+  },
+  "eip155:1:0x1b4730e715286862042def956d5aaa6a53203ee02b97ea913de73fa462e48f90": {
+    "name": "BUBAI (ORAAI) rug pull",
+    "date": "2024-10-29",
+    "rule": "privileged",
+    "reason": "DeFiHackLabs files it as a rug pull. The verified ORAAI token 0xb0f34ba1, deployed by 0xdde5d056 (0xb43c35c7, block 21073392), hardcodes _oracex = 0xd15ef15e as its fee-exempt tax wallet, and stuckToken(address) sets _allowances[address][_oracex] to the full supply. 0xd15ef15e is a contract the attacker EOA 0xa60fae10 created at block 21074046 (0xe5276fee), at an address fixed in the token's code at deployment, and 11 blocks later the token deployer itself called stuckToken on the ORAAI/WETH pair 0x6dabcbd7 (0xa2f00243, block 21074057). In 0x1b4730e7 (block 21074246) 0xd15ef15e used that allowance to pull 93.75M ORAAI out of the pair, synced it to 100 units and sold for 45.93 ETH, sending 68.66 ETH to 0xa60fae10. The drain is the token team's built-in allowance for its own wallet, granted by the deployer, working as designed.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-10/BUBAI_exp.sol",
+      "https://x.com/TenArmorAlert/status/1851445795918118927",
+      "https://etherscan.io/address/0xb0f34ba1617bb7c2528e570070b8770e544b003e#code"
+    ]
   },
   "eip155:1:0x203f837539b2b9a5c1560298395e04043b8631ed1e9611a675392d8fdccd6ef3": {
     "name": "Yam Finance",
@@ -800,6 +1002,16 @@
       "eip155:1:0x60309986e6488dd1d93c5303e6f8b5fdd946dfaa4b1cb037137ba11832a3a10c"
     ]
   },
+  "eip155:1:0x57463979c56a133b522ac073f81d3c6712372d8ee83a5f6c4a9e5f05916029db": {
+    "name": "Unknown Ethereum contract 0x57463979 (sil position holder 0xf659c5ca)",
+    "date": "2025-10-15",
+    "rule": "no-loss",
+    "reason": "The transaction (block 23579845) does exercise a defect: the unverified contract 0xf659c5ca29ed6ba948d0ce27768b3ddc43da8b62 (created 2021-01-15 by 0x8fa9092b) let the attacker's contract call its approveERC20(address,address,uint256) and withdrawAll(address,uint256,uint256), closing its YFI position in Keep3r's SushiswapV2SingleSidedILProtection (sil, 0xbcda9e0658f4eecf56a0bd099e6dbc0c91f6a8c2) and pulling the released YFI. But that position was nearly underwater: lp 807821211577790 sil/YFI SLP against 13,882.76 sil borrowed; withdrawal returned 0.822518 YFI and 8,608.73 sil, and sil.shortFallInToken(YFI, 0xf659c5ca, lp) at block 23579844 was 0.775153 YFI, so the owner's equity was about 0.0474 YFI (about $232 at loss.mjs's $4,902.7 per YFI). The attacker covered the 5,274 sil shortfall with 5,334.52 sil flash-swapped from the sil/WBTC SLP 0x2a11ccfb for 0.02774838 WBTC, sold the 0.822518 YFI for 0.03552715 WBTC and kept 0.00777877 WBTC ($874.43 per loss.mjs) plus 49.82 sil; the attacker EOA is 0x502019188b1043791f4fa27ae60f6421359ee64c. Neither the victim's equity nor the attacker's take reaches $1,000. The $120k reported by BlockSec's incident feed matches valuing sil at DefiLlama's $2.28, while the sil/WBTC pool priced it near $0.58 at the block.",
+    "refs": [
+      "https://etherscan.io/tx/0x57463979c56a133b522ac073f81d3c6712372d8ee83a5f6c4a9e5f05916029db",
+      "https://etherscan.io/address/0xbcda9e0658f4eecf56a0bd099e6dbc0c91f6a8c2#code"
+    ]
+  },
   "eip155:1:0x585d8be6a0b07ca2f94cfa1d7542f1a62b0d3af5fab7823cbcf69fb243f271f8": {
     "name": "Usual USD0++ VaultRouter capped par unwrap arbitrage",
     "date": "2025-05-27",
@@ -867,6 +1079,17 @@
       "eip155:1:0x4a665f8eeada74552bd2dc466e5549731951f2f6180bbe865fa1d7b4be8ae96f"
     ]
   },
+  "eip155:1:0x7310af5d53e08259915bc3547daf343d188b9c36db8dd6b3ff3b5e70565e88df": {
+    "name": "Ankr Bridge forged withdrawal receipts",
+    "date": "2026-11-09",
+    "rule": "offchain",
+    "reason": "Ankr's CrossChainBridge proxy 0xc437df90b37c1db6657339e31bfe54627f0e7181 (implementation 0x85ea08796eb66820379039cab034722e69e4e16c, CrossChainBridge_R2, verified) pays withdraw(encodedProof, rawReceipt, proofSignature) only if ECDSA.recover(keccak256(proof)) equals _consensusAddress, where the contract overwrites proof.receiptHash with keccak256(rawReceipt) and proof.status with 1 before hashing, and records the proof hash in _usedProofs. The consensus signature therefore binds the exact receipt bytes. In 0x7310af5d (block 26376043, sender 0x9a88dd45ae846a979705c9cfdfd0f229e592d703, nonce 0) the proof names Optimism tx 0x02e805b51beb4ed39e6a66ffcbdf9060cf008b3c3f0e827d0d357dfa115e7d4a (block 159073894, index 5), whose real receipt locks 0.0044 ankrETH (0xfa40852698300 wei) for recipient 0x09f5ea8fa8dbddec1c549a20767a4854fb027f81; the submitted receipt keeps the real burn log but its bridge event names recipient 0x119d250b82c1cf5345df5912efb4b1a4107a1aa6 and 82.9 ankrETH, which the bridge paid. The four further withdraw() calls by the same sender (0x90c56336, 0xde2d5b45, 0x91ba1a9c, 0x46e20d4c, blocks 26376044-26376055) cite the same Optimism block 159073894 and pay other tokens to 0x119d250b (7,982,766 of token 0x8290333c, 515,206 of 0x26dcfbfa, 5,372 of 0x99534ef7, 0.82 of 0xd01ef7c0), which that deposit's receipt never contained. Each forged receipt hash carried a valid consensus signature, so Ankr's offchain consensus signer (or its key) signed receipts that do not exist on Optimism; DefiLlama (https://api.llama.fi/hacks) records 'valid signatures from the bridge's trusted consensus signer' with their origin under investigation. The contract verified exactly what it was designed to verify; the failure is in the offchain signer or its key, not in EVM code.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://hacked.slowmist.io/",
+      "https://etherscan.io/address/0x85ea08796eb66820379039cab034722e69e4e16c#code"
+    ]
+  },
   "eip155:1:0x7f2540af4a1f7b0172a46f5539ebf943dd5418422e4faa8150d3ae5337e92172": {
     "name": "Erc20transfer wallet-drainer pull front-run",
     "date": "2024-10-22",
@@ -928,6 +1151,16 @@
     "rule": "privileged",
     "reason": "Immunefi's postmortem (https://medium.com/immunefi/sharedstake-insider-exploit-postmortem-17fa93d5c90e) says the SmartTimelock call() bypass could only be used by the timelock beneficiary, and a SharedStake insider used it. On chain, the first tx (block 12663857) is sent by 0xf6827e678f2d8f7656e577842a84b602db202eec, which equals beneficiary() of SmartVesting 0x6d0f6ec8...; it makes the timelock approve 1,000,000 SGT (0x84810bcf08744d5862b8181f12d17bfd57d3b078) to itself. The later tx 0x68dcf70e... is sent by 0xa1feaf41d843d53d0f6bed86a8cf592ce21c409e, owner() of the timelocks. Only privileged recipients could exercise it (also PRIVILEGED_ACTION)."
   },
+  "eip155:1:0x95c1604789c93f41940a7fd9eca11276975a9a65d250b89a247736287dbd2b7e": {
+    "name": "Peapods Finance ppPP pod flash-and-bond reentrancy",
+    "date": "2024-01-29",
+    "rule": "no-loss",
+    "reason": "In 0x95c16047 (block 19109730) attacker 0x835d4928's contract 0xbed4fbf7 called the ppPP pod 0xdbb20a97's flash() 20 times for its PEAS, paying the 10 DAI fee each time, and bonded the borrowed PEAS back inside each callback so the loan's balance check passed while ppPP was minted to it, then debonded and sold the PEAS (DeFiHackLabs PoC, https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-01/PeapodsFinance_exp.sol). The pod's PEAS balance fell from 618.47 to 570.14 (48.34 PEAS, about 529 USD at DefiLlama's 10.94 USD per PEAS for that block) and stayed there; the attacker sold for 249.55 DAI against 200 DAI of flash fees paid to the pod's reward contract 0x37b87ba4, and its contract's only other value-moving transaction is the 259.55 DAI withdrawal 0xf3cdf463. Victims lost under 1,000 USD (rule 3).",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-01/PeapodsFinance_exp.sol",
+      "eip155:1:0xf3cdf46313cc19b26e177330a3a0f35892ea26286d7456849a3b32fcfae0e562"
+    ]
+  },
   "eip155:1:0x967aa34c69b7775c718545c7f94d92e965eb5fc553c0f27f6f1a9c65c93ac156": {
     "name": "Token of Power Aragon Voting snapshot takeover",
     "date": "2026-06-09",
@@ -950,6 +1183,32 @@
     "reason": "The DeFiHackLabs PoC reports a loss below the USD 1,000 cohort threshold.",
     "refs": [
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-10/DePayRouter_exp.sol"
+    ]
+  },
+  "eip155:1:0x9ad519329fe06fb03642fc208bc54a77313769ace00ac4c9c01b7e21d2a6ef82": {
+    "name": "Xave Finance (HaloDAO) SafeSnap DaoModule executes unchallenged Reality.eth proposals",
+    "date": "2022-09-28",
+    "rule": "privileged",
+    "reason": "Xave's Ops Safe 0x7eae370e6a76407c3955a2f0bbca853c38e6454e had the Gnosis SafeSnap DaoModule 0x8f9036732b9aa9b82d8f35e54b71faeb2f573e2f (verified, deployed 0x07f27394, block 12698489) enabled: anyone may add a proposal, and once its Reality.eth question resolves yes and questionCooldown passes, anyone may execute it through the Safe. The module worked as written. Its deployment set questionTimeout 172,800 s and questionCooldown 86,400 s; the Safe itself lowered both to 100 s and then to 3,600 s (blocks 12730257 and 12740805, June-July 2021), with minimumBond 0 and the Safe itself as arbitrator, and it was left that way with nobody answering 'no' to foreign proposals. Three parties used it: EOA 0x84d3656163005ecdec0339b502068fc8e520feb1 (funded and emptied through Aztec 0xff1f2b4a) added a proposal (0xd19fbef0, block 15632964), answered it yes with a 0.01 ETH bond and after the 1-hour timeout and cooldown executed it (0x9ad51932, block 15634362, 2022-09-28), sending the Safe's 7.5 ETH to itself (Xave's post-mortem, as quoted in search results, reports 7.5 ETH taken from its Ops multisig); it also added proposals on six other DaoModules that it did not execute. EOA 0x21f9ba58c0d9924815487afb197346dcf84834cc's contract 0xd4a2eabd executed a proposal (0x06a3adef, block 15703898, 2022-10-08) that set this module's questionTimeout to 1 s and questionCooldown to 0, minted 1e11 RNBW and 1e11 LPOP and sold them into the RNBW/WETH 0x3e8e036d and LPOP/WETH pairs for 6.343 and 0.138 ETH; its second (0x91783007, block 15703944) took the Safe's 595 XSGD and 0.00286 ETH and the ownership of three Curve pools (0xe15e50ff, 0x64dcbdeb, 0x2ed09e29). EOA 0x0f44f3489d17e42ab13a6beb76e57813081fc1e2's 0xc18ec2eb (block 15704746; DeFiHackLabs' tx) minted 1e14 RNBW and took ownership of RNBW, LPOP and PrimaryBridge 0x579270f1; it staked the RNBW for xRNBW and sold the bridged xRNBW on Polygon for 0.3245 WETH. As with the Yapeswap zero-quorum and CurioDAO zero-delay exclusions, a governance module that executes proposals passed uncontested under the DAO's own timeout, cooldown and bond parameters is governance working as configured: no check was bypassed and no code defect is involved; weak parameters are a governance choice, not a vulnerability a later transaction exploited (rule 1).",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2022-10/XaveFinance_exp.sol",
+      "https://medium.com/xave-finance/post-mortem-safenap-dao-module-bug-505958e9c716",
+      "https://gist.github.com/andreiashu/da5909a7230ff67a8c3b4018a9717276",
+      "https://threadreaderapp.com/thread/1579040051853303808.html",
+      "eip155:1:0xc18ec2eb7d41638d9982281e766945d0428aaeda6211b4ccb6626ea7cff31f4a",
+      "eip155:1:0x71e2e18665d16bb2064bff4ae4c6e5a8bf366721e511242d403ad9aca5b138fa",
+      "eip155:1:0x06a3adef06b5c287f378b7dce974a912d0b8566d5778e3eee314001ba79bab7b",
+      "eip155:1:0x91783007c17be932839731ec9f27799dffbc1d1475080fc830e1f10201664480"
+    ]
+  },
+  "eip155:1:0x9ec3fb4ac39e179c6a4f5323f2f757faca7b71718fc9f752153387c9204cee3d": {
+    "name": "AutoPooledTradingBot withdrawInvestment plus emergencyWithdrawAll double payout",
+    "date": "2025-08-17",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: AutoPooledTradingBot 0x879e993e's withdrawInvestment pays without burning shares, so emergencyWithdrawAll pays the same deposit again. In 0x9ec3fb4a (block 23160804) the attacker 0x8a6ce2d9's contract 0xe033880f deposited 0.192 ETH flash-swapped from the WETH/SPX pair and took 0.3648 ETH back (0.020064 ETH of it to the contract's fee collector 0x5b3fe473), so the contract's ETH fell 0.1728 ETH, from 0.1736 to 0.0008 ETH; at DefiLlama's 4,543.12 USD that is 785 USD, and the attacker kept 0.152 ETH. The only earlier withdrawInvestment-then-emergencyWithdrawAll sequence (0xad2d45bb and 0x0be35ac5, blocks 23128547 and 23128557, by 0xf366f978 on its own 0.01 ETH deposit) took 0.009 ETH extra, and the contract held 0.1736 ETH before the attack, so the whole exposure is under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-08/AutoPooledTradingBot_exp.sol",
+      "https://t.me/defimon_alerts/1676"
     ]
   },
   "eip155:1:0xa4e650772f6e6b7ecc0964fe4c3854850669d1467570a2fa2b6edfa0f112c4b7": {
@@ -975,6 +1234,18 @@
     "date": "2026-06-08",
     "rule": "keys",
     "reason": "The drain ran through an attacker-authored implementation installed by the legitimate ProxyAdmin, twelve seconds before use. The first leg is a plain ERC20 transfer of 6,045,060.xx H (token proxy 0xcf5104d094e3864cfcbda43b82e1cefd26a016eb) from the Humanity hot wallet 0x0fd9c51999ae46a0e1b21a235e0a529bbcc4612a to 0x9e995952ef7665b243eeef0693acd7fed7150504 at block 25274211, 2026-06-08T17:32:23Z (0x94a4b4a37439ad5c01a84b504c7f58eb5c2ab560352f147f78e62802bf4ee015). The bridge TransparentUpgradeableProxy 0x44f161ae29361e332dea039dfa2f404e0bc5b5cc, created 2025-06-20T18:56:35Z with implementation 0xfe1a06260b3b68f49862ae5d617686d78f454dea, then emits exactly one further Upgraded event, to 0xee1bd9356fe66591f600d5769f3e0e03f012cafa at block 25274909, 2026-06-08T19:52:11Z (0xca98624bf0425cba8fa89081be6981e34d7b3023f810350d0a0158de0eb4c551); the very next block carries 0xa665998ca9a2fcfe66d687647edede62c7acd554c7d35ea13c93788b8a129e5b, in which 0xd1ea823d421e0c829ee11f772af487fd352678ea calls execute(address) (0x4b64e492) on that fresh implementation to sweep the escrow. The H token proxy was likewise upgraded to 0xa4dcfaf7a2c0a533bc00a8a6d93b9f25f4583bb7 at 2026-06-09T01:05:11Z and restored to its original implementation 0x761c06a46d3c85ecd87cf6917b3de329b95829be on 2026-06-22. On BNB Chain the same proxy address 0x44f161ae29361e332dea039dfa2f404e0bc5b5cc was made to mint 100,000,000 H per call via mint(address,uint256) (for example 0x5a8f82f1064a7846ab3eb77bd1d36ec52dfd773c3957ad0aeea28da95fe9c5fb). The published account is that a director's laptop was infected through a spear-phishing email impersonating Bithumb, giving the attacker seven production keys backed up a year earlier and never rotated - three of six signers on the Ethereum Safe, three of five on the BSC Safe, and the ProxyAdmin on both chains, which had no timelock. DefiLlama records private key compromise, Ethereum and BSC, about 32m USD. Access control was satisfied throughout, so no executed code failed an invariant."
+  },
+  "eip155:1:0xa6b23e579b004e47657fd8f963a1f5732c5063a7d6eb7f9d7b185cd05d487178": {
+    "name": "Gonka AI bridge group-key rotation",
+    "date": "2026-11-18",
+    "rule": "offchain",
+    "reason": "The verified Gonka BridgeContract 0x972a7a92d92796a98801a8818bcf91f1648f2f68 accepts submitGroupKey(epochId, key, sig) only for the next epoch, and only when _verifyTransitionSignature passes. That check is an EIP-2537 BLS pairing over keccak256(previousEpochId, GONKA_CHAIN_ID, new key) against the previous epoch's stored group key. In the anchor 0xa6b23e57 (block 26443607), 0x6650a1cb submitted epoch 462 (0x1ce), and the check passed against the epoch-461 key. That key had been submitted the usual way by validator 0xa84b8214 in 0xfa7a7165 (block 26436648), continuing a daily chain of rotations by several validators. The new key therefore carried a valid threshold signature from the previous Gonka validator group. The rotation was authorized by the offchain group signing on the Gonka chain, through a manipulated key ceremony or compromised shares; no flaw in the Ethereum verification is evidenced. The same address then withdrew with signatures under the new key (e.g. 0x37ac0f3d, 884,150.87 USDT). Reports put the loss at about $1.05m and leave the cause of the rotation under investigation (https://www.kucoin.com/blog/gonka-ethereum-bridge-exploit-bls-key-wgnk).",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.kucoin.com/blog/gonka-ethereum-bridge-exploit-bls-key-wgnk",
+      "eip155:1:0x37ac0f3d9b8ed415fa025f04fe61a6305f3569636c5b32e226800106f8d8e492",
+      "eip155:1:0xfa7a7165df7d39e4fa8e964287b24aaf2573452e02c908b1789902593cea3be7"
+    ]
   },
   "eip155:1:0xa6d7cf63c4bac8902b3006f8395b3cc2b43e87a64529742509952675e18ed3b6": {
     "name": "Demex bridge forged nLEND token-deployment report",
@@ -1044,11 +1315,46 @@
     "rule": "keys",
     "reason": "CoinEx's own announcement names the leakage of the hot wallet private key as the cause. The drained Ethereum wallets are externally owned accounts: eth_getCode returns 0x for 0x33ddd548fe3a082d753e5fe721a26e1ab43e3598 and 0x53eb3ea47643e87e8f25dd997a37b3b5260e7336. The anchor transaction at block 18120510 is a plain 4,946.582 ETH value transfer with empty calldata from 0x33ddd548fe3a082d753e5fe721a26e1ab43e3598 to attacker 0x8bf8cd7f001d0584f98f53a3d82ed0ba498cc3de, which began swapping through routers roughly two hours later. The campaign spans Ethereum, BSC, Polygon and Arbitrum plus non-eip155 Bitcoin, Tron, Solana, XRP, Stellar, Kadena and Bitcoin Cash. SlowMist and Elliptic attribute it to Lazarus and link the infrastructure to the Stake.com and Alphapo incidents. No contract other than correctly functioning token contracts is in the path."
   },
+  "eip155:1:0xb7f4c84a68494b8526750748f0f57b2f7bb58fc8cb800934e725358b9a3aa507": {
+    "name": "Swerve Finance dormant-DAO governance takeover",
+    "date": "2023-03-30",
+    "rule": "privileged",
+    "reason": "Swerve, an abandoned Curve fork, was governed by an Aragon Voting app 0xdff7beb0cbf54d6553e4702ae0ffa60718822478 whose Agent 0xcce356a37930e075921b486c746ba8ed6ebcf172 owned the ownership proxy 0x2638d2680ab4914126ee05b9c5ee95bac311a95e of the swUSD pool 0x329239599afb305da0a2ec69c58f8a6697f9f88d. In March 2023 an attacker bought enough veSWRV to pass its own proposals in the near-empty DAO (The Block, Halborn). The proposals were executed by 0xcdedb901181b4b90181424ff581b627805186ca7: vote 8 in 0xb7f4c84a (block 16939522, 2023-03-30) committed the pool's ownership transfer to 0x2e322c0430c8c2ad5179660bb6298e3fbae03f87, vote 7 in 0x5d5ac6a6 (block 16961381, 2023-04-02) applied it, and vote 9 in 0xbd4c9a22 (block 16992516, 2023-04-06) called the ownership proxy's set_burner (0x1198c785) for DAI, USDC and TUSD with 0xcdedb901 as burner, which approved 0xcdedb901 to spend the proxy's balance of each, and committed the ownership of Swerve contract 0x0c4d90ca69104b4cb937fb21c8533c29554ae32c to 0xdead. 0xcdedb901 then pulled the admin fees that anyone had swept into the proxy in 0x1415fbfb (2023-03-25): 35,672.94 DAI, 39,517.92 USDC and 17,979.50 TUSD (about 93k USD; 30,408 USDT stayed in the proxy). No admin call touched the pool afterwards, and its LP liquidity left only through ordinary remove_liquidity calls. Every step was a validly passed governance vote executed by the DAO's own contracts; acquiring voting power and voting it is not a defect in executed EVM code, as in the Yam Finance and Build Finance exclusions. DefiLlama records the 1.3m USD TVL at risk as the loss.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.theblock.co/post/222744/defunct-swerve-finance-still-subject-of-1-3-million-live-governance-hack",
+      "https://www.halborn.com/blog/post/explained-the-swerve-finance-hack-march-2023",
+      "eip155:1:0xbd4c9a2277ac038dc14708e29d36f832bd92791efad74f99fa2fea835c9e7900",
+      "eip155:1:0x1415fbfb4d91e446e0f5a3618941fae0584d58c85ce5ae24f02d2f301c00660b"
+    ]
+  },
   "eip155:1:0xbb6fe88427c2f3bc179075109d47a805dcfedab0e475eaca0d979311873e131b": {
     "name": "HTX and HECO Bridge operator key compromise",
     "date": "2023-11-22",
     "rule": "keys",
     "reason": "The HECO Bridge access control executed correctly and the attacker simply held the operator keys. The verified non-proxy contract named Bridge at 0xa929022c9107643515f5c777ce9a910f0d1e490c was created at block 11744422 on 2021-01-28T12:54:39Z by 0xd2b75596a63728d84d341f2e3ce6ddae66810128 and held 10,145.844673226576865507 ETH at block 18626539. The anchor transaction at block 18626540 index 6, status 1, is sent by 0x3d655889d197125fb90dcb72e4a287a8410ed1b9 with selector 0xd5b99d3c = withdrawNative(address,uint256,string,bytes32), whose source carries the onlyOperator and whenNotPaused modifiers and requires operatorRequireNum supporting operators. At block 18626539 getOperatorRequireNum() returns 2 and getAdminAddresses('operator') returns exactly [0x3d655889d197125fb90dcb72e4a287a8410ed1b9, 0x6b2286fc3a9265bab3f064808022aca54de4b6ce], so the attacker controlled both authorised operator keys and the 2-of-2 threshold was satisfied as written. The simultaneous HTX hot wallet drains from 0xb9f775179bcc7fcf4534700a48f09c590e390ead, whose eth_getCode is 0x, are ordinary EOA transfers with the same key-management origin. CertiK and SlowMist both conclude operator key compromise; no deployed-code invariant failed, so there is no code-age observation."
+  },
+  "eip155:1:0xbb82787a24d9b8d1047bbc12fe5d4b8d4ad3fc3e32e997985043ec3ef6d7dffe": {
+    "name": "MultiTransferSwap multiSwapETHForExactTokens over-refund",
+    "date": "2025-04-27",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: MultiTransferSwap 0x6518905b refunds msg.value minus only the last iteration's amounts[0]. In 0xbb82787a (block 22361154) the attacker 0x7c982e93 drained its ETH from 0.3443 to 0.0053 ETH, a net 0.3390 ETH (610 USD at DefiLlama's 1,798.94 USD). Since the contract's first transaction (block 13192922) the only other transactions in which it paid out more ETH than it received (0x264efe9d, 0x2ab614df, 0xe347670c, blocks 25767726-25779507) took 0.0053 ETH together, so the whole incident is under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-04/multitransferswap_exp.sol",
+      "https://t.me/defimon_alerts/929"
+    ]
+  },
+  "eip155:1:0xc6116f5ffa7935f3b06f71fc13e3ab0bf5e09a2b1091a134c79619447ce456f2": {
+    "name": "Mutual Uniting System (MUS) early-pack bonus Sybil farm",
+    "date": "2026-09-30",
+    "rule": "no-defect",
+    "reason": "MUS 0x9bdf81e6066d32764b7e75a1b5577237e06d9364 (unverified, created 2020-04-07 by 0xa3091109) is an MMM-style pack sale, and its bytecode paid out as written. deposit() gives a deposit made within a day of a pack's start 0.75% bonus tokens (0.5% and 0.25% on days 2 and 3) and records the bonus at the pack price as deposited value. On an address's first deposit it returns 60% of that recorded deposit at once, and withdraw() lets a buyer in the current pack redeem the other 40%. So every fresh address that deposits on a pack's first day and withdraws at once gets 1.0075 times its deposit back. Pack 21 had been open since 2022-01-18 (slot 0x17 = 1642497237) with 4,975,309,010,988,246 units (49.75 MUS) left at 8,864 wei per unit. In block 26087602 the attacker's contract 0xd1a7a2a3 (EOA 0x1a083adf) first bought them for 44.10 ETH in 0xc6116f5f (index 137). That paid the deployer's 2.1445 ETH pack cut (slot 0x9) and opened pack 22 at 12,708 wei. It then ran 59 fresh-address deposit/withdraw cycles in 0xc6116f5f, 0xfe28118e, 0xaa172fca and 0x905af4e8. In every sampled cycle the refund plus the withdrawal is 1.00750 times the deposit: 53.3557 ETH in, 32.2535 + 21.5023 ETH out in 0xfe28118e; 45.4861 in, 27.4963 + 18.3309 out in 0xaa172fca; 38.7771 in, 23.4408 + 15.6272 out in 0x905af4e8. Over the four transactions MUS paid out its whole 5.335155 ETH balance: 3.1907 ETH to the attacker's addresses and 2.1445 ETH to the deployer. On a fork at block 26087601, a fresh address that makes the same 44.10 ETH purchase and withdraws at once loses 10.26 ETH, so a cycle pays only inside a pack's bonus window. The PoC's 'first-deposit bonus paid twice' is the designed 60% first-deposit return plus the designed early-pack bonus. The payouts above deposits are that bonus, farmed by Sybil addresses, as in the WUSD GLOVE and Grizzifi exclusions.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/56adc62f45a4774c4d584014b3e5284b0f4d5742/src/test/2026-09/MUS_exp.sol",
+      "eip155:1:0xfe28118e48c64b275b587c90da472fc13b8c3dbed9d3cded1e18c1e7a7fc0392",
+      "eip155:1:0xaa172fcaa4800b14826daed1a78c9d6dcd8f26ae45ce5f31786d55768b709ec6",
+      "eip155:1:0x905af4e8cdaf32c183605358c97181e9ad57393bd4ed1d945baf6d6eebe983fe"
+    ]
   },
   "eip155:1:0xcbf1547119ae869604585997b11d118bb423f32ae75c2fe055b7eb8d79d3ae77": {
     "name": "Poloniex hot wallet drain",
@@ -1063,6 +1369,29 @@
     "reason": "The attacker bought and locked BOND, then completed BarnBridge's snapshot, proposal, vote, queue, and timelock process over 8.76 days with 63,824.171486555048192 of 213,848.80 BOND staked. Governance validly replaced the controller, and CompoundProvider then honored that privileged controller. This is market acquisition and exercise of governance authority, not a vulnerable state created by an unauthorized transition. Receipt-level loss is 777,075.547933 USDC.",
     "refs": [
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-07/CompoundProvider_exp.sol"
+    ]
+  },
+  "eip155:1:0xd83214bbf06d7c291e97d056bdc2720b0a7744ce4f03848477f32ef038eb987a": {
+    "name": "Axion Staking injected checkRole backdoor",
+    "date": "2020-11-02",
+    "rule": "privileged",
+    "reason": "The verified Axion Staking contract 0xcd5f8dcae34f889e3d9f93f0d281c2d920c46a3e (deployed by 0xc6a65089ffd7513daf5ff9219ad2d85456de53d9 in 0xde1f751c, block 11163893) carries a checkRole() function, absent from the OpenZeppelin AccessControl it was flattened from, whose assembly hashes tx.origin and, when the low four bytes equal 0x1d7b980f, performs an sstore of caller-chosen slot and value. In 0xd83214bb (block 11177047) tx.origin 0xb86f0fc16538c9a0f5ac8897bac48adef8ad1922, whose keccak ends in 0x1d7b980f, had its contract 0x3d4eb2ed call checkRole six times to write session 6 of 0x8b1deff8d7d0eeb1869f9e3e52169f19cabdbb5b (amount 2^96, start, end, shares 100) and two other slots; it rewrote the session again before later unstakes (e.g. 0x0ef8a35f, block 11177472). 0x8b1deff8 had opened session 6 as a zero-amount stake (0x5e5e09cb) and called unstake(6) repeatedly from 0xc2a4a113 (block 11177328), the first minting 79.2 billion AXN, sold on Uniswap for about 1,300 ETH (about 500k USD, DefiLlama). The write path is a backdoor keyed to one origin, injected after the audit (CertiK and the Axion team via ForkLog: https://forklog.com/en/axion-project-to-relaunch-after-unauthorized-withdrawal-of-79-billion-axn-tokens/ ; analysis at https://hackmd.io/3mpGBcT2Qhaaw_L6OaNm4Q); no outside caller could use it, so the loss came from an insider's planted privilege, not a defect open to others.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://hackmd.io/3mpGBcT2Qhaaw_L6OaNm4Q",
+      "https://forklog.com/en/axion-project-to-relaunch-after-unauthorized-withdrawal-of-79-billion-axn-tokens/",
+      "https://cryptobriefing.com/axion-attack-inside-job-certik-says",
+      "eip155:1:0xc2a4a11312384fb34ebd70ea4ae991848049a2688a67bbb2ea1924073ed089b4"
+    ]
+  },
+  "eip155:1:0xd9fdc7d03eec28fc2453c5fa68eff82d4c297f436a6a5470c54ca3aecd2db17e": {
+    "name": "SASHA mispriced Uniswap V3 liquidity arbitrage",
+    "date": "2024-10-06",
+    "rule": "no-defect",
+    "reason": "SASHA 0xd1456d1b is a plain verified ERC20 whose Uniswap V2 pair 0xb23fc124 held 62.92 WETH and 128.44M SASHA (about 4.9e-7 WETH per SASHA) at block 20905301. At block 20903240 (0x9d202b97) 0x7176666c created the SASHA/WETH 1% Uniswap V3 pool 0x5eac5992 at an initial price of 0.5 WETH per SASHA and, in 0x37fb1ec4 (block 20903244), added 250 WETH and 499.96 SASHA to it. In 0xd9fdc7d0 (block 20905302) the attacker 0x493c5655 bought 142,298.85 SASHA for 0.07 WETH on V2, sent 1 SASHA to the V2 pair and sold 99,000 SASHA into the V3 position for 249.28 WETH. Both pools and the token behaved as written; the loss came from a liquidity provider's position priced a million times above the token's market, not from a vulnerability.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-10/SASHAToken_exp.sol",
+      "https://etherscan.io/address/0xd1456d1b9ceb59abd4423a49d40942a9485ceef6#code"
     ]
   },
   "eip155:1:0xdb3a507855abc229610f443b06d0f0896e47e2654a76c6f3e37c6e265d1f42cd": {
@@ -1082,6 +1411,16 @@
       "https://www.halborn.com/blog/post/explained-the-orbit-bridge-hack-december-2023",
       "https://www.rekt.news/orbit-bridge-rekt",
       "https://www.theblock.co/post/274411/orbit-bridge-firewall-sabotage-exploit"
+    ]
+  },
+  "eip155:1:0xe3a7bd727174526096ebb51672cd3f801fc03ff984d351673373df6b0c166393": {
+    "name": "Flashstake V2 FLASH/WETH pool stale price arbitrage",
+    "date": "2026-08-20",
+    "rule": "market",
+    "reason": "Flashstake's verified Pool 0xc9fc5a60 (created 2021, block 12030987) is a constant-product FLASH/WETH pool whose reserves move only through FlashApp 0xb0aeae6e; stakeWithFeeRewardDistribution prices a stake's upfront FLASH reward at getAPYStake, the pool's own x*y quote. In 0xe3a7bd72 (block 25798654) the attacker 0xa521f8c2 bought 296,288 FLASH for about 0.117 WETH on DODO 0x4d48078f, Uniswap V2 0x31d9b2d0 and through the AMP-to-FLASH conversion, staked it in FlashProtocol 0x15eb0c76 for 653 days with FlashApp as reward receiver, and the minted 145,125.56 FLASH reward sold into the pool for 0.5453 WETH, about ten times the price paid elsewhere. The reward follows FlashProtocol's FPY formula and the pool priced the sale at its reserves as written; the gain is the gap between the pool's stale quote and the external FLASH market. The pool's WETH fell from 1.930 to 1.385 WETH (0.5453 WETH, about 1,266 USD at DefiLlama's 2,321.62 USD, before netting the FLASH it received) and moved only by dust afterwards; DeFiHackLabs reports 0.4285 ETH attacker profit.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-08/FlashstakeV2_exp.sol",
+      "https://etherscan.io/address/0xc9fc5a6007c9801ebae1813d4d03208c4e85be44#code"
     ]
   },
   "eip155:1:0xe3eab35b288c086afa9b86a97ab93c7bb61d21b1951a156d2a8f6f5d5715c475": {
@@ -1116,6 +1455,29 @@
       "https://x.com/SlowMist_Team/status/2063576945552462201",
       "https://hacked.slowmist.io/",
       "eip155:1:0xe4e2cc3b06144da48fa8577eb0059b713bcce97579bee59ec65c518a04716c6e"
+    ]
+  },
+  "eip155:1:0xed5f932a136ef95b943951ce103b3edbe600bf2c2607edff7b6ea9ada35ca300": {
+    "name": "ParaSwap Augustus V5 simpleSwap arbitrary-callee approval drain",
+    "date": "2025-06-25",
+    "rule": "no-defect",
+    "reason": "AugustusSwapper V5 0xdef171fe48cf0115b1d80b88dc8eab59176fee57 pulls swap inputs through its TokenTransferProxy 0x216b4b4ba9f3e719726886d34a177484278bfcae (getTokenTransferProxy() on the router returns it), and that proxy is the spender ParaSwap asks users to approve: the API's version-5 price route names it as tokenTransferProxy (https://api.paraswap.io/prices?...&version=5 returns contractAddress 0xdef171fe and tokenTransferProxy 0x216b4b4b), the SDK's getSpender() returns it, and integration docs warn that approving Augustus itself can lose funds. simpleSwap's module 0x66c1c25d runs caller-chosen callees and calldata as the router and bars only the TokenTransferProxy, so the router never holds approvals by design. In the anchor the attacker's contract 0xbe15c4e7 approved the TokenTransferProxy for its own 1,000 wei WETH input and had Augustus call DAI.move(0x1e0c22a1, Augustus, 2,299.04 DAI) against a max DAI approval that 0x1e0c22a1 had granted to Augustus itself (0x652dceaf, block 22715588, 2025-06-16), in a run of consecutive blocks 22715584-22715590 in which the same wallet max-approved the Uniswap V2 router, SushiSwap router, 1inch v4, OpenOcean, Augustus V5, 0x Exchange Proxy and 1inch v6 directly. The four DAI drains (with 0xb7076c4b, 0x1119e96d, 0x83a521f7) total 2,808.25 DAI, all spending approvals to the router that ParaSwap never asked users to grant (rule 1).",
+    "refs": [
+      "https://t.me/defimon_alerts/1352",
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-06/ParaSwapDAIApproval_exp.sol",
+      "https://app.unpkg.com/@paraswap/sdk@7.2.3/files/README.md",
+      "https://web3-ethereum-defi.readthedocs.io/api/velora/_autosummary_velora/eth_defi.velora.api.get_token_transfer_proxy.html",
+      "https://velora.xyz/docs/api/velora-api/velora-market-api/build-parameters-for-transaction"
+    ]
+  },
+  "eip155:1:0xed71e72ba1be2cff06438fab558a79936414d24dd1f6d3e58ecadc2a8f673fe5": {
+    "name": "JAKE meToken owner wrapper mint/burn drain",
+    "date": "2026-03-15",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: the attacker cycled JAKE meToken 0x277697fa mints and burns through its unverified owner wrapper 0x237d59bf, which paid out more ETH per burn than the mint cost. In 0xed71e72b (block 24664323) the wrapper's ETH fell 0.2862 ETH, from 2.7418 to 2.4556 ETH, 599.64 USD at DefiLlama's 2,095.28 USD; 0.2787 ETH reached the attacker 0xbdcdc1d0 and 0.0075 ETH 0x82290dd1. The wrapper's other net ETH outflows since 2020 are single burns paying holders (e.g. 0xbe2f9fdf, 0x58267cf8) and none followed the attack, so the loss is under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2026-03/unverified_237d_exp.sol",
+      "https://x.com/DefimonAlerts/status/2034532549905580417"
     ]
   },
   "eip155:1:0xee8a0e425670b53e5066451362324fb6ef36fb5507a525567fc8c9b68a03709f": {
@@ -1245,6 +1607,16 @@
     "rule": "keys",
     "reason": "The largest evidenced leg is 1,968,794.993 AVAX moved from the attacker consolidation account 0x327a81d0d128db8886d265be73c9fdda97194f30 on Avalanche C-Chain to 0x673f5704020459c8762e3d8e0eb8dac99b9775ba in exactly four plain value transfers with empty calldata between 2024-06-22T02:13:55Z and 06:11:43Z (blocks 47020316, 47020485, 47020548, 47027376). eth_getCode for that account returns 0x and it has no incoming C-Chain or internal transactions, meaning the AVAX arrived through an Avalanche X-Chain to C-Chain atomic import, so the actual victim wallet sits on the non-eip155 X-Chain. BtcTurk's own statement says the attack caused uncontrolled withdrawals from the hot wallets of ten cryptocurrencies while cold storage was untouched, and Halborn concludes a leaked private key. No contract was called and no BtcTurk Ethereum-side victim address is documented by any reputable source, so no code-age observation is possible."
   },
+  "eip155:43114:0xd9e0d9b45f6a77415d9ec9458ad5f5616ded362da0e0f19b8f41f2bc0afae4b5": {
+    "name": "SWT public burn of the SWT/WAVAX pair",
+    "date": "2025-03-18",
+    "rule": "no-loss",
+    "reason": "DeFiHackLabs: the unverified SWT token 0x3f274117 lets anyone burn(address,uint256) another holder's balance. In 0xd9e0d9b4 (Avalanche block 58875929) the attacker 0x000000b2 bought 10 SWT for 0.5 WAVAX, burned 64.1M SWT from the SWT/WAVAX pair 0x82340926, synced it and sold the 10 SWT for 0.8957 WAVAX. The pair held 0.3957 WAVAX of its own (7.39 USD at DefiLlama's 18.67 USD) and never held more than the 0.8957 WAVAX it paid out, so the loss is far under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/unverified_3f27_exp.sol",
+      "https://t.me/defimon_alerts/624"
+    ]
+  },
   "eip155:43114:0xf88a7960a07832e1bf5be64edbd12a9e615b4f63959a4b87a147f0c63c007ed5": {
     "name": "Avalanche Safe approval squat (Trading Inventory Safe 0x631fca4a)",
     "date": "2026-10-26",
@@ -1259,6 +1631,18 @@
       "eip155:43114:0x2143623eb395ee68216f277bf2460702a6d3cbb7f2468065cd8699e20cb3d006",
       "eip155:43114:0xd2916fecdf3f0749692830918bd0ac8059c4d87e62d174181e609a7076911afc",
       "eip155:43114:0xfefcb3298b0c33e2d3c94c0b9d98762181f0f3eb768cf9f99ad6ca559d37cb37"
+    ]
+  },
+  "eip155:4663:0x285333d00a4b553dbc6a325269e4c6fa901c9f3d7cc8cdde4c20f17ac01c4aa0": {
+    "name": "Arcus Perps subaccount-transfer underflow",
+    "date": "2026-11-10",
+    "rule": "offchain",
+    "reason": "Arcus keeps trading and subaccount balances on its offchain sidechain; its Robinhood Chain contracts only custody funds and pay withdrawals that validators finalized. OpenZeppelin's audit of arcus-xyz/rootchain-contracts (https://www.openzeppelin.com/news/arcus-rootchain-contracts-audit) says the exchange 'executes fully off-chain, on the sidechain', that CheckpointManager 'defers semantic validity to the validator' and only authorizes BridgeVault payouts from finalized validator batches, and that security rests on honest validators. Arcus and CertiK place the bug, an integer underflow in subaccount transfers, in that internal accounting, so the inflated balance was approved offchain (https://cryptobriefing.com/arcus-integer-underflow-exploit-usdg/). Onchain the anchor 0x285333d0 (block 110568019) is executor EOA 0xc161636b (nonce 39723) calling 0xd28dfa6e(39756) on vault 0x14b107cf, which pays a queued withdrawal of 500,000 USDG to the exploiter's 0xefbf4425. The contracts paid validator-approved withdrawals as designed, and the onchain rate limit held about $3m more. Arcus covered the 2,234,391 USDG shortfall from its treasury.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.openzeppelin.com/news/arcus-rootchain-contracts-audit",
+      "https://cryptobriefing.com/arcus-integer-underflow-exploit-usdg/",
+      "https://coinedition.com/arcus-dex-exploit-how-an-accounting-bug-allowed-hackers-to-drain-2-23-million/"
     ]
   },
   "eip155:5000:0x6c8fb4484afd4e85bda104f3f089315c2f7ea89610b9ebb2f6829d7f33a1deef": {
@@ -1310,6 +1694,15 @@
       "https://x.com/MetaSec_xyz/status/1720373044517208261"
     ]
   },
+  "eip155:56:0x1999bb5c11a8d8bfa7620fc5cc37f5bc59c1a99d7a9250a8d6076c93bbdbeb5f": {
+    "name": "Binemon BIN public sweepTokenForMarketing dump",
+    "date": "2024-03-11",
+    "rule": "no-loss",
+    "reason": "BIN 0xe56842ed's verified sweepTokenForMarketing() is public and sells tokenForMarketing of the token contract's own BIN through PancakeSwap with zero minimum, paying the BNB to the marketing wallet addressForMarketing 0x621f589e. Attacker 0x835b45d3 (contract 0x132e1ea5) called it twelve times (1,000,000 BIN each) in 0x1999bb5c (block 36864395), selling 12,000,000 BIN for 20.24 BNB that went to the marketing wallet, then bought 812,168 BIN cheaply for 1 WBNB; 37 minutes later it sold them for 1.1761 BNB in 0x22b54dfd (block 36865148), a gain of 0.176 BNB (about 91 USD at about 519 USD). The token contract's BIN was converted into BNB delivered to the project's own wallet as the function intends, so what left the project is only the attacker's sandwich gain; the DeFiHackLabs PoC reports about 0.2 BNB. Loss stays under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-03/Binemon_exp.sol"
+    ]
+  },
   "eip155:56:0x1bae633eda9b3d98999ea116bc403712eaa07093ec32bd6d559085cc4607f5b8": {
     "name": "SQTokenStaking hardcoded backdoor beneficiary",
     "date": "2026-05-12",
@@ -1326,6 +1719,26 @@
     "reason": "The DeFiHackLabs PoC reports a loss below the USD 1,000 cohort threshold.",
     "refs": [
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/PTM_exp.sol"
+    ]
+  },
+  "eip155:56:0x1ec09dda08182b44d20d70512099ea2f5e31057e55372f697c6f504bd4129101": {
+    "name": "BXH VaultPool inCaseTokensGetStuck owner-key drain (September 2022)",
+    "date": "2022-09-20",
+    "rule": "keys",
+    "reason": "BXH's operator EOA 0xafc6e88c90334618e73eadc04b0f9dc0482f7be3, which had deployed and run BXH contracts since May 2022 (2,241 transactions), called the emergency-only inCaseTokensGetStuck(withdrawaddress, token, amount) of VaultPool 0xcc47dac5f1a6881d9fd277e005d19e6309c3a474 (verified, onlyEmergencyWithdraw) six times in blocks 21508438-21508447 (2022-09-20 22:28 UTC), sending USDT (145,108.35 in 0x1ec09dda), USDC, WBNB, ETH, XRP and BUSD to 0x158f5cb7ab88e1c2418d5509d3fe43ae548ce345, then transferred ownership of 0x8a7f0e02 away (0xa513974d). CertiK (https://www.certik.com/blog/boy-x-highspeed-incident-analysis) and Halborn (https://halborn.com/explained-the-boy-x-highspeed-bxh-rug-pull-september-2022/) describe the same privileged calls on BSC, Avalanche and HECO pools (about 2.4m USD, 1,865 ETH to Tornado Cash); SlowMist cites BXH's announcement and MistTrack attributing it to the original owner's stolen private key. A privileged emergency function did what its key holder asked. Distinct from the 2022-09-28 TokenStakingPoolDelegate flash-loan incident already recorded.",
+    "refs": [
+      "https://hacked.slowmist.io/search/?q=BXH",
+      "https://www.certik.com/blog/boy-x-highspeed-incident-analysis",
+      "https://halborn.com/explained-the-boy-x-highspeed-bxh-rug-pull-september-2022/"
+    ]
+  },
+  "eip155:56:0x20ecd8310a2cc7f7774aa5a045c8a99ad84a8451d6650f24e0911e9f4355b13a": {
+    "name": "PHIL public simpleToken mint",
+    "date": "2023-12-14",
+    "rule": "no-loss",
+    "reason": "The unverified PHIL token 0x4308d314, deployed by 0x614ef6ad in block 34344197, mints 120,000,000 PHIL to any caller of simpleToken() (0x2a64e635); its deployer had called it too. Attacker 0x835b45d3 called it in 0x20ecd831 (block 34345321) and sold 21,000 PHIL into the PHIL/WBNB PancakeSwap V3 pool 0xb8b408a6 for 2.0987 WBNB (529.03 USD at DefiLlama's price) in 0xfd5c0835. The pool held only 2.1708 WBNB before the attack and no PancakeSwap V2 pair exists for PHIL with WBNB or USDT, so even the whole pool is about 547 USD; the DeFiHackLabs PoC reports about 2 BNB. Loss stays under 1,000 USD.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-12/PHIL_exp.sol"
     ]
   },
   "eip155:56:0x21cbcc96cd7e31bcb5a724c7ae2ad886c0782d73f83dcbf49cf64f2c2eee4a51": {
@@ -1398,6 +1811,16 @@
     "rule": "offchain",
     "reason": "The victim EOA itself sent Venus Comptroller 0xfd36e2c2a6789db23113685031d7f16329158384 updateDelegate(0x7fd8f825e905c771285f510d8e428a2b69a6202a, true) (0xddbf54fd) in 0x75eee705a234bf047050140197aeb9616418435688cfed4d072be75fcb9be0e2 (block 59740608), seven blocks before the drain (block 59740615). Attacker contract 0x7fd8f825, as the authorised delegate, repaid the victim's vXRP/vBTC debt and redeemed its vUSDC/vETH/vUSDT/vFDUSD/vWBETH collateral. Venus behaved as designed; the authority came from a socially engineered victim signature."
   },
+  "eip155:56:0x4821392c0b27a4acc952ff51f07ed5dc74d4b67025c57232dae44e4fef1f30e8": {
+    "name": "YziAI token deployer backdoor in transferFrom",
+    "date": "2025-03-27",
+    "rule": "privileged",
+    "reason": "The verified YziLabs token 0x7fdff64b (https://bscscan.com/address/0x7fdff64bf87bad52e6430bda30239bd182389ee3#code) stores its deployer as a private `manager` in the constructor, and its transferFrom, when msg.sender == manager and amount == 1199002345, mints 10,000 times the supply to itself, approves the PancakeSwap router and sells balanceOf(to) * 1000 tokens for BNB to the manager. The exploit transaction 0x4821392c (block 47838545) was sent by 0x63fc3ff9, the address that deployed the token in 0x538ee0fe (block 47805080), calling transferFrom(pair, pair, 1199002345); it drained 376.07 WBNB (about 238k USD at 633.58 USD) from the YziAI/WBNB pair 0xb53c43de to itself. A hidden mint-and-dump path reserved for the deployer is a rug pull by the token's author, not a defect an outside caller exploited.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-03/YziAIToken_exp.sol",
+      "https://x.com/TenArmorAlert/status/1905528525785805027"
+    ]
+  },
   "eip155:56:0x4b239b0a92b8375ca293e0fde9386cbe6bbeb2f04bc23e7c80147308b9515c2e": {
     "name": "pNetwork pGALA proxy-admin key and white-hat drain",
     "date": "2022-11-03",
@@ -1467,6 +1890,17 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-09/unverified_766a_exp.sol"
     ]
   },
+  "eip155:56:0x75277af87728cae1285cf92d7caaa81da40c692d6ec04c8e064c0f00a175cdb4": {
+    "name": "KOT exchange 0x43338fad paid KOT for Kub_Split-inflated Split",
+    "date": "2023-09-26",
+    "rule": "no-defect",
+    "reason": "0x75277af8 (block 32077719) exercises no defect. The Kub_Split attacker 0x7ccf451d's new contract 0xa814ac3a withdrew 31.65 trillion Split from its first attack contract 0xa7fe9c5d. That Split had been inflated by the Split rebase incident (incidents/56/0x2b0877b5..., anchor block 32021100). The contract called the unverified exchange 0x43338fad.0x10510ec1(Split, amount), which pulled the Split with transferFrom and paid its whole balance, 113,537.02 KOT. 0xa814ac3a sold that KOT into the KOT/USDT pair 0xbe3dd67c for 5,184.66 USDT. 0x43338fad was deployed by 0xfb0156e6 at block 32042553, after the Split exploit. It listed KUB, TD, Split and 0x87db917d (0xacba946b, blocks 32042613-32042632) and was funded with 1,050,000 KOT by KOT's deployer 0xeec02000 (block 32048889). From block 32048955 it swapped those tokens for KOT at fixed posted rates for every caller: ordinary holders received the same 3.587e-9 KOT per Split as the attacker (e.g. 0x82dbd427, 85.82bn Split for 307.84 KOT). That rate was set after Split had rebased, and the exchange had no per-holder cap or snapshot. So the exchange paid its posted terms, and neither Split's rebase nor the StakingRewards sell() ran. The sale of already-inflated Split to a counterparty that opened after the incident is a cash-out of its proceeds, not a campaign transaction. The Split record's own campaign now lists the attacker's follow-up StakingRewards sells.",
+    "refs": [
+      "eip155:56:0x2b0877b5495065e90d956e44ffde6aaee5e0fcf99dd3c86f5ff53e33774ea52d",
+      "eip155:56:0x75277af87728cae1285cf92d7caaa81da40c692d6ec04c8e064c0f00a175cdb4",
+      "https://twitter.com/CertiKAlert/status/1705966214319612092"
+    ]
+  },
   "eip155:56:0x793f2278ec1cda63b2d57b198d1d3a23ea5ca6e5a3b5f9b69cb29fce6d8a55fa": {
     "name": "THORSwap TSAggregatorGeneric drains of approvals granted to the aggregator itself",
     "date": "2025-06-10",
@@ -1476,6 +1910,16 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2025-06/TSAggregatorGeneric_exp.sol",
       "https://t.me/defimon_alerts/1277",
       "eip155:56:0x077ea419bd5f0a20dc8f3da1281fbc96d6893201ebfd237742d01ae00a78e610"
+    ]
+  },
+  "eip155:56:0x79d94d518a748e35cb2f4aa5e79bbb56a361ca665be43b2b48804e1b1e15d14d": {
+    "name": "TSD (True Seigniorage Dollar) governance takeover",
+    "date": "2021-03-12",
+    "rule": "privileged",
+    "reason": "TSD is an Empty Set Dollar fork on BSC: DAO proxy 0xfc022cda7250240916abaa935a4c589a1f150fdd (Root) ran verified implementation 0x7788c03a64150f50845a906fda2a303b90c44606, whose Govern.vote/commit upgrade the DAO to any candidate that, after GOVERNANCE_PERIOD = 36 epochs (EPOCH_PERIOD 900 s), has votes above GOVERNANCE_QUORUM 33% of bonded shares and more approvals than rejections; advance() is permissionless and steps the stored epoch by one whenever epochTime() > epoch(). The protocol was abandoned: at block 5602118 the stored epoch was 2738 against epochTime 5172. Attacker 0x50f753c5932b18e9ca28362cf0df725142fa6376, funded with 1 BNB by 0x2637d9055299651de5b705288e3525918a73567f (block 5602053), deposited and bonded TSD (0x1e2eeeb2..., 0x88469185..., blocks 5602119-5602127), called advance() about 117 times (with reward farmer 0x96feaff0 and 0x2637d905 also advancing) until its bond left the fluid lockup, voted at 0x0fc3dd00... (block 5603215, epoch 3031) creating the proposal for implementation 0x26888ff41d05ed753ea6443b02ada82031d3b9fb (CertiK's proposal no. 2), was joined by approve votes of 0x2637d905 (0x9007d600...) and 0x34b5a51e (0x68a6de45...), advanced past the 36-epoch period and called commit at 0x79d94d518a748e35cb2f4aa5e79bbb56a361ca665be43b2b48804e1b1e15d14d (block 5603314, 2021-03-12 02:05 UTC, epoch 3068). At block 5603313 approveFor(candidate) was 93,548,054.15e18 shares and rejectFor 0; the commit upgraded the proxy and the new initialize() minted 11,579,208,923.73 TSD (token 0x86cb969adbf969aaefd30d4ed5193b4b8e6c6218) to 0x2637d905, which CertiK reports was sold for BUSD. CertiK (https://www.certik.com/resources/blog/exploitingasmartcontractwithoutsecurityvulnerabilitiesanalysisoftrueseignioragedollarattackevent) finds no vulnerability in the TSD contracts and puts the loss at about 16,600 USD. The vote met the coded quorum and majority; its periods passed in minutes only because the stale epoch counter caught up through the designed permissionless advance(), so governance executed a validly passed upgrade, as in the other governance-capture exclusions.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.certik.com/resources/blog/exploitingasmartcontractwithoutsecurityvulnerabilitiesanalysisoftrueseignioragedollarattackevent"
     ]
   },
   "eip155:56:0x7ca710d5f575276e12ed7a3617a65002159c87d512fb19e6f59bc31b46b19c95": {
@@ -1539,6 +1983,28 @@
       "https://coinmarketcap.com/academy/article/cysic-bridge-exploit-10-million-cys-unauthorized-minting"
     ]
   },
+  "eip155:56:0x90254b3b0c28da99f48f23db54c86e5fcae890bf939e31dcd4a59d29045e77e4": {
+    "name": "MALOU / NEVER",
+    "date": "2024-07-16",
+    "rule": "privileged",
+    "reason": "NEVER (MALOU) 0xeac7250cf7ef47abdccb26df77b81bdac3da4cfb is a verified scam token: its constructor fetches a hidden controller from a hard-coded address, balanceOf() returns whatever that controller's isContract(account) reports, transfer() only calls the controller (selector 0xf7fbe3f2) without moving balances, and sendValue() lets the controller emit arbitrary Transfer events. The drain 0x90254b3b (block 40517504) was sent by 0xd7c358b8337d3116f5765060f48c1c71b9908b84 to its contract 0xe220652964105c49f70e7868346ee3f2e0558ccc (created at block 40490456), which moved an astronomically large forged NEVER balance into the NEVER/WBNB pair 0xc2fb530c1accbd19de44c1da4e3f594d385b1386 and swapped out 428.20 WBNB in two swaps. The drainer and the token deployer 0x4c0915570ac885a3712959580b69d1ebf7745eca were each funded with 1 BNB by the same address 0x983873529f95132bd1812a3b52c98fb271d2f679 (blocks 38739402 and 38739490), days before the token was deployed (block 38773766). SlowMist calls it a backdoor rug pull. The loss is the token creator's backdoor working as designed, not a defect a third party exploited.",
+    "refs": [
+      "https://hacked.slowmist.io/?c=BSC&page=6",
+      "https://bscscan.com/tx/0x90254b3b0c28da99f48f23db54c86e5fcae890bf939e31dcd4a59d29045e77e4"
+    ]
+  },
+  "eip155:56:0x90d2e047896c9a8f9360fbe96637d15e4981098e04aa6141959cc82f5833caab": {
+    "name": "Endurance Bridge (Fusionist ACE) unbacked mint",
+    "date": "2026-11-22",
+    "rule": "keys",
+    "reason": "The BSC side of Fusionist's Endurance bridge, 0x9d0698d9a6d01f1409ac56c5adf62547b0055915, mints wrapped ACE (token 0xc27a719105a987b4c34116223cae8bd8f4b5def4) only after three operator EOAs act in turn: validator 1 0xf0c01b193f64ca89515252566b27a80c92f47d85 calls requestMintWACEFromValidator1, validator 2 0x851294d6dd8e990857d284571c965e896aa8c2dc calls responseMintWACEFromValidator2, and minter 0x3f1045210a80a375d6c7cbad57800d5e8f30f34e calls mint. The same three keys had run about 2,850 bridgings each since December 2023. The first unbacked issuance is that three-step sequence in block 135123663 (2026-11-22 18:02:43 UTC), ending in mint 0x90d2e047, which issued 55,000,000 ACE to the attacker 0x1029aa6abbb46c88c3b1f668757184f64d9e12c5, whose first token activity it is. The same keys then minted 50m, 55m, 55m, 800m, 1.2bn and 2bn ACE batches to it, up to 5e12 and 1e16 ACE, including 0x7b4c4546 (1.2bn, block 135128849, DefiLlama's reference). Every mint was signed by the bridge's own operator keys and executed through the intended role checks. Bitquery found that all three minting keys signed the unauthorized issuance, SlowMist classifies the incident as private key leakage, and DefiLlama records 1.04m USD via privileged minting authority. No contract defect is evidenced.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.bitrue.com/blog/fusionist-ace-hack-bridge-exploit",
+      "https://cryptobriefing.com/fusionist-ace-bridge-exploit-4m-loss/",
+      "eip155:56:0x7b4c45460585f3b50e7f17fcf7b65e5ef5fa74980d9fd116eb0460c6a57cf14b"
+    ]
+  },
   "eip155:56:0x9191153c8523d97f3441a08fef1da5e4169d9c2983db9398364071daa33f59d1": {
     "name": "unverified_8490",
     "date": "2025-06-10",
@@ -1553,6 +2019,26 @@
     "date": "2025-06-23",
     "rule": "keys",
     "reason": "Attacker EOA 0xbf073e9eb8a345d2e33e70c6e1f60b0cb6e85f9a deployed delegate 0x81696aa439755881a348772a16b9916f07d1b7fb at block 51943306 (0x15bcadde02aa7fc339f8b7b009c9e26800c05d17dbd71490aaadbdc7e42cf13d). At block 51943434 each victim EOA sent itself a type-4 tx authorising that delegate, e.g. 0x1b25c24352cd9abe8c8fb5abfccda56521b2954b in 0x60864c37dd957e54f37d3a48b8cbce8d29b4fe9861006ed3a41ff9f060f1cf73 (index 393). The exploit tx then called 440 delegated EOAs' 0x062bb125 to make their token-holding beacon proxies (e.g. 0x63cfb914665d6c5937d34bc0ea4e16b49308a68b) sell token 0x37383cfc97faae2fe96e3e6d86ad2f8e99999999 into a pair the attacker had skewed. The authority used came from the EOAs' own keys."
+  },
+  "eip155:56:0x96fbbc44a56f90fae6fed7e855a120b02404f6ae7a6008c89518e27c18a97122": {
+    "name": "EFactory EPool (renamed Balancer V1 BPool fork) single-join rounding on BNB Chain",
+    "date": "2026-08-31",
+    "rule": "no-loss",
+    "reason": "EFactory 0xf755234a62c16e6bfadb21576a500330b1e4cec5 (verified EFactory/EPool, Balancer V1 BPool source with an E- prefix, deployed 2021-03 by 0x10435f61) has 48 pools. During the same campaign that drained Balancer V1 copies on BNB Chain (incidents/56/0x1496ef7a…), 0x96fbbc44 (block 119109926) and 10 later transactions repeated joinswapPoolAmountOut 24-25 times on EPool 0x080e541df049ac711f417f8089f3b05fd7a1100f and exited, and 0x80dd2502 (block 119105312, 0xb929c721) and 0x5be5428e (block 121431153) joined EPool 0x7048cb12 and sold its BPT into EPool 0x8004e0ba. Across all 13 transactions that joined or exited EFactory pools after block 119000000, the pools' net outflow is 37.88 BUSD and 0.00131 WBNB, $38.77 at DefiLlama block-time prices (loss.mjs, victims = the 48 EFactory pools), below $1,000.",
+    "refs": [
+      "eip155:56:0x80dd2502e7d0dfcb532c87a0eae02ea0b6e1a3e578b02f21d43a2579c3f61afd",
+      "eip155:56:0x1496ef7ab87bf9694dadb74103987c5fa070dd109c78e2a0e12e037adaecc6d5"
+    ]
+  },
+  "eip155:56:0xa3607a9db9ef422f19d341f728f5eaff3514358b7fe7d46aaf5de059ca67cd64": {
+    "name": "WaleCoin RewardsChain re-initialization drains contract BNB",
+    "date": "2025-06-15",
+    "rule": "no-loss",
+    "reason": "The WAL-E Coin proxy 0x67cea5e2 runs the RewardsChain implementation 0x904d8c8a, whose initialize(address) can be called again after deployment and overwrites the owner and router. Attacker 0xc49f2938 deployed 0x908b24de in 0xa3607a9d (block 51488107), which re-initialized the proxy with itself as router, called triggerZeusBuyback with the proxy's whole BNB balance and forwarded the 1.4154 BNB to the attacker: 916.48 USD at DefiLlama's price, matching the DeFiHackLabs PoC's 1.415 BNB. The proxy held no more BNB afterwards, and the attacker's other BSC transactions in blocks 51,300,000-51,700,000 are only a WBNB transfer. Loss stays under 1,000 USD; other proxies of the same implementation were not swept.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-06/WaleCoin_exp.sol",
+      "https://t.me/defimon_alerts/1279"
+    ]
   },
   "eip155:56:0xa5e64161928ee40f6af02a32fc5c1fb9efa05cca6b91d88326279329b71c7ea2": {
     "name": "Fintoch FintochSTO pool exit",
@@ -1722,6 +2208,17 @@
       "eip155:57:0xff79086a52045eb035383221c00f3e190f734b94baeda128e833449eea3b852c"
     ]
   },
+  "eip155:81457:0x6e3ec4b08ec38a84b5687d170e247d454571734c1b1043576fa897c5e1109be8": {
+    "name": "Anzen Finance Blast vault USDz drain (whitehat rescue)",
+    "date": "2024-07-30",
+    "rule": "no-exploit",
+    "reason": "Rule 5: the only material exercise was by a whitehat whose proceeds went back to Anzen. Anzen's Blast vault 0x69213c52d7d195bcac57b05e2c634faa98024ddc (created block 6498101 in 0x035f01f2; usdc() = USDB 0x4300000000000000000000000000000000000003, 18 decimals; USDz() = 0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6, 18 decimals) pays deposit(x) out as x * 1e12 USDz, i.e. it treats its 18-decimal USDB as 6-decimal USDC; its USDz reserve came from increaseCap 0xc1df72d1 (50,000, block 6633623) and 0x3dcc5624 (450,000, block 6761414). On 2024-07-30 (blocks 6772226-6772388, 15:44-15:50 UTC) 0xb47f19eedddc8a470f6129b0be8fb6295c5322fa, an EOA that had traded USDz on the USDz/USDB pool 0xa544c20e since block 6565842, made 24 deposits (first 0x6e3ec4b0: 1e6 wei USDB for 1 USDz; e.g. 0xfdf9bb60: 1e11 wei USDB for 100,000 USDz) and took 499,981 USDz, the whole reserve; it sold 430,001 USDz into 0xa544c20e for USDB, bought back 430,179 and bridged 500,159 USDz out (burns to the zero address). Anzen (https://x.com/AnzenFinance/status/1818359128542319069) calls it an exploit by a whitehat; the whitehat returned 450,000 USDC on Base at 18:01 UTC the same day (0x31254097e80dd54ee88d6aa070e69d2b7c1b673ca227f0f1439b91acf3e8c4ed, from 0xdc796a84 to 0x18b7d4d5) and kept 50,000 as the agreed bounty, so 90% of the proceeds went back to the protocol within 2h17m, as in the Balancer whitehat rescues excluded in that record. The only other depositor after the reserve was gone, 0x7f36a317ea8da45693ed087e64baf0d321aaece3, took 18 USDz in 0xd0170cc9, 0x8836d781 and 0xdec23cb7 (under 1,000 USD); the vault was paused by 0x9076e336 in 0x4cd1fa4b (block 6798324). Data from BLAST_RPC_URL logs and receipts.",
+    "refs": [
+      "https://x.com/AnzenFinance/status/1818359128542319069",
+      "https://hacked.slowmist.io/search/?q=Anzen",
+      "eip155:8453:0x31254097e80dd54ee88d6aa070e69d2b7c1b673ca227f0f1439b91acf3e8c4ed"
+    ]
+  },
   "eip155:81457:0x9a7e4d16ed15b0367b8ad677eaf1db6a2a54663610696d69e1b4aa1a08f55c95": {
     "name": "Munchables LockManager rogue-developer proxy drain",
     "date": "2024-03-26",
@@ -1751,6 +2248,17 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-05/unverified_91a1_exp.sol"
     ]
   },
+  "eip155:8453:0x337adcefa522f9dfd8a4c9e558dbd35e2d5162521ddc4096716f7daaba6d966c": {
+    "name": "Unlock DAO malicious proposal hands ProxyAdmins to attacker",
+    "date": "2026-12-01",
+    "rule": "privileged",
+    "reason": "Attacker 0xbfb24cc7ff41b42c371f42e299bfa7ba0394bc18 bought UP through the Universal Router (0x55996a80, 2026-11-18), delegated to itself (0x309f1355) and on 2026-11-19 proposed (0xb6544f35) an 'AI Integration & Automation Initiative' to UnlockProtocolGovernor 0x65ba0624403fc5ca2b20479e9f626ed4d78e0ad9 (timelock 0xb34567c4ca697b39f72e1a8478f285329a98ed1b). The proposal's three actions were transferOwnership calls moving the ProxyAdmins of the UP token, timelock and governor proxies to the attacker. It voted for it (0x149931a1), and the proposal passed with about 12.79m UP for and 8.25m against from 16 wallets. The attacker queued it (0x06d95cde) and executed it after the 2-day timelock in 0x337adcef (block 64508707, 2026-12-01 02:28:37 UTC). As ProxyAdmin owner it replaced the timelock implementation (0xbc7d1640) and withdrew about 18.1k USD of treasury ETH, WETH, USDC, UP and LP positions. It later upgraded Lock contracts through ProxyAdmin 0xa7325f04 and pulled about 1.1k USD of USDC that four members had approved to their Locks. DefiLlama classifies it as a governance malicious proposal (19,196 USD), and the incident write-up states no bug was exploited. As in the Yam, BarnBridge and Build Finance exclusions, the governor and timelock executed a validly passed proposal, and everything after ran attacker-installed code through granted admin rights.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://dev.to/pandasecurity/unlock-dao-vote-handed-its-timelock-keys-to-an-attacker-59a1",
+      "eip155:8453:0xb6544f35cc4bfe448006a474a1ef5d6dc1d20426287cf86bcd00c90cefb0da41"
+    ]
+  },
   "eip155:8453:0x466f3a9a722456e1e0486b5bc3c557ebcb43e4417e6ab376745fa2950bba4f84": {
     "name": "Vault4626 deposit/redeem after the fix",
     "date": "2026-08-11",
@@ -1761,6 +2269,18 @@
       "eip155:8453:0xf7d1237a70fb98eaa4b887da8b705767b06ad021ae8f2037e076aa340d55ef8d",
       "eip155:8453:0xfabc2d82c163d0c6e871cfd0246c9d949e910493689e0617b9bb3484aa40e619",
       "eip155:8453:0xde9ffe40ee34d600f4f99abde2ee3edc9143d0e9b1690ac5d5eb3f4745f39513"
+    ]
+  },
+  "eip155:8453:0x4b3061fef8f16796f632e3563bc034809eed74c1a6e46bd6481ea99e30db4966": {
+    "name": "B18 TimeBank withdrawLevelReward voucher payout",
+    "date": "2026-11-17",
+    "rule": "offchain",
+    "reason": "B18's backend signer issued two level-reward vouchers to the attacker, and the contract redeemed them as designed. The attacker 0x28189eae registered on 2026-11-15 and redeemed two vouchers on the voucher contract 0x17955f8e: 0x11429f0a (block 57896118) for 560,000 B18 and 0xf16c8483 (block 58607521) for 790,000 B18. In both, verifier 0x3e0b800e recovered the project's authorised signer 0x42eafa95c7b99c6a18e851d59ca7b1addab2a1cc, the same signer that signs ordinary users' vouchers. The verifier marked each voucher used, and the contract stored the cumulative 790,000 B18 entitlement. Since block 56,000,000 no other address received a voucher above 1,381 B18. The anchor 0x4b3061fe is a plain withdrawLevelReward(790000e18) on TimeBank 0x654520c9, which converted the credited entitlement into 404,540.47 USDC. The signature check, cumulative accounting and replay protection all held. The fault is in offchain voucher issuance, a backend bug or a compromised signer, not in executed EVM code. Reports (https://phemex.com/news/article/b18-protocol-on-base-network-hit-by-attack-404k-usdc-stolen-via-reward-voucher-exploit-103960) describe the attacker redeeming 'signed tier reward vouchers'.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://phemex.com/news/article/b18-protocol-on-base-network-hit-by-attack-404k-usdc-stolen-via-reward-voucher-exploit-103960",
+      "eip155:8453:0x11429f0a8a21a3132e0247d06346020d5d09bae464fa8ac8df32bd2ad2969ab2",
+      "eip155:8453:0xf16c8483b2bc878b7d8d12ed327b3f4b29c5d35327312a7ec07b619bb9af4f9f"
     ]
   },
   "eip155:8453:0x4fdbbc5e7d18e92790a6b21d6711a12a5cbb0557b829efde3901e682cd73cd88": {
@@ -1791,6 +2311,16 @@
       "https://shattered.io/base-defi-vault-hack-6-million-19-minutes-2026/",
       "eip155:8453:0xb4d1c2f4a0425802da69b73101f790bbab7df3aef70592eaeb1344d3d1e78692",
       "eip155:8453:0xfc4bba1eb305270e6e137fb3e9e02706c088c025d80ade224fd72d37f9e0cfb2"
+    ]
+  },
+  "eip155:8453:0xc2df72ff612c90e07c9e051e7772a39f31fb4ca9e61f5b705f921bffa26b36de": {
+    "name": "TesseraSwap callback swap arbitraged by a bot",
+    "date": "2026-05-18",
+    "rule": "market",
+    "reason": "TesseraSwap 0x55555522005bcae1c2424d474bfd5ed477749e3e (verified, https://basescan.org/address/0x55555522005bcae1c2424d474bfd5ed477749e3e#code) tesseraSwapWithCallback sends tokenOut from its treasury, calls the caller's tesseraSwapCallback and then requires its tokenIn balance to have grown by amountIn (\"WTA\"), the usual flash-swap ordering; amountCheck is the caller's own slippage bound. In the reported transaction 0xc2df72ff (block 46175321) the attacker 0x2352a1fc's contract 0x74513519 sold 24.044 WETH to the treasury 0x3dbe077e at TesseraEngine's quote for 51,328.95 USDC and bought the WETH back on the WETH/USDC pool 0x6c561b44 for 51,319.97 USDC, so Tessera's net shortfall against the market and the attacker's whole profit was 8.98 USDC; the DeFiHackLabs PoC (https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2026-05/TesseraSwap_exp.sol) only asserts a profit above 10 USDC. 0x74513519 is an arbitrage bot with over 10,000 transactions from block 39976323. Profits from trading against a market maker's quote are market moves, not a code defect; the ~20k USD headline is not borne out onchain.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/ad353ba25fbb897c56d64c28ce92ee10ac68cad2/src/test/2026-05/TesseraSwap_exp.sol",
+      "https://t.me/defimon_alerts/3038"
     ]
   },
   "eip155:8453:0xea3fb492c354ae113fc74102a74ea605361a33c4b95398ae5aef61bfe52b1733": {
@@ -1845,6 +2375,16 @@
       "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2021-06/88mph_exp.sol",
       "https://immunefi.com/blog/bug-fix-reviews/88mph-function-initialization-bugfix-review/",
       "eip155:1:0x30107c15bb1173828c822d8c5492583c4b13dabd4251134643969dfccb17ffc4"
+    ]
+  },
+  "ethereum:2021-06-29:thorchain-bifrost-ethereum-integration": {
+    "name": "THORChain Bifrost Ethereum integration fake ETH-symbol deposit",
+    "date": "2021-06-29",
+    "rule": "offchain",
+    "reason": "SlowMist's analysis of the June 2021 THORChain fake-deposit attack (https://slowmist.medium.com/analysis-of-the-fake-deposit-vulnerability-in-thorchains-cross-chain-system-dacabcb932da) traces it to Bifrost, THORChain's off-chain chain client, crediting an ERC-20 whose symbol was ETH as native ETH when it parsed Ethereum router deposits; DefiLlama records the 2021-06-29 THORChain loss (350k USD) with language Go. The Ethereum router contract only emitted the deposit event for the token it received; the misreading happened in Go node software, not in executed EVM code. Distinct from the July 2021 ETH Router exploits.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://slowmist.medium.com/analysis-of-the-fake-deposit-vulnerability-in-thorchains-cross-chain-system-dacabcb932da"
     ]
   },
   "ethereum:2021-07-10:anyswap-v3-router-mpc-key-recovery-from-ecdsa-nonce-reuse": {
@@ -2054,6 +2594,16 @@
     "rule": "offchain",
     "reason": "FixedFloat is a custodial instant-exchange service, not a protocol. About 26.1m USD of Bitcoin and Ethereum was taken from its own service wallets; FixedFloat confirmed the theft on 2024-02-18 and, as with its 2024-03-31 repeat, attributed the entry to vulnerabilities in third-party services it depended on rather than to anything it had deployed onchain. Both SlowMist Hacked and DefiLlama classify the event as third-party/infrastructure key leakage. The movement of funds is EOA-to-EOA on the Ethereum leg and UTXO spends on the Bitcoin leg; no smart contract of FixedFloat's was executed, so there is no victim contract to name and no executed EVM code whose age could be measured. I could not obtain a spot-checkable attacker address for this incident from any primary source, and the exclusion does not depend on one: a custodial service compromised through its own infrastructure is outside the cohort whatever the addresses are."
   },
+  "ethereum:2024-02-20:eggx": {
+    "name": "EGGX claim contract reward draining",
+    "date": "2024-02-20",
+    "rule": "no-exploit",
+    "reason": "DeFiHackLabs' PoC (https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-02/EGGX_exp.sol, after PeiQi's post https://x.com/PeiQi_0/status/1759826303044497726) forks block 19252566, flash-borrows EGGX (ERC404 0xe2f95ee8b72ffed59bc4d2f35b1d19b909a6e6b3) from its Uniswap V3 pool 0x26bebb6995a4736f088d129e82620eba899b944f so that NFTs are minted to it, and calls check() on the unverified claim contract 0xfb35de57b117fa770761c1a344784075745f84f9 to collect rewards, estimating about 2 ETH. Onchain, the claim contract was funded with 1,000,000 EGGX by its deployer 0xa98378ed in 0xdc442c1c (block 19245309) and has paid out only twice, both by direct EOA calls to check() from holders of the NFTs checked (traced: ownerOf returns the caller for all six ids): 8,000 EGGX to 0x6cc140d5 in 0xfb8d6c51 (block 19245598) and 48,000 EGGX to 0x6d369b22 in 0xe07e5772 (block 19247293), both before the PoC's fork block. EGGX's ERC20Transfer logs show no other transfer out of the claim contract to the chain head, and it still holds 944,000 EGGX. No successful exploit transaction exists.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-02/EGGX_exp.sol",
+      "https://x.com/PeiQi_0/status/1759826303044497726"
+    ]
+  },
   "ethereum:2024-02-27:serenity-shield-sersh-metamask-wallet-key-leak": {
     "name": "Serenity Shield SERSH MetaMask wallet key leak",
     "date": "2024-02-27",
@@ -2066,6 +2616,17 @@
     "rule": "keys",
     "reason": "The Block (https://www.theblock.co/post/282972/remilia-founder-charlotte-fang-claims-he-was-hacked-as-treasury-is-drained-of-millions) and Unchained (https://unchainedcrypto.com/milady-founder-claims-hack-after-millions-in-eth-and-nfts-drained/) report that the Remilia treasury multisig's signer keys were all stored in one Bitwarden vault that the founder says malware compromised; about 490 ETH, 58k USDC and hundreds of Milady, Remilio and NFTX assets (about 6m USD at floor) were moved by transactions the stolen keys signed. Some observers suspected an inside job; either way no contract check was bypassed."
   },
+  "ethereum:2024-03-20:layerswap": {
+    "name": "LayerSwap domain hijack",
+    "date": "2024-03-20",
+    "rule": "offchain",
+    "reason": "Attackers took over LayerSwap's GoDaddy account and changed layerswap.io's DNS to serve a phishing site, which drained about 100k USD from about 50 users before LayerSwap regained the domain hours later and promised refunds (Cointelegraph, crypto.news). DefiLlama classifies it as a frontend DNS hijack. No LayerSwap contract was exploited; users signed transactions on a malicious website.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://cointelegraph.com/news/layerswap-website-hack-100k-loss",
+      "https://crypto.news/layerswap-domain-hijack-ends-100k-stolen-funds-to-be-refunded/"
+    ]
+  },
   "ethereum:2024-03-21:airdao-amb-eth-uniswap-liquidity-key-theft": {
     "name": "AirDAO AMB/ETH Uniswap liquidity key theft",
     "date": "2024-03-21",
@@ -2077,6 +2638,18 @@
     "date": "2024-04-01",
     "rule": "offchain",
     "reason": "CoinDesk (https://www.coindesk.com/markets/2024/04/02/bitcoin-lightning-exchange-fixedfloat-sees-suspicious-transfers-of-3m-to-ethereum-tron) and Web3 Is Going Great (https://www.web3isgoinggreat.com/?id=fixedfloat-hack-2) report that on 2024-04-01 about 3m USD of ETH, USDT, WETH, DAI and USDC left the custodial instant exchange's wallets to Ethereum and Tron addresses, which FixedFloat attributed to a vulnerability in a third-party service, by the same group as its February breach. Custodial wallets were emptied through compromised offchain access; no victim contract exists."
+  },
+  "ethereum:2024-04-09:xblast": {
+    "name": "xBlast project wallet drain",
+    "date": "2024-04-09",
+    "rule": "keys",
+    "reason": "xBlast said its main project wallet was compromised and the attacker dumped the wallet's XBL for about 22-23 ETH (about 84.5k USD), after which it redeployed XBL (PeckShield alert, ChainCatcher). DefiLlama classifies it as a hot-wallet key compromise; no contract defect has been reported. Sources disagree whether XBL was on Ethereum or Arbitrum; the cause excludes it either way.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://x.com/PeckShieldAlert/status/1777554725774446768",
+      "https://www.chaincatcher.com/en/article/2119927",
+      "https://quadrigainitiative.com/casestudy/xblastunauthorizedtokentransfer.php"
+    ]
   },
   "ethereum:2024-06-04:lykke-exchange-custodial-wallet-drain": {
     "name": "Lykke exchange custodial wallet drain",
@@ -2095,6 +2668,28 @@
     "date": "2024-06-22",
     "rule": "offchain",
     "reason": "CoinStats' incident report covered by DL News (https://www.dlnews.com/articles/people-culture/coinstats-issues-security-incident-report-on-june-attack/) and BleepingComputer (https://www.bleepingcomputer.com/news/cryptocurrency/coinstats-says-north-korean-hackers-breached-1-590-crypto-wallets/) says a socially engineered employee installed malware that gave suspected Lazarus actors access to CoinStats' AWS infrastructure, from which keys of 1,590 app-hosted wallets were used to drain about 2.2m USD. The victims are EOAs whose keys CoinStats held offchain."
+  },
+  "ethereum:2024-07-11:opsec": {
+    "name": "OpSec staking contract takeover",
+    "date": "2024-07-10",
+    "rule": "keys",
+    "reason": "OpSec's statement, quoted by the Quadriga case study, says 'a private key with access to make changes to the staking contract was compromised', which the attacker used to move the staking contract's ownership from a team wallet to its own and take staked OPSEC worth about 800k USD that it sold for about 59 ETH (about 182k USD). DefiLlama classifies it as a private-key compromise. The contract honoured its owner's authority; no code defect is reported.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://quadrigainitiative.com/casestudy/opsecstakingsecurityprivatekeybreach.php",
+      "https://ambcrypto.com/opsec-crypto-plummets-89-amid-security-breach-details-here/"
+    ]
+  },
+  "ethereum:2024-07-23:dydx-domain": {
+    "name": "dYdX v3 domain hijack",
+    "date": "2024-07-23",
+    "rule": "offchain",
+    "reason": "dYdX's post-mortem (https://www.dydx.xyz/blog/dns-nameserver-hijacking-postmortem) says attackers took control of the dydx.exchange domain at its registrar Squarespace and pointed its nameservers to a phishing copy of the v3 site; dYdX stated that the v3 smart contracts and funds were not compromised (BleepingComputer). DefiLlama classifies the 31k USD loss as a frontend DNS hijack.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.dydx.xyz/blog/dns-nameserver-hijacking-postmortem",
+      "https://www.bleepingcomputer.com/news/security/defi-exchange-dydx-v3-website-hacked-in-dns-hijack-attack/"
+    ]
   },
   "ethereum:2024-08-07:nexera-nxra-proxy-owner-credential-compromise": {
     "name": "Nexera NXRA proxy-owner credential compromise",
@@ -2166,7 +2761,12 @@
     "name": "R0AR staking contractor storage backdoor",
     "date": "2025-04-16",
     "rule": "privileged",
-    "reason": "R0AR's statement (https://www.theblock.co/press-releases/351357/1r0r-contract-exploited-by-external-developer-r0ar-responds-with-buyback-program) and SlowMist's April report (https://slowmist.medium.com/slowmist-monthly-security-report-april-estimated-losses-at-26-4-million-0f64e8a9f904) show a trusted external contractor deployed R0ARStaking with deployment-time storage writes inflating user.amount for his own address, then called the emergency withdrawal to take about 780k USD of ETH through Tornado Cash. The failing code was an author-planted backdoor, not a defect an outside caller could exercise."
+    "reason": "R0AR's statement (https://www.theblock.co/press-releases/351357/1r0r-contract-exploited-by-external-developer-r0ar-responds-with-buyback-program) and SlowMist's April report (https://slowmist.medium.com/slowmist-monthly-security-report-april-estimated-losses-at-26-4-million-0f64e8a9f904) show a trusted external contractor deployed R0ARStaking with deployment-time storage writes inflating user.amount for his own address, then called the emergency withdrawal to take about 780k USD of ETH through Tornado Cash. The failing code was an author-planted backdoor, not a defect an outside caller could exercise.",
+    "refs": [
+      "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-04/Roar_exp.sol",
+      "https://x.com/CertiKAlert/status/1912430535999189042",
+      "eip155:1:0xab2097bb3ce666493d0f76179f7206926adc8cec4ba16e88aed30c202d70c661"
+    ]
   },
   "ethereum:2025-04-27:quantmaster": {
     "name": "QuantMaster backdoor contract",
@@ -2225,6 +2825,17 @@
     "rule": "keys",
     "reason": "DefiLlama records classification 'Frontend & Infrastructure', technique 'Key Leaked via Infrastructure', 11.4m USD, across Ethereum, Arbitrum, Base and Solana. Garden is an intent-based cross-chain swap protocol whose solvers hold their own inventory and sign fills; the compromise was of a solver's operational infrastructure, so the attacker moved solver-owned capital with a stolen key rather than defeating any invariant of Garden's HTLC contracts. The Solana leg is outside eip155. This is a different event from the 2026-07-26 Garden database breach (450k USD), which DefiLlama lists separately. No Garden contract was drained by an attacker without the solver's key, so there is no defect-bearing victim contract; if a later postmortem shows the settlement contracts released escrowed user funds on a signature they should have rejected, the lead should be reopened."
   },
+  "ethereum:2025-11-20:dexmax-ai": {
+    "name": "Dexmax AI",
+    "date": "2025-11-20",
+    "rule": "offchain",
+    "reason": "GoPlus' alert as reported by TechFlow/KuCoin (https://www.kucoin.com/news/flash/dmt-airdrop-linked-to-theft-of-over-130-000-in-user-assets) and HashNews/KuCoin (https://www.kucoin.com/news/flash/over-1-000-dmt-airdrop-users-report-stolen-funds-goplus-issues-security-alert) says users claiming the DMT airdrop on Dexmax's site were induced to sign extra token authorizations, which were then used to move their assets (about $130k, bridged to Ethereum and sent mostly to HitBTC); the project's X account and website went offline. DefiLlama classifies it as token approval abuse. The losses came from approvals users were tricked into granting to the drainer, not from a defect in any contract the users meant to use; no source names a vulnerable contract.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://www.kucoin.com/news/flash/dmt-airdrop-linked-to-theft-of-over-130-000-in-user-assets",
+      "https://www.kucoin.com/news/flash/over-1-000-dmt-airdrop-users-report-stolen-funds-goplus-issues-security-alert"
+    ]
+  },
   "ethereum:2025-12-25:trust-wallet-browser-extension-2-68-malicious-release": {
     "name": "Trust Wallet browser extension 2.68 malicious release",
     "date": "2025-12-25",
@@ -2282,6 +2893,19 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "ethereum:2026-05-30:afi-protocol": {
+    "name": "AFI Protocol afiUSD vault",
+    "date": "2026-05-30",
+    "rule": "keys",
+    "reason": "AFI's post-mortem (https://x.com/afiprotocol_xyz/status/2072324266679259356, 2026-07-01) says an attacker posing as a security researcher sent a trojanised Foundry proof-of-concept (ffi = true and a malicious constructor in a modified OpenZeppelin ERC20.sol); running it gave a remote shell on a developer's machine, and about 4.5 hours later the attacker used that machine and its operator wallet privileges to send the transaction that drained about 483.8k USD from the afiUSD sub-vault, then swapped about 252k DAI to ETH and sent about 150 ETH to Tornado Cash. The drain was an authorised-key action from a compromised device, not a contract defect; BlockThreat week 27 (https://blockthreat.com/blockthreat-week-27-2026/) and the chains-project supply-chain list (https://github.com/chains-project/chains-project.github.io/blob/main/software-supply-chain-attacks-crypto.md) report the same.",
+    "refs": [
+      "https://x.com/afiprotocol_xyz/status/2061395851986247795",
+      "https://coinedition.com/afi-pauses-afiusd-vault-after-480k-mainnet-exploit/",
+      "https://api.llama.fi/hacks",
+      "https://x.com/afiprotocol_xyz/status/2072324266679259356",
+      "https://blockthreat.com/blockthreat-week-27-2026/"
+    ]
+  },
   "ethereum:2026-05-30:alephium-tokenbridge-forged-guardian-observations": {
     "name": "Alephium TokenBridge forged guardian observations",
     "date": "2026-05-30",
@@ -2303,6 +2927,15 @@
       "https://x.com/0xfluid/status/2061124908277538827",
       "https://www.kucoin.com/news/flash/defi-project-fluid-loses-215-000-after-reward-contract-exploited",
       "https://hacked.slowmist.io/",
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "ethereum:2026-06-03:gpu-net": {
+    "name": "GPU.NET",
+    "date": "2026-06-03",
+    "rule": "no-exploit",
+    "reason": "The only source is DefiLlama's hacks entry (GPU.NET, Ethereum, 10,600 USD, technique 'Unknown', no source link). No SlowMist, DeFiHackLabs (src/test/2026-06 has no GPU entry), news, auditor or X report of a GPU.NET exploit exists, CoinGecko lists no GPU.NET token, and the GPU token 0x1258d60b224c0c5cd888d37bbf31aa5fcfb7e870 belongs to NodeAI, so no exploited contract or transaction can be identified; the 2024-05-08 GPU self-transfer exploit on BSC (DeFiHackLabs 2024-05/GPU_exp.sol) is a different token.",
+    "refs": [
       "https://api.llama.fi/hacks"
     ]
   },
@@ -2385,6 +3018,15 @@
     "rule": "keys",
     "reason": "DefiLlama classifies the $387m loss as a CEX hot wallet key compromise across Ethereum, XRP, Tron and Zcash."
   },
+  "ethereum:2026-09-24:duelbits": {
+    "name": "Duelbits hot-wallet drain (September 2026)",
+    "date": "2026-09-24",
+    "rule": "keys",
+    "reason": "DefiLlama classifies the 7m USD Duelbits loss as a hot-wallet key compromise: unauthorized transfers from the casino's hot wallets on Ethereum, BSC, Bitcoin and Tron, with no contract involved. Distinct from the February 2024 Duelbits drain.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "ethereum:2026-09-27:dyorswap-fake-giwa-bridge": {
     "name": "DYORSwap fake GIWA chain bridge",
     "date": "2026-09-27",
@@ -2426,6 +3068,61 @@
     "refs": [
       "https://api.llama.fi/hacks",
       "https://x.com/binance/status/2115993361517891592"
+    ]
+  },
+  "ethereum:2026-11-18:peapods-finance": {
+    "name": "Peapods Finance deployer-key PEAS mint grant",
+    "date": "2026-11-18",
+    "rule": "keys",
+    "reason": "DefiLlama and Peapods: a suspected deployer-key compromise was used to grant minting permissions on the L2 PEAS contracts; the attacker minted PEAS, bridged it to Ethereum and sold it. Privileged calls made with a compromised key.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "ethereum:2026-11-19:fluidkey": {
+    "name": "Fluidkey stealth-address database breach",
+    "date": "2026-11-19",
+    "rule": "offchain",
+    "reason": "DefiLlama: an attacker exploited two vulnerabilities in Fluidkey's self-hosted SigNoz logging infrastructure to read user session tokens, then created and approved transfer requests and raised two-factor spending limits that the users' apps signed on unlock, taking about 1.6m USD from 52 accounts across six chains; spending keys and contracts were not compromised.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "ethereum:2026-11-21:chainflip-validator-signing": {
+    "name": "Chainflip vault withdrawals signed by the validator key",
+    "date": "2026-11-21",
+    "rule": "keys",
+    "reason": "DefiLlama: an attacker abused Chainflip's aggregate validator signing to authorize withdrawals of 122.86 BTC and 520 ETH, 3.25m USDC and 758k USDT from its vaults (about 12m USD); Chainflip identified a signing-key exposure. The Ethereum vault honored signatures from its key holders.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "ethereum:2026-11-21:cyber-bridge": {
+    "name": "Cyber Bridge Solana mint released from the Ethereum lockbox",
+    "date": "2026-11-21",
+    "rule": "keys",
+    "reason": "DefiLlama: the attacker used compromised LayerZero route-verifier signing authority to authorize forged cross-chain messages minting 5.213m unbacked CYBER on Solana, then bridged them back to redeem CYBER from the Ethereum lockbox (about 968k USD, sold for about 575 ETH). The lockbox released against messages the compromised verifier attested.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://hacked.slowmist.io/"
+    ]
+  },
+  "ethereum:2026-11-21:krystal": {
+    "name": "Krystal automated-order rerouting",
+    "date": "2026-11-21",
+    "rule": "offchain",
+    "reason": "DefiLlama and Krystal: an attacker compromised an internal Krystal service and modified users' automated orders to execute through a malicious contract, draining about 310k USD; Krystal fixed the service and reported its vaults and contracts unaffected.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "ethereum:2026-11-27:atoshi-bridge": {
+    "name": "Atoshi Bridge router upgrade by a compromised deployer",
+    "date": "2026-11-27",
+    "rule": "keys",
+    "reason": "DefiLlama: the attacker held Atoshi's deployer signing key and used its upgrade authority to point the Ethereum bridge router proxy at a malicious implementation that sent about 201m ATOS (sold for about 60.3k USD) to the attacker; an upgrade with the owner's key, not a code defect.",
+    "refs": [
+      "https://api.llama.fi/hacks"
     ]
   },
   "fantom:2023-07-06:multichain-mpc-seizure": {
@@ -2484,11 +3181,33 @@
     "rule": "non-evm",
     "reason": "Haven Protocol is a standalone CryptoNote/Monero fork with its own C++ daemon and ring-signature ledger; the 2021 exploit series minted unbacked xUSD/xAsset supply by abusing the offshore conversion and mint-validation logic in that daemon. DefiLlama records chain 'Haven', classification 'Token & Share Accounting', technique 'Infinite Mint', 8,187,000 USD, dated 2021-07-03, with language null (no Solidity involved). There is no eip155 chain, no contract address and no EVM transaction anywhere in the causal path, so cohort conditions 1 and 2 both fail."
   },
+  "hydration:2026-12-03:hydration-forged-zero-address-origin-wormhole-emitter": {
+    "name": "Hydration money market SPY price via forged address(0) EVM origin",
+    "date": "2026-12-03",
+    "rule": "non-evm",
+    "reason": "Hydration (Polkadot, EVM chain id 222222, Frontier) reported about 1,421 ETH (about 2.23m USD) drained from its Aave v3-fork money market; CertiK attributes it to an unauthorized Wormhole price message that set SPY to 2 billion USD. Chain data shows that the message was authorized through the chain runtime, not through an EVM defect. Substrate block 17710854 (2026-12-03 03:08:36 UTC) holds a signed extrinsic from AccountId 0x00…0080 (a small-order Ed25519 point) with signature R = 0x01 00…, s = 0, which verifies for any message under cofactored checking. It is the same forged signer used against CTC Chain the day before. It dispatches EVM call (pallet 0x5a, call 1) with source address(0) to the Wormhole price receiver proxy 0x3b6e3469d8e64e306f235838e0fdf7b4d60a39ce (implementation 0x0d172fbdb1c3387985dce31ed8e1381fdaee7ceb, whose owner() is address(0)), running setAuthorizedEmitter(30, attacker EOA 0x0da7a527940cddfd8c4e6abfe671f07d41769f21). authorizedEmitters(30) is zero at block 17710853 and the attacker from 17710854, and no Ethereum transaction targets the receiver in that block. The attacker then published a genuine Wormhole message from its own EOA on Base (emitter chain 30) and delivered the guardian-signed VAA with receiveMessage in EVM tx 0xdd6a23b92939b64695a9f56f1d2a1f854cc853410bf94695278b95ba046b777d (block 17711061). That pushed SPY/USD source 0x802893c9cdd5aac833e52783df39e572fe8f8538 to 2e17 (8 decimals), and AaveOracle 0xad33c0f0 getAssetPrice(SPY) went from 73,896,235,349 to 2e17. Borrows of every reserve against SPY collateral followed from 0x282cfd00eb8ba0f89b23a60f27a63e30392f355b60cec9bc2213a1198e462a03 (block 17711068) on Pool 0x1b02e051683b5cfac5929c25e84adb26ecf87b38. The receiver checked the emitter as designed. The only gate passed improperly was its owner check, and that was passed by an address(0) caller that the node runtime accepted from a forged Substrate signature. The defect is node runtime software, as in the CTC Chain exclusion. Hydration says the remaining affected funds are frozen onchain.",
+    "refs": [
+      "https://www.cryptotimes.io/2026/12/03/hydration-exploit-fake-wormhole-price-feed-lets-hacker-drain-2-23m-in-eth/",
+      "https://www.chaincatcher.com/en/article/2309887",
+      "https://blockonomi.com/hydration-exploit-prompts-bounty-offer-after-2-23-million-loss/",
+      "eip155:222222:0xdd6a23b92939b64695a9f56f1d2a1f854cc853410bf94695278b95ba046b777d",
+      "eip155:222222:0x282cfd00eb8ba0f89b23a60f27a63e30392f355b60cec9bc2213a1198e462a03"
+    ]
+  },
   "hyperevm:2026-04-25:purrlend-admin-multisig-bridge-role-grant": {
     "name": "Purrlend admin multisig bridge-role grant",
     "date": "2026-04-25",
     "rule": "keys",
     "reason": "Purrlend's disclosure (https://x.com/purrlend/status/2049807764944458094), reported by Bitget News (https://www.bitget.com/news/detail/12560605393515), attributes the about 1.52m USD loss to a breach of its 2-of-3 admin multisig, which about eight hours earlier raised caps and granted an unknown address the Aave-style bridge role, whose unbacked-mint privilege then drained pools on HyperEVM (about 1.2m USD) and MegaETH (about 324k USD). The pool code honored a role the admin multisig validly granted; the grant was the attack itself."
+  },
+  "hyperevm:2026-11-07:liquidcore": {
+    "name": "LiquidCore deployer-key pool upgrades",
+    "date": "2026-11-07",
+    "rule": "keys",
+    "reason": "DefiLlama: an attacker compromised a LiquidCore deployer wallet and used its upgrade privileges to modify two HyperEVM pool contracts, draining about 137k USD of USDT0, WHYPE and UETH.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
   },
   "hyperliquid:2025-11-12:hyperliquid-popcat-order-book-manipulation-hlp-bad-debt": {
     "name": "Hyperliquid POPCAT order-book manipulation HLP bad debt",
@@ -2503,6 +3222,24 @@
     "reason": "Papertrade prices its 1,000x perpetuals at the midpoint of Hyperliquid's best bid and ask against a passive USDC pool. On launch day one trader moved Hyperliquid's ETH book while holding large Papertrade positions, netting about 1.28m USD over 305 trades; Papertrade attributed it to loose launch open-interest caps and tightened them. The loss came from trading against a manipulable external order-book price within the venue's risk limits, not from a defect in executed EVM code.",
     "refs": [
       "https://www.theblock.co/news/defi/2026-10-11-trader-nets-1-28-million-on-new-1000x-exchange-papertrade-by-moving-hyperliquids-eth-prices-418239"
+    ]
+  },
+  "hyperliquid:2026-11-14:hyprearn-perps": {
+    "name": "HyprEarn API agent trading",
+    "date": "2026-11-14",
+    "rule": "non-evm",
+    "reason": "DefiLlama: unauthorized trades through HyprEarn's Hyperliquid API agent wallets on HyperCore; cause and loss undisclosed.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "hyperliquid:2026-11-20:wagyu-xmr1": {
+    "name": "Wagyu XMR1 deployer key leak",
+    "date": "2026-11-20",
+    "rule": "keys",
+    "reason": "DefiLlama: Wagyu's XMR1 deployer signing key leaked from third-party hosting; the attacker moved 5.2m XMR1 and sold about 370k into Hyperliquid's spot order book for 13.51m USD.",
+    "refs": [
+      "https://api.llama.fi/hacks"
     ]
   },
   "initia:2026-10-23:initia-unbacked-ausd-mint": {
@@ -2522,6 +3259,15 @@
     "date": "2026-08-28",
     "rule": "non-evm",
     "reason": "The DefiLlama hacks API entry (https://api.llama.fi/hacks, name Virtue, date 1787875200, 894,500 USD) lists chain [\"Iota\"] and language \"Move\", and DefiLlama protocol 6455 (slug virtue, app.virtue.money) lists chains [\"IOTA\"], i.e. IOTA Rebased Move rather than IOTA EVM."
+  },
+  "kava:2026-11-14:kava-lend": {
+    "name": "Kava Lend BUSD interest index",
+    "date": "2026-11-14",
+    "rule": "non-evm",
+    "reason": "DefiLlama: an arithmetic flaw in Kava Lend's BUSD market inflated its supply interest index about 243,000-fold, letting attackers borrow about 53.9m KAVA (3.7m USD); Kava Lend is a Cosmos SDK module, not EVM code.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
   },
   "kiichain:2026-08-22:kiichain-cosmos-evm-staking-precompile-underflow": {
     "name": "KiiChain Cosmos EVM staking precompile underflow",
@@ -2547,6 +3293,24 @@
     "date": "2026-09-06",
     "rule": "non-evm",
     "reason": "DefiLlama records a $320m unbacked cross-chain mint on the Liquid Bitcoin sidechain, which runs no EVM."
+  },
+  "litecoin:2026-12-01:electrum-ltc": {
+    "name": "Electrum-LTC transaction substitution",
+    "date": "2026-12-01",
+    "rule": "non-evm",
+    "reason": "DefiLlama: malicious Electrum-LTC servers substituted unconfirmed transactions and the wallet's RBF flow signed attacker payments; wallet software on Litecoin.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "lukso:2026-11-18:lukso-universal-profile-recovery": {
+    "name": "LUKSO Universal Profile recovery service",
+    "date": "2026-11-18",
+    "rule": "offchain",
+    "reason": "DefiLlama and LUKSO: a vulnerability in the backend of LUKSO's email-based Universal Profile recovery service let the attacker add its own controller key to about 300 profiles and withdraw about 1.4m LYX; LUKSO confirmed the chain and the Universal Profile contracts were unaffected.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
   },
   "mantra:2026-08-20:mantra-chain-cosmos-evm-underflow": {
     "name": "MANTRA Chain Cosmos EVM module underflow",
@@ -2673,6 +3437,33 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "offchain:2026-11-02:mercado-bitcoin": {
+    "name": "Mercado Bitcoin exchange wallets",
+    "date": "2026-11-02",
+    "rule": "offchain",
+    "reason": "DefiLlama: attackers compromised a system at the Mercado Bitcoin exchange and moved over 40m USD from exchange wallets on many chains; exchange infrastructure, no contract defect.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "offchain:2026-11-06:keplr-web3auth": {
+    "name": "Keplr social-login wallets exposed by Web3Auth",
+    "date": "2026-11-06",
+    "rule": "offchain",
+    "reason": "DefiLlama: a vulnerability in Web3Auth's legacy infrastructure exposed the private keys of Keplr wallets created with Google or Apple login, and attackers sent transactions from them; the CALC treasury loss (26.9k USD) on 2026-11-19 is part of the same compromise.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "offchain:2026-11-16:optimizely-script-injection": {
+    "name": "Optimizely script injection (OPTIMJACK)",
+    "date": "2026-11-16",
+    "rule": "offchain",
+    "reason": "DefiLlama: malicious JavaScript injected through Optimizely's web experimentation platform swapped payment addresses on 178 organizations' sites, redirecting about 2,260 USD of payments.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "optimism:2022-06-05:optimism-wintermute-counterfactual-safe-takeover": {
     "name": "Optimism Wintermute counterfactual Safe takeover",
     "date": "2022-06-05",
@@ -2769,6 +3560,15 @@
       "https://x.com/PolymarketTrade/status/2115874609014726842"
     ]
   },
+  "polygon:2026-11-18:rnt-lend-reental": {
+    "name": "RNT Lend (Reental) aToken proxy upgrades",
+    "date": "2026-11-18",
+    "rule": "keys",
+    "reason": "DefiLlama: an attacker used a privileged Reental administrator account to upgrade RNT Lend's USDT0 and USDC aToken proxies to malicious implementations allowing unrestricted withdrawals (MEV bots then drained about 455k USD) and pulled another 500k USD from Reental wallets and Safes; the upgrades were made with the admin's keys, not through a code defect.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "qubic:2026-10-17:qubic-weak-key-generation": {
     "name": "Qubic weak key generation",
     "date": "2026-10-17",
@@ -2816,6 +3616,15 @@
     "reason": "SlowMist reports that Long's custodial bridge keeper released 46.7928 WETH (about $118k) from its Robinhood Chain vault after a third-party RPC fed it fabricated Arc withdrawal events; no onchain contract or key was breached, the keeper was halted and verification rebuilt, and the vault was refilled the same day. The failure is in offchain keeper infrastructure.",
     "refs": [
       "https://hacked.slowmist.io/"
+    ]
+  },
+  "robinhood:2026-09-20:bv-7x": {
+    "name": "BV-7X team-wallet phishing approvals",
+    "date": "2026-09-20",
+    "rule": "keys",
+    "reason": "DefiLlama: two BV7X team wallets signed phishing approvals (Permit2 and an unlimited allowance) that let an attacker move about 6.18m BV7X and, 27 days later, 149m BV7X; the token contracts worked as designed for the approvals the owners granted.",
+    "refs": [
+      "https://api.llama.fi/hacks"
     ]
   },
   "rocket:2026-09-05:rocket-perp-illiquid-market-self-trading": {
@@ -3098,6 +3907,33 @@
       "https://hacked.slowmist.io/"
     ]
   },
+  "solana:2026-11-21:cyberconnect": {
+    "name": "CyberConnect unbacked CYBER on Solana",
+    "date": "2026-11-21",
+    "rule": "keys",
+    "reason": "DefiLlama lists the CYBER mint on Solana separately; it is the same compromised LayerZero route-verifier signing authority as ethereum:2026-11-21:cyber-bridge.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "solana:2026-11-24:bullpen": {
+    "name": "Bullpen beta accounts",
+    "date": "2026-11-24",
+    "rule": "non-evm",
+    "reason": "DefiLlama: unauthorized transfers of about 2.57m USD from Solana wallets whose keys had been imported into Bullpen beta profiles; Solana wallets and an offchain access vector.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "solana:2026-11-27:diversifi": {
+    "name": "DiversiFi price-update infrastructure",
+    "date": "2026-11-27",
+    "rule": "non-evm",
+    "reason": "DefiLlama: an outdated dependency gave the attacker DiversiFi's off-chain price-update infrastructure, which drained about 353k USD from Solana portfolio vaults.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "stacks:2024-04-11:zest-protocol-clarity-duplicate-collateral-exploit": {
     "name": "Zest Protocol Clarity duplicate-collateral exploit",
     "date": "2024-04-11",
@@ -3242,11 +4078,29 @@
     "rule": "non-evm",
     "reason": "Cointelegraph (https://cointelegraph.com/news/terra-defi-project-terraport-suffers-2m-hack-days-after-launch) and Unchained (https://unchainedcrypto.com/terra-classic-dex-loses-2-million-in-exploit-days-after-launch/) report that Terraport's developer wallet changed the code of three liquidity-provision contracts hours before the DEX's pools were emptied of about 15.1bn LUNC, 9.4m USTC and 9.1m TERRA (about 2m USD), and the TerraCVita validator later called it an insider job. The contracts are CosmWasm contracts on Terra Classic, outside eip155, and the change was privileged."
   },
+  "terra-classic:2026-10-20:garudadefi": {
+    "name": "GarudaDefi",
+    "date": "2026-10-20",
+    "rule": "non-evm",
+    "reason": "DefiLlama: breaches of Garuda DeFi's CW20 and NFT staking, governance and treasury on Terra Classic through compromised developer wallets.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "terra:2024-07-30:terra-ibc-hooks-reentrancy-drain": {
     "name": "Terra IBC hooks reentrancy drain",
     "date": "2024-07-30",
     "rule": "non-evm",
     "reason": "Range Security's analysis (https://www.range.org/blog/terra-ibc-hooks-exploit-analysis) and The Block (https://www.theblock.co/post/308440/attacker-exploits-ibc-hooks-vulnerability-to-steal-tokens-on-terra-blockchain) show the attacker exploited an ibc-go/IBC-hooks reentrancy, patched upstream in April 2024 but reintroduced by Terra's June upgrade to a custom ibc-go 7.3.1, to drain CosmWasm contracts of about 60m ASTRO, 3.5m USDC, 500k USDT and 2.7 BTC (about 6.4m USD) until validators halted the chain at height 11430400. The defect is in the Cosmos SDK chain software, outside eip155."
+  },
+  "thorchain:2026-11-11:rujira-ccl": {
+    "name": "Rujira CCL strategy skew",
+    "date": "2026-11-11",
+    "rule": "non-evm",
+    "reason": "DefiLlama: a skew-calculation flaw in Rujira's CosmWasm concentrated-liquidity strategy on THORChain cost about 200k USD.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
   },
   "ton:2026-05-11:tac-bridge-ton-side-counterfeit-jetton-deposits": {
     "name": "TAC bridge TON-side counterfeit jetton deposits",
@@ -3293,6 +4147,15 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "unknown:2025-08-10:symbiosis-cross-chain-swap-infrastructure": {
+    "name": "Symbiosis cross-chain swap infrastructure",
+    "date": "2025-08-10",
+    "rule": "market",
+    "reason": "The 5.27m USD figure is an estimate from Li et al., 'The Walls Have Ears: Unveiling Cross-Chain Sandwich Attacks in DeFi' (arXiv:2511.15245), which applies a heuristic detector to two months of Symbiosis transfers (2025-08-10 to 2025-10-10): searchers read the destination swap parameters that Symbiosis emits on the source chain and sandwich the destination-chain swap before the relayer submits it. The victims' swaps executed within their own slippage bounds and the contracts behaved as designed; the loss is MEV extracted through market trades around user orders, not a defect exercised by a single exploit transaction.",
+    "refs": [
+      "https://arxiv.org/abs/2511.15245"
+    ]
+  },
   "unknown:2026-04-11:zerion": {
     "name": "Zerion internal hot wallets drained after employee device compromise",
     "date": "2026-04-11",
@@ -3303,6 +4166,28 @@
       "https://cointelegraph.com/news/north-korean-hackers-use-ai-enabled-social-engineering-latest-attack",
       "https://hacked.slowmist.io/",
       "https://api.llama.fi/hacks"
+    ]
+  },
+  "unknown:2026-11-12:edel-finance": {
+    "name": "Edel Finance EDEL theft",
+    "date": "2026-11-12",
+    "rule": "no-exploit",
+    "reason": "No onchain exploit could be located. SlowMist (2026-11-12, attack method Unknown) and DefiLlama (Protocol Logic / Unknown, $300k) report only Edel's own statement that about $300k of EDEL tokens were stolen and sold; Edel's post of 2026-11-29 (x.com/edeldotfinance/status/2127021248500912597, read via api.fxtwitter.com) says the tokens were stolen 'while raising funds for Edel', calls it avoidable and promises a post-mortem that is not published as of 2026-12-03, and Coingabbar lists the method as undisclosed. Scans of EDEL (0xbf59dbc1 on Ethereum and BSC, 0xfb31f85a on Base) transfers for 2026-11-10..14 found no contract drain, only ordinary transfers and bridge mints. The wording points to the loss of team-held tokens in a fundraising process rather than a contract defect; reopen if the post-mortem names one.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://hacked.slowmist.io/",
+      "https://x.com/edeldotfinance/status/2127021248500912597",
+      "https://www.coingabbar.com/en/edel-finance-news-edel-theft-spot-markets-audit"
+    ]
+  },
+  "unknown:2026-11-26:cryptio": {
+    "name": "Cryptio accounting platform intrusion",
+    "date": "2026-11-26",
+    "rule": "offchain",
+    "reason": "SlowMist Hacked: an attacker gained access to the crypto accounting platform Cryptio and attempted to move customer assets with exchange and custody API keys that customers had connected. Cryptio found every attempt failed and no assets lost. It was an intrusion into an offchain service, with no onchain contract involved and no loss.",
+    "refs": [
+      "https://hacked.slowmist.io/",
+      "https://www.linkedin.com/posts/security-incident-this-is-an-urgent-message-share-7530211484895928320-5HBL/"
     ]
   },
   "venom:2026-07-26:chainconnect-venom-callback-sender-check": {
@@ -3352,6 +4237,16 @@
       "https://hacked.slowmist.io/"
     ]
   },
+  "zetachain:2024-09-20:ocelotdex": {
+    "name": "OcelotDex infinite mint on ZetaChain",
+    "date": "2024-09-20",
+    "rule": "no-loss",
+    "reason": "DefiLlama's hacks feed (https://api.llama.fi/hacks) carries two OcelotDex entries for 2024-09-20 (defillamaId 4095, chain listed as Ethereum, no source): one for 980,000 USD whose description is Shezmu's incident word for word (\"Shezmu's vault contract vulnerability allowed unauthorized minting of ShezUSD ... drain $4.9M. After negotiation, 80% was recovered\"), and a 4.9m USD copy rewritten as an OcelotDex infinite mint. Shezmu's 2024-09-20 ShezUSD mint is already recorded as incidents/1/0x871ce0518bef66595ad5885a07d5699cbc71bffa7f8be732fc2565d087cb78ad.json. OcelotDex itself is a Uniswap V2 fork on ZetaChain (chain 7000) whose factory 0xA26E383c04013fB43F9E0b9F7903431d12FEa6d6 (from DefiLlama's uniswapV2 registry, https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/registries/uniswapV2.js) has only 3 pairs (WZETA/ETH.ETH 0xA5A2C057, BNB.BSC/WZETA 0xf7caEd12, BTC.BTC/WZETA 0x471bf218), all with dust reserves (https://zetachain-evm.blockpi.network/v1/rpc/public), and DefiLlama's TVL for it (https://api.llama.fi/protocol/ocelotdex) peaked at 86 USD (2024-02-06) and was 12-17 USD from 2024-09-10 to 2024-10-01. No source names an OcelotDex mint contract or exploit transaction, and the protocol never held 1,000 USD that could be lost.",
+    "refs": [
+      "https://api.llama.fi/hacks",
+      "https://api.llama.fi/protocol/ocelotdex"
+    ]
+  },
   "zigchain:2026-08-29:permapod": {
     "name": "Permapod",
     "date": "2026-08-29",
@@ -3361,11 +4256,29 @@
       "https://api.llama.fi/hacks"
     ]
   },
+  "zigchain:2026-11-30:permapod": {
+    "name": "Permapod lending (November 2026)",
+    "date": "2026-11-30",
+    "rule": "non-evm",
+    "reason": "DefiLlama: Permapod's lending protocol on ZIGChain, a Cosmos chain, was exploited and block production halted; distinct from the August 2026 entry.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
   "zilliqa:2026-10-27:zilliqa-x-bridge-key-compromise": {
     "name": "Zilliqa X-Bridge key compromise",
     "date": "2026-10-27",
     "rule": "keys",
     "reason": "DefiLlama: key compromise affecting Zilliqa's X-Bridge and ZRC2 proxy contracts (zUSDT, SEED, kUSD, Zoge) on Zilliqa; the Zilliqa EVM network is reported unaffected and operational keys are being rotated.",
+    "refs": [
+      "https://api.llama.fi/hacks"
+    ]
+  },
+  "zklighter:2026-11-16:lighter-api-key-nonce-reuse": {
+    "name": "Lighter trader API keys recovered from reused nonces",
+    "date": "2026-11-16",
+    "rule": "keys",
+    "reason": "DefiLlama: an external trading firm's custom signer reused nonces, so its Lighter API keys were recovered from public signatures and used to move about 10.39m USDC through a public pool; Lighter reported its contracts were not compromised.",
     "refs": [
       "https://api.llama.fi/hacks"
     ]

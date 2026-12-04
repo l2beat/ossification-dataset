@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "The Standard",
+  "name": "The Standard SmartVaultV2.swap with amountOutMinimum 0 strips minted vault collateral",
+  "summary": "The Standard's SmartVaultV2 lets a vault owner mint EUROs against deposited collateral and swap that collateral through the Uniswap V3 router with swap(), which sends exactInputSingle with amountOutMinimum 0 and never re-checks that the vault still covers its minted EUROs. The attacker 0x09ed480f created a WBTC/PAXG 0.3% pool 0x29046f8f holding only its own dust liquidity, flash-borrowed 10 WBTC, opened vault 0x2e9f9cc4 through SmartVaultManagerV2 0xba169cce, deposited the WBTC, minted 290,000 EUROs and called swap(WBTC, PAXG, 10 WBTC). The vault's 9.95 WBTC went into the attacker's pool for 1e-7 PAXG, and the attacker took it back by removing its liquidity, leaving the minted EUROs unbacked. It sold 10,000 EUROs for USDC.e in the same transaction and 37,180 more later. A copycat, 0x85d231c2, repeated the trick through the same pool 15 hours later and minted 210,000 EUROs.",
+  "targets": [
+    {
+      "address": "0xcf0cff5283ca10cb44a68417165530b5e8cffa14",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0x2d93c6695936bb4ffc5546192155dc80d86e91aaa2563b07114b3b919ef76290"
+      }
+    }
+  ],
+  "campaign": [
+    "eip155:42161:0xc9651456e8f6603af3c128354dde0dfe99c6df7563c2b898af607f0e9c217201"
+  ],
+  "loss": {
+    "usd": 52122.2,
+    "assets": [
+      {
+        "token": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+        "symbol": "USDC.e",
+        "amount": "49036.447822",
+        "usd": 49095.92
+      },
+      {
+        "token": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+        "symbol": "WETH",
+        "amount": "1.598661206555205387",
+        "usd": 3026.28
+      }
+    ]
+  },
+  "refs": [
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2023-11/TheStandard_io_exp.sol",
+    "https://twitter.com/Phalcon_xyz/status/1721807569222549518",
+    "https://twitter.com/CertiKAlert/status/1721839125836321195",
+    "https://api.llama.fi/hacks",
+    "https://arbiscan.io/address/0xcf0cff5283ca10cb44a68417165530b5e8cffa14#code",
+    "eip155:42161:0xb08633c44d5f7c6fc10ad5685642c54e97900165bd1d64a1d003c99d1eec9a4b"
+  ],
+  "notes": [
+    "Target: vaults run their own code, created by the manager's SmartVaultDeployerV2 with new SmartVaultV2(...). The exploited vault 0x2e9f9cc4 was created inside the anchor, so it has no code before the exploit; the target is the deployer 0xcf0cff52, which the anchor executed (manager mint() calls deploy(), selector 0xd9181cd3) and whose embedded creation code is the defective SmartVaultV2 (verified source; swap() passes amountOutMinimum: 0).",
+    "Reset: SmartVaultManagerV2 (proxy 0xba169cce, implementation 0x4a8d1b11 since upgrade 0x2707a64d at block 139677182) reads its vault deployer from storage slot 206 (0xce). The Standard's 0xf9d85965 deployed deployer 0x0f24a669 (0xdb247ddf, block 139677153) and pointed slot 206 at it at block 139677209, then deployed 0xcf0cff52 (0xaa827706, block 139682093) and pointed slot 206 at it in 0x2d93c669 (setSmartVaultDeployer, block 139682103, 2023-10-11). Both deployers embed the same SmartVaultV2.swap; the earlier deployer 0x53509ef0 was in place before. The route change to 0xcf0cff52 is the latest change that made the manager create vaults with the exploited code (rule 7), and slot 206 still pointed at it at the anchor. Aging from the manager upgrade would add about 1,300 seconds.",
+    "Earliest exploit: the manager emitted VaultDeployed for 165 vaults from its deployment to the anchor. Every token and internal ETH transfer of each vault before the anchor was pulled from Arbiscan: only three ERC-20 swaps left a vault (0x3ae69275, 0xee7bd4ba, 0x6cde17d9, each WBTC to WETH through the WBTC/WETH pool 0x149e36e7 at market, at most 0.006 WBTC) and five ETH swaps of at most 0.2 ETH; none minted against swapped-out collateral. The anchor is the first swap through a pool the swapper controlled.",
+    "Campaign: the copycat contract 0x8d74703d (sender 0x85d231c2) flash-borrowed 8 WBTC from Balancer in 0xc9651456 (block 147935117), opened vault 0x0a7af1dc, minted 210,000 EUROs and swapped 7.96 WBTC of collateral through the attacker's pool 0x29046f8f. The pool has no other transfers. The nine other vaults the manager created after the anchor up to block 150,000,000, through the same deployer, show no swaps.",
+    "Loss: the collateral that left the vaults was the attackers' own flash-borrowed WBTC, which they took back, so the victims are the holders and liquidity providers of the 500,000 EUROs minted without backing. EUROs liquidity could not absorb them (DefiLlama's EUROs price fell from $1.044 at the anchor to $0.836 72 minutes later), so they are valued at what the attackers realised (rule 12): 10,435.74 USDC.e from the EUROs/USDC.e pool 0xc9aa2feb in the anchor and 38,600.71 USDC.e for 37,000 EUROs through ParaSwap (0x10d2c402); 0.0915 WETH from selling the TST bought with 180 EUROs (0x1834b602, 0xe8da4039, 0x327b8a56); and the copycat's 1.5071 WETH from its 210,000 EUROs, sold through TST (0xc9651456). USDC.e and WETH are priced at DefiLlama at each sale. The 1,923.52 USDC.e the anchor spent buying WBTC for fees is not subtracted (rule 11), nor are the 242,845.62 EUROs the attacker returned to The Standard's deployer on 2023-11-08 (0xb08633c4). Not counted: 2.41 USDC.e and 1,975 TST (sold for 0.013 WETH) collected from the attacker's EUROs liquidity positions. DefiLlama's $290,000 is the face value of the anchor's mint."
+  ]
+}

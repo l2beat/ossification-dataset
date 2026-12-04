@@ -1,0 +1,40 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "LPMine",
+  "name": "LPMine extractReward resets the wrong accrual clock and prices rewards from the pair's live balance",
+  "summary": "LPMine 0x6bbef6df pays WTO and ZF rewards on staked LP from getCanClaimed, which values a position from the LP pair's current USDT balanceOf and accrues it from the position's own reward clock (coarRewardTime for a ZF LP stake), while extractReward(tokenId) only resets the clock of the reward token claimed (wtoRewardTime for tokenId 1). After staking 348.71 USDT of ZF/USDT LP (tokenId 2) through its contract 0x0557f67b (0x11c1ef2c), the attacker 0x593749d5 flash-borrowed 5m USDT, transferred it into the ZF/USDT pair 0xbe2f4d0c to inflate the stake's value and called extractReward(1) 804 times in one transaction, each call paying the full WTO accrued since the stake from LPMine's reward pool 0x3200be83; it took 379.52m WTO, sold it into the WTO/USDT pair 0x6f9070d4 for 26,630 of its 41,666 USDT, skimmed its 5m USDT back and repaid the loan.",
+  "targets": [
+    {
+      "address": "0x6bbef6df8db12667ae88519090984e4f871e5feb",
+      "reset": {
+        "kind": "config",
+        "tx": "0x02528da4bedbac24fd7e25725a6398f7ca36c1ea032866e1d63b9b6e77ff2e0a",
+        "address": "0x6bbef6df8db12667ae88519090984e4f871e5feb",
+        "slot": "0xb7c774451310d1be4108bc180d1b52823cb0ee0274a6c0081bcaf94f115fb96d"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 26710.13,
+    "assets": [
+      {
+        "token": "0x692097f0d3bd0dfbbbbb0ee35000729f05d598f5",
+        "symbol": "WTO",
+        "amount": "379518570.318721416823223352",
+        "usd": 26710.13
+      }
+    ]
+  },
+  "refs": [
+    "https://x.com/TenArmorAlert/status/1877030261067571234",
+    "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2025-01/LPMine_exp.sol",
+    "eip155:56:0x11c1ef2c61f5a2e41d570a1547d2d891bf916853ddd94e32097e86bcdd21cb4c",
+    "eip155:56:0xf33f40ee0da9edebdb5cb463b37ef55df38e09690d7f68e333cf4a63046dd4cd"
+  ],
+  "notes": [
+    "LPMine is verified and not upgradeable. The owner listed WTO as tokenId 1 (addToken, 0xade546d7, block 45405018) and ZF as tokenId 2 (0x02528da4, block 45405120) after deployment (0x553e6533, block 45404983); the exploit staked under the ZF listing and claimed WTO, so the later listing sets the age (rule 8, market listing), about 6.3 days before the anchor. Later owner calls only set the referral level fees (0xdf1ef55b) and lowered monthFee from 10 to 7 (0xd7629df7, block 45432456), which scale the rewards and the loss (rule 8).",
+    "Anchor: 0x11c1ef2c (block 45583892), the source's first transaction, only staked the LP (partakeAddLp(2, ...), binding LPMine's deployer 0x114faa79 as referrer) and moved nothing out of LPMine, so it is a reference; the rewards were drained in 0x00c5a772 (block 45586331). 0xf33f40ee swapped the 24,281.50 USDT profit to BNB.",
+    "Earlier exploits and campaign: LPMine emitted 1,170 ReceiveRewird events from deployment to its last at block 47168911, in 367 transactions; 0x00c5a772 is the only one with more than one claim, and every other claim paid at most 27.9m ZF or 0.3m WTO with the usual referral fan-out.",
+    "Loss: the reward pool 0x3200be83 paid 402.29m WTO, 379.52m to the attacker and 22.77m as referral reward to LPMine's own deployer 0x114faa79, which is not counted. The attacker sent 368.13m of its WTO into the WTO/USDT pair and 11.39m to 0xa6184d66, and its sale took 26,630.24 USDT (26,710.13 USD at DefiLlama) of the pair's 41,666 USDT, so the attacker's 379.52m WTO is valued at what it realised (rule 12). The ZF/USDT pair's 151.26 USDT net outflow in the transaction is the attacker selling back the ZF it bought in 0x11c1ef2c, not a loss. TenArmor and DeFiHackLabs report about 24k USD, the attacker's net profit."
+  ]
+}

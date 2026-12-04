@@ -1045,8 +1045,8 @@
     "tx": "0xe4c1aeacf8c93f8e39fe78420ce7a114ecf59dea90047cd2af390b30af54e7b9",
     "protocol": "SBR",
     "name": "SBR failed balance hook zeroes the sender",
-    "summary": "The unverified SBR token takes each sender's balance from an external hook (0xaca4263f) and, when the hook call reverts, writes the caught failure as a zero sender balance. The attacker called skim on the SBR/WETH pair, whose zero-amount self-transfer made the hook revert and erased the pair's SBR balance, then sent it 1 wei of SBR, synced, and sold 54.8e9 wei of SBR for the pair's 8.495 WETH.",
-    "lossUsd": 18434.13,
+    "summary": "The unverified SBR token takes each sender's balance from an external hook (0xaca4263f) and, when the hook call reverts, writes the caught failure as a zero sender balance. The attacker called skim on the SBR/WETH pair, whose zero-amount self-transfer made the hook revert and erased the pair's SBR balance, then sent it 1 wei of SBR, synced, and sold 54.8e9 wei of SBR for the pair's 8.495 WETH. 312 blocks later another attacker ran the same sequence against SamPrisonman (SAM) 0xddf309b8, a sibling token of the same deployer cluster with hook 0x79114258 of the same code, and took its pair's 6.579 WETH.",
+    "lossUsd": 32671.93,
     "codeAgeSeconds": 4236,
     "exploit": {
       "block": 21991722,
@@ -1064,7 +1064,7 @@
       "index": 52,
       "timestamp": 1741306607
     },
-    "claimsSha256": "79b49682755121fdf80a981ac9ae6f5d6cdb09fbca728e6f3d672a85f432c618"
+    "claimsSha256": "f5ba73a22f6f90b01a5b78a3279e71553905614692c78788f4f5b4123b0d3d10"
   },
   {
     "id": "eip155:56:0xff5515268d53df41d407036f547b206e288b226989da496fda367bfeb31c5b8b",
@@ -1338,6 +1338,33 @@
       "timestamp": 1689681410
     },
     "claimsSha256": "91998e7463529da2ca0a42580e281a90850479c26a8fe690f4d7537ff3e1d140"
+  },
+  {
+    "id": "eip155:56:0x729c502a7dfd5332a9bdbcacec97137899ecc82c17d0797b9686a7f9f6005cb7",
+    "chainId": 56,
+    "tx": "0x729c502a7dfd5332a9bdbcacec97137899ecc82c17d0797b9686a7f9f6005cb7",
+    "protocol": "H2O",
+    "name": "H2O pays reward tokens on every transfer out of its pair, including skims",
+    "summary": "H2O 0xe9c4d4f0's transfer() runs _calulate(to, amount) whenever the H2O/USDT pair 0x42717781 is the sender: it mints O2 0x6ac860ae or H2 0xd061a395 worth up to 5% of the amount, choosing between them with keccak(block.timestamp, msg.sender, previous blockhash), and once the recipient holds both it burns them and pays out H2O from the token contract's own 100m reserve. skim() is a transfer from the pair, so sending H2O to the pair and skimming it back earns rewards without trading. The attacker 0x8842dd26's contract 0x03ca8b57 flash-borrowed 100,000 USDT, bought 66.56m H2O and ran 51 transfer-and-skim rounds, accruing 169.7m O2 (0x729c502a); after two attempts that reverted on the wrong random outcome, it repeated the loop when the draw minted H2 (0x994abe79), receiving 83.28m H2O from the reserve, and sold it for 22,738 USDT of the pair's USDT. Three hours later 0xd5785f04's bot 0x1c219ac8 drained the remaining reserve the same way and took 9,485 USDT.",
+    "lossUsd": 32211.22,
+    "codeAgeSeconds": 7593,
+    "exploit": {
+      "block": 47454899,
+      "index": 166,
+      "timestamp": 1741946347
+    },
+    "target": {
+      "address": "0xe9c4d4f095c7943a9ef5ec01afd1385d011855a1",
+      "codeHash": "0xa3c5e1a831f48eaa81f5464613c8492947ecb17f291313a64d542267d09c24fb"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x6866b057440e4e4a158dc278b75304f1712b7c25c5427d19ab48c481af89485c",
+      "block": 47452368,
+      "index": 18,
+      "timestamp": 1741938754
+    },
+    "claimsSha256": "d193076d72d899c7a65d40ed3c742c58ec02af4b7f6617cd5216253b5bac49b4"
   },
   {
     "id": "eip155:60808:0xa6e181ea893bfbe2427fd9bca31e1f106d9913882b9f6b0776299e0f456b3c92",
@@ -2050,6 +2077,34 @@
     "claimsSha256": "53a7e0238efd3b40a74235ca5e9aea229e4379cf49e3a11b2b979b8557cfaeb7"
   },
   {
+    "id": "eip155:56:0x309523343cc1bb9d28b960ebf83175fac941b4a590830caccff44263d9a80ff0",
+    "chainId": 56,
+    "tx": "0x309523343cc1bb9d28b960ebf83175fac941b4a590830caccff44263d9a80ff0",
+    "protocol": "Freedom",
+    "name": "Freedom FREEB buyToken lets any caller spend the contract's BNB at any slippage",
+    "summary": "The FREEB proxy 0xae3ada87 ran implementation 0x8afebc32, whose buyToken 0x057466ea(amount, amountOutMin) has the proxy spend `amount` of its own BNB on FREE 0x8a43eb77 through PancakeSwap's swapExactETHForTokens with the caller's amountOutMin, and accepts any caller. The attacker 0x835b45d3 flash-borrowed 500 WBNB from DODO, bought FREE from the FREE/WBNB pair 0x24721ec0, called buyToken(120 BNB, 5 FREE) so the proxy bought 845.5 FREE at the inflated price, and sold its FREE back for 560.3 WBNB; it repeated this with 40 BNB three minutes later, and after the owner's first replacement implementation, which still accepted any caller, another attacker 0x2af9cb19 did the same with 27 BNB. The proxy paid 153.79 BNB net for FREE worth 54.43 BNB at the pool's post-transaction prices, a 99.36 BNB shortfall.",
+    "lossUsd": 29110.24,
+    "codeAgeSeconds": 19855,
+    "exploit": {
+      "block": 35123711,
+      "index": 143,
+      "timestamp": 1704893891
+    },
+    "target": {
+      "address": "0xae3ada8787245977832c6dab2d4474d3943527ab",
+      "code": "0x8afebc3244769a21504d73e94a56d56fe3698c25",
+      "codeHash": "0xdfd199e1538fcf88effa9fd23c00115913842a9346a7df320d474478e82cb5aa"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x041a77702899e0e14ee75488324833737661a648362eb0413585078eac6bad83",
+      "block": 35117104,
+      "index": 46,
+      "timestamp": 1704874036
+    },
+    "claimsSha256": "363aa9c48389e7117c4bfb711328b49475b69ef62aa9d3e1942ad766df8f1c2d"
+  },
+  {
     "id": "eip155:56:0xee4eae6f70a6894c09fda645fb24ab841e9847a788b1b2e8cb9cc50c1866fb12",
     "chainId": 56,
     "tx": "0xee4eae6f70a6894c09fda645fb24ab841e9847a788b1b2e8cb9cc50c1866fb12",
@@ -2539,6 +2594,33 @@
     "claimsSha256": "415df6112bcaee0ed6fcb9a95d96a62db91323e96dec68f68f0893aabaa2d2bd"
   },
   {
+    "id": "eip155:1:0x6fb7f8e9eb09d6ae17dbe82b2b42f46f64fb9c3197438b68ecf03e832d5fc791",
+    "chainId": 1,
+    "tx": "0x6fb7f8e9eb09d6ae17dbe82b2b42f46f64fb9c3197438b68ecf03e832d5fc791",
+    "protocol": "HoppyFrogERC",
+    "name": "Hoppy tax swapback fires on any sell with no slippage bound and can be sandwiched",
+    "summary": "Hoppy's _transfer sells min(amount, contract balance, 8.4138e12) of the token contract's own HOPPY into the Uniswap V2 pair 0x53eef67f with amountOutMin 0 whenever a transfer to the pair finds that balance above the 4.2069e12 threshold, and anyone can top the balance up by transferring to the contract. The attacker's contract 0xc976ed4b flash-borrowed 7.49e12 HOPPY from the Uniswap V3 pool 0xaa6f337f, sold 3.07e12 for 2.16 WETH, donated 0.21e12 to the contract and sold 4.21e12 more, so the contract's 4.21e12 swapback executed at the depressed price for 2.28 ETH paid to the tax wallet, then bought 7.56e12 back for 3.53 WETH, repaid the loan and kept 0.379 ETH.",
+    "lossUsd": 1238.12,
+    "codeAgeSeconds": 30756,
+    "exploit": {
+      "block": 19570745,
+      "index": 1,
+      "timestamp": 1712092871
+    },
+    "target": {
+      "address": "0xe5c6f5fef89b64f36bfccb063962820136bac42f",
+      "codeHash": "0xcc9602b459d5719a5e3a407e85fd39bd8ff6feb5fd5014e3e219369b7ee956b7"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0xc4e15c17a2fce743e2494427cace6ca7ece7fb3a260e4e0ac2b710379e740e59",
+      "block": 19568213,
+      "index": 0,
+      "timestamp": 1712062115
+    },
+    "claimsSha256": "119da9251a69304fa4ae51b1f8a5ede28d5ffb7ea568b86b5af7f2ff195e7e30"
+  },
+  {
     "id": "eip155:56:0xb06df371029456f2bf2d2edb732d1f3c8292d4271d362390961fdcc63a2382de",
     "chainId": 56,
     "tx": "0xb06df371029456f2bf2d2edb732d1f3c8292d4271d362390961fdcc63a2382de",
@@ -2785,6 +2867,33 @@
     "claimsSha256": "0fd718e52f4166ec8867d3193f65e4ef2abea20d9fb0a3cca0c377b386548993"
   },
   {
+    "id": "eip155:1:0x3f0dc68dc89fce3250b9d2de2611384b8af258e83f7a711f666917c5590d13d2",
+    "chainId": 1,
+    "tx": "0x3f0dc68dc89fce3250b9d2de2611384b8af258e83f7a711f666917c5590d13d2",
+    "protocol": "Unverified trading bot 0x56974d5a",
+    "name": "Trading bot 0x56974d5a exposes an unprotected arbitrary call that spends its operator's WETH approval",
+    "summary": "The unverified trading bot 0x56974d5a, deployed by 0x9e2cd48d, buys tokens for its whitelisted operator wallet 0x7c243e01 by pulling the wallet's WETH with transferFrom, and the wallet approved it for 1e11 WETH. Its function 0x213d8e67(target, data, a, b) calls any target with any calldata and then pays a - b wei to block.coinbase, with no check on the caller. About ten hours after the approval, the attacker EOA 0x0000daae called 0x213d8e67 with WETH as target and transferFrom(0x7c243e01, 0x0000daae, 5.0499 WETH) as data, moving the wallet's whole WETH balance to itself. Two copycats used the same call seven hours later to take the bot's own leftover USDC and CEICEI. In February 2025 another attacker used the same call on 0xeee455a2, a later build of the bot by the same deployer, to take its 0.02 WETH.",
+    "lossUsd": 11950.53,
+    "codeAgeSeconds": 36684,
+    "exploit": {
+      "block": 20738428,
+      "index": 224,
+      "timestamp": 1726191167
+    },
+    "target": {
+      "address": "0x56974d5af75b1ef96722052a57735187e9b91751",
+      "codeHash": "0x0fc686336fc510a458acd3ee25be5438f1d495a5ebef8cde7ea1e246a572995f"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x04502afe5f08bf45a65a8c2f5b5cc2efac0d78e9cf6972322571c4ed7ff11cdc",
+      "block": 20735390,
+      "index": 175,
+      "timestamp": 1726154483
+    },
+    "claimsSha256": "a0c2a4b8ac395882e69d1bcc5e3f31329bbb60dcbe089da10870194763274fcd"
+  },
+  {
     "id": "eip155:8453:0x6be0c4b5414883a933639c136971026977df4737b061f864a4a04e4bd7f07106",
     "chainId": 8453,
     "tx": "0x6be0c4b5414883a933639c136971026977df4737b061f864a4a04e4bd7f07106",
@@ -2918,6 +3027,33 @@
       "timestamp": 1683298588
     },
     "claimsSha256": "dd207970d9d799a65c448cf14a6b28d8d3443988a93660b09106e0c4b67f825b"
+  },
+  {
+    "id": "eip155:56:0x63b3530b2acc9fd225d0e331da191ba350d02d6010d48657ea6c2865c12a5650",
+    "chainId": 56,
+    "tx": "0x63b3530b2acc9fd225d0e331da191ba350d02d6010d48657ea6c2865c12a5650",
+    "protocol": "SELLC",
+    "name": "SELLC StakingRewards v2 claim() priced through a caller-chosen token1",
+    "summary": "StakingRewards v2 (0xeaf83465) claim(token, token1) pays a staker's reward as getTokenPrice(token1, token, stakedOf/100) through the IRouters router, so the reward is the spot price of a pair the caller picks by choosing token1. The attacker 0xf116a01c staked a little QiQi, then in the anchor flash-borrowed QiQi from the PancakeSwap V3 pool 0x4b1ac1e4, created a fresh QiQi/USDT pair 0x36b7ebbb on factory 0x2c37655f with dust USDT, had its staking helper 0xb3eeca58 call claim(QiQi, USDT) at the pair's absurd price, and removed the liquidity. It then repeated the claim with tokens of its own as token1 (0xfac77415, 0x4c78ab82, 0xa84951b9) for up to 48,775 QiQi per transaction, and copycats 0xa3aa8175 (TokenA 0xb5f9683e), 0x36ea1231 and 0x1581262f did the same, until the owner withdrew the remaining QiQi.",
+    "lossUsd": 11680.76,
+    "codeAgeSeconds": 40205,
+    "exploit": {
+      "block": 28174577,
+      "index": 37,
+      "timestamp": 1683981591
+    },
+    "target": {
+      "address": "0xeaf83465025b4bf9020fdf9ea5fb6e71dc8a0779",
+      "codeHash": "0x880fac376fd74c509b7b2875a90ecb9f6d4bc1c35719e45ad6500287861ef0a6"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x5de5032748d7b524260564c28c94bc681dfc1649807290bf7648eff94498f4eb",
+      "block": 28161195,
+      "index": 83,
+      "timestamp": 1683941386
+    },
+    "claimsSha256": "dd7f4a2855b0f8e11c7b4014d183d4c3884d8399a4ad61d1693194cac00b9f0f"
   },
   {
     "id": "eip155:56:0x7be62536947d83ae962abfa4c491d736967dea8faf4a629090a49f72d529a297",
@@ -3490,6 +3626,33 @@
       "timestamp": 1780591333
     },
     "claimsSha256": "5851d6e380782ac022db0c371bfa41735fc23032590153fd33024842f7cc34cc"
+  },
+  {
+    "id": "eip155:56:0x233b21d0355108593c3f136797aed886ae1d4655384b33d67b1fccee88cdfbc2",
+    "chainId": 56,
+    "tx": "0x233b21d0355108593c3f136797aed886ae1d4655384b33d67b1fccee88cdfbc2",
+    "protocol": "YDT",
+    "name": "YDT proxyTransfer trusts a caller-supplied module address",
+    "summary": "YDT (Yellow Duck Token) 0x3612e4cb exposes proxyTransfer(sender, recipient, amount, callerModule), a raw transfer meant for its sub-modules that checks only that the callerModule argument equals one of the module addresses, not that msg.sender is that module. The attacker 0x0a412569's contract 0xaacd03de, created in the same block, called proxyTransfer(pair, itself, balance - 1,000 YDT, taxModule 0x013e2979), moving 16.17m of the YDT/USDT pair 0xfd13b6e1's 16.17m YDT out, called sync() so the pair's YDT reserve fell to 1,000, and sold a tenth of the YDT back for 41,362.92 of the pair's 41,365.77 USDT. A second bot 0xa6037041 repeated the call one block later for the remaining 2.85 USDT, and the attacker took the dust in a third transaction.",
+    "lossUsd": 41407.14,
+    "codeAgeSeconds": 61292,
+    "exploit": {
+      "block": 50273546,
+      "index": 2,
+      "timestamp": 1748153812
+    },
+    "target": {
+      "address": "0x3612e4cb34617bcac849add27366d8d85c102efd",
+      "codeHash": "0xb775256a08672252dd4aea35f192ba757d50f4ab48ae1f8efb98c33839f9847a"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xe758400cb8328afc71f330f852cbc4e7601bc783b5c32256e14fadf28a19a19e",
+      "block": 50232689,
+      "index": 281,
+      "timestamp": 1748092520
+    },
+    "claimsSha256": "fa4e1174ee4a0cdaa6a4d455e860f83b873c8ea6efd72a24e8dad3202f2df685"
   },
   {
     "id": "eip155:1:0xf0464b01d962f714eee9d4392b2494524d0e10ce3eb3723873afd1346b8b06e4",
@@ -4497,6 +4660,33 @@
     "claimsSha256": "d3909faa7229d3dcb152f0caa77a22877140cd6c8562f459cd823c3a524743c6"
   },
   {
+    "id": "eip155:56:0xcc345601adb20581486996f6a1a2caf93735724ba01154ff26ab8ae23dd8b8eb",
+    "chainId": 56,
+    "tx": "0xcc345601adb20581486996f6a1a2caf93735724ba01154ff26ab8ae23dd8b8eb",
+    "protocol": "Babyloogn",
+    "name": "Babyloogn NFT airdrop pays its fixed reward for zero-amount NFT swaps",
+    "summary": "The unverified Babyloogn airdrop 0x971d08bb pays a fixed 285 babyloogn for each call of 0xfbe81135(id, amount), which pulls `amount` units of the caller's ERC-1155 Babyloogn NFT 0x5eb47c41 but never requires the amount to be positive: with amount 0 the caller's NFT balance check (0 >= 0) and the zero-unit safeTransferFrom both pass and the reward is paid. Attacker 0x835b45d3, through its contract 0x3559ee26 holding no NFT, made 1,000 zero-amount calls in the anchor and two more batches in the next 21 blocks, taking 682,290 of the airdrop's 682,305 babyloogn and selling them into the babyloogn/WBNB pair 0xb726ebb3 for 4.56 WBNB.",
+    "lossUsd": 1637.99,
+    "codeAgeSeconds": 94903,
+    "exploit": {
+      "block": 36159511,
+      "index": 70,
+      "timestamp": 1708007641
+    },
+    "target": {
+      "address": "0x971d08bba900230298add23e61e04b04226b5073",
+      "codeHash": "0x937e60dc8c4167c3cae43d19fec2886e551078d5dd6043399535dad80bedf834"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x3aa3c5fe51e43250938ac33e187682578d862c9c03d4305f4c375c9d5a700c50",
+      "block": 36127926,
+      "index": 132,
+      "timestamp": 1707912738
+    },
+    "claimsSha256": "ebdadaa4cd57fe6ade9950e3d472f032753d9b8b683d0d52c782d897f082bceb"
+  },
+  {
     "id": "eip155:56:0x25e2af0a55581d5629a933af9fedd3c70e6d0c320f0b72700ca80e5cdd36c80b",
     "chainId": 56,
     "tx": "0x25e2af0a55581d5629a933af9fedd3c70e6d0c320f0b72700ca80e5cdd36c80b",
@@ -4849,6 +5039,34 @@
     "claimsSha256": "1aa96cc2f69388ce1bf60b22e7de1d7e2acc52d088287b3e09fca5f9205fd5c4"
   },
   {
+    "id": "eip155:137:0xcc3d1a2c1dfc572a2937644dab8f1255796e9757ce5def7cc89ead6c2746945e",
+    "chainId": 137,
+    "tx": "0xcc3d1a2c1dfc572a2937644dab8f1255796e9757ce5def7cc89ead6c2746945e",
+    "protocol": "SMOOFS",
+    "name": "SMOOFSStaking Withdraw pays the carry deposit after a reentrant NFT transfer",
+    "summary": "SMOOFSStaking (proxy 0x757c2d1e, implementation 0x9d6cb01f) holds a 500 MOOVE carry deposit per staked Smoofs NFT. Its Withdraw(tokenId, forceWithTax) has no reentrancy guard and returns the NFT with safeTransferFrom before it pays the 500 MOOVE carry and deletes the stake, and it checks only the recorded owner, so a stake its first call already set Free (forced unstake) can be withdrawn again. The attacker's contract staked one NFT (500 MOOVE carry, 150 MOOVE early-unbond tax) and called Withdraw; in onERC721Received it sent the NFT straight back to the staking contract and called Withdraw again, collecting the carry once per nesting level, five to nine extra times per transaction. 0x149b268b ran this in 217 transactions over ten hours through two contracts, 0xe7a7a29f and 0x367120bf, taking 853,950 MOOVE net.",
+    "lossUsd": 20150.47,
+    "codeAgeSeconds": 115924,
+    "exploit": {
+      "block": 54039730,
+      "index": 34,
+      "timestamp": 1709082764
+    },
+    "target": {
+      "address": "0x757c2d1ef0942f7a1b9fc1e618aea3a6f3441a3c",
+      "code": "0x9d6cb01fb91f8c6616e822cf90a4b3d8eb0569c6",
+      "codeHash": "0x0243da0456fb54a171c8619941fa86ed156a01d80d5d65e1bbf941ee1644cb97"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0xab0aa9a6f8b326a505a57107c6a86ab13dd517f67bcea3ea3604bc49ea68f9ba",
+      "block": 53987008,
+      "index": 2,
+      "timestamp": 1708966840
+    },
+    "claimsSha256": "c65de09aa1a63345444c0d9a31e750ec620aa27bef6acd05f9d16f2a71bf10b8"
+  },
+  {
     "id": "eip155:56:0x3757d177482171dcfad7066c5e88d6f0f0fe74b28f32e41dd77137cad859c777",
     "chainId": 56,
     "tx": "0x3757d177482171dcfad7066c5e88d6f0f0fe74b28f32e41dd77137cad859c777",
@@ -5175,6 +5393,33 @@
       "timestamp": 1622555086
     },
     "claimsSha256": "ca5db516ed6ffe74a57e4887df2921070143c4e62c208df812e1e6d7ae96c9c6"
+  },
+  {
+    "id": "eip155:42161:0xd54088b8a6a3345ea008991c1475f42b3ce67b49f41fa946bfb6072d48a02bf8",
+    "chainId": 42161,
+    "tx": "0xd54088b8a6a3345ea008991c1475f42b3ce67b49f41fa946bfb6072d48a02bf8",
+    "protocol": "Rosa Finance",
+    "name": "Rosa Finance empty roWETH market donation and redeemUnderlying rounding",
+    "summary": "Rosa Finance, a Compound v2 fork on Arbitrum, listed roWETH (CErc20Immutable 0x811c8e96) on 2024-01-16 with an 80% collateral factor and no supply. Its exchange rate counts the raw WETH balance and redeemUnderlying rounds the burned shares down. Two days later the attacker's contract 0x6858f645 flash-borrowed 110 WETH from Balancer, minted roWETH with 1 WETH, redeemed all but 2 wei of shares, donated 100 WETH to inflate those 2 wei, entered the market and borrowed the whole cash of six markets (12,601.63 DAI, 2,749.10 USDC, 0.2317 WBTC, 97.13 GMX, 3,873.36 ARB and 3,395.54 PENDLE), then took the donation back with redeemUnderlying(100.0000000004 WETH), which burned 1 wei of shares.",
+    "lossUsd": 44784.56,
+    "codeAgeSeconds": 135388,
+    "exploit": {
+      "block": 171623195,
+      "index": 3,
+      "timestamp": 1705566990
+    },
+    "target": {
+      "address": "0x811c8e96913645d14ceb1f472e2b48d0ea1323d0",
+      "codeHash": "0xbf3054d544fa8066262915705929146050bb62980f526a5f583fc61b7fbc7109"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x3ad199cbfaae03d7e8ee86801a55450d36769cebeb014df955da82ff63d811d8",
+      "block": 171110403,
+      "index": 4,
+      "timestamp": 1705431602
+    },
+    "claimsSha256": "0413452446a735105407055b1b92f1fc93a571fa506ff3696acd93fb02cf4fe4"
   },
   {
     "id": "eip155:1:0x29142513a7926a326ee726f167cb611a8c2f579255dd9d0d8fc598a369836347",
@@ -5965,6 +6210,33 @@
     "claimsSha256": "97673050aedd4406026aaf132e7d1c66315dfe52a607d66367027b07661537e2"
   },
   {
+    "id": "eip155:56:0x85b5a2f8210e499ff6a84d4e7d9969558418191c6aa9df2b2145edec13036fce",
+    "chainId": 56,
+    "tx": "0x85b5a2f8210e499ff6a84d4e7d9969558418191c6aa9df2b2145edec13036fce",
+    "protocol": "Creat Future",
+    "name": "CFToken _transfer is public and only whitelist-gated, letting anyone move anyone's CF",
+    "summary": "CFToken 0x8b7218cf declares _transfer(from, to, amount) public, and its only check beyond a non-zero amount is the owner's useWhiteListSwith whitelist; with the switch off, any caller can move any account's CF. The owner had switched it off from block 16773201 on and off again; 28 blocks after it was switched off once more, 0xde334566 called _transfer(0xcd87248c, itself, 700,000) on the CF admin wallet (0x85b5a2f8) and sold the CF into the CF/USDT pair 0x7fdc0d88 for 1,203,395 of its 1.68m USDT (0x8342e9c8). Until the owner switched the whitelist back on at block 16842847, about twenty accounts and contracts made the same call against the admin wallet, each other, the fee wallets and the pair: 0xde334566 took 4.2m CF in all (2.1m of it from 0xee0221d7, which had taken it from the admin wallet the same way) and sold it for 1.75m USDT, 0xff16a375's contract 0xf046ce81 took 3.40m CF from the admin wallet and sold it in the same transaction for 167,742 USDT, and 0x04905ed7 moved 110,036 CF out of the pair to 0x0ce01260, which sold it for 251,759 USDT.",
+    "lossUsd": 2175463.47,
+    "codeAgeSeconds": 206222,
+    "exploit": {
+      "block": 16841864,
+      "index": 166,
+      "timestamp": 1649648038
+    },
+    "target": {
+      "address": "0x8b7218cf6ac641382d7c723de8aa173e98a80196",
+      "codeHash": "0x5861264b9c571157ec08de12e7197c6c2284bb86a801b0fcc30408afc81a518e"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x676e4767f48172b58429b52d3953f7c3abd24be0f93aaa19fe5d759c3efad6cc",
+      "block": 16773201,
+      "index": 107,
+      "timestamp": 1649441816
+    },
+    "claimsSha256": "ff24a5d6ca9d9ceb71802d6ad6713bb38ad635e340675f2c69e4970ad096373d"
+  },
+  {
     "id": "eip155:1:0x9c0503217d453905bf30f16317c1ed93292d7494dfe3765aa972d7bdea108a00",
     "chainId": 1,
     "tx": "0x9c0503217d453905bf30f16317c1ed93292d7494dfe3765aa972d7bdea108a00",
@@ -6017,6 +6289,33 @@
       "timestamp": 1675770234
     },
     "claimsSha256": "cb07128663ca02c7310e5747c55d67982452386c826a3dfdb4da1937300d2f34"
+  },
+  {
+    "id": "eip155:56:0x5446bf2b57749abdab01813a50ce36246177f3437599f3a56bc1554f596b2c3a",
+    "chainId": 56,
+    "tx": "0x5446bf2b57749abdab01813a50ce36246177f3437599f3a56bc1554f596b2c3a",
+    "protocol": "EXcommunity",
+    "name": "EXgirl counts unsynced pair USDT as purchases on every zero-value transfer out of the pair",
+    "summary": "EXgirl's _update adds the EXgirl/USDT pair's unsynced USDT (balanceOf minus reserve0) to purchasedAmount on every transfer out of the pair that is not a liquidity removal, zero-value transfers included, and the next ordinary transfer runs _distribute(), which has the tokenDistributor sell EXgirl into the pair for 30% of purchasedAmount. The attacker sent 399k flash-borrowed USDT to the pair without syncing, called EXgirl.transferFrom(pair, self, 0) 290 times (a zero-value transferFrom needs no allowance), skimmed the USDT back and made a transfer, so the distributor sold 19.99m EXgirl for the pair's 70,642 USDT; the share converted to BNB for EXboy let the attacker sell the EXboy it had bought through ten helper contracts at a profit.",
+    "lossUsd": 28210.55,
+    "codeAgeSeconds": 214560,
+    "exploit": {
+      "block": 39123846,
+      "index": 15,
+      "timestamp": 1716919533
+    },
+    "target": {
+      "address": "0xb1de93dae1cddf429eec9db30b78759d17495758",
+      "codeHash": "0xd325d91fca0423b8cb5b25c797d78526e7d37b4058be16d432814439088fb53c"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x58dc7160d77ed92ebbf3cde030e9af425c396e228a24398f9089d9de6b6a6987",
+      "block": 39052541,
+      "index": 39,
+      "timestamp": 1716704973
+    },
+    "claimsSha256": "3338e60e5d4061c5bc20c8e82dc2c3aa7b9ee0ea5e1ec0646e450260d0c7f9d8"
   },
   {
     "id": "eip155:56:0xa94338d8aa312ed4b97b2a4dcb27f632b1ade6f3abec667e3bf9f002a75dabe0",
@@ -6099,6 +6398,33 @@
       "timestamp": 1620202787
     },
     "claimsSha256": "aec7eb3a1d87536ffdeb16ad7bc9f55652b1a958708389b21bd9ad1b62e81d16"
+  },
+  {
+    "id": "eip155:56:0x6c9ed4c2d81b6abfdf297b0cbc13585ed91f2a5e69e3545d3ea4316f50021b56",
+    "chainId": 56,
+    "tx": "0x6c9ed4c2d81b6abfdf297b0cbc13585ed91f2a5e69e3545d3ea4316f50021b56",
+    "protocol": "MSCST",
+    "name": "MorningStar public releaseReward() dumps MSC into the GPC/WBNB pool",
+    "summary": "MorningStar 0x91334d03, the MSC staking contract, exposes releaseReward(fee) as a public function with no access control. It sells half of fee from the contract's own MSC balance for GPC with no minimum output, sends the GPC straight into the GPC/WBNB PancakeSwap pair 0x12dabfce and calls sync() on it, then pays the other half to the profit wallet. Any caller can thus pick the moment and size of a large one-sided GPC donation to that pair. The attacker's contract 0x1e70f17d flash-borrowed 46,841,803.22 GPC from the pair 0xe3cba5c0 and sold it into the GPC/WBNB pair for 205.64 WBNB. It then called releaseReward() with the contract's whole balance, 13,329,580.01 MSC, which delivered 71,551,581.42 GPC into the pair and synced it. It bought back 46,959,201.22 GPC for 55.89 WBNB, repaid the flash loan and kept 149.74 WBNB.",
+    "lossUsd": 129974.7,
+    "codeAgeSeconds": 218164,
+    "exploit": {
+      "block": 73309656,
+      "index": 98,
+      "timestamp": 1766984382
+    },
+    "target": {
+      "address": "0x91334d03dd9b9de8d48b50fe389337eeb759aeb1",
+      "codeHash": "0xc2be4f894c1c91337f977f51694ecd95489fb2a9b55b45a6a33990e32029a3fe"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x2f1ccfeecfc1a8434134c88fed087170fc95c5f4cb32aa95a931bd4242253204",
+      "block": 73018859,
+      "index": 153,
+      "timestamp": 1766766218
+    },
+    "claimsSha256": "47d3adafce8882dbeecfd6721d0fce5cd5cf56135b3a852f022132ddab05084a"
   },
   {
     "id": "eip155:1:0x77add418b562dc0c960b818ddde8bde17a41be08a185d4adb586ae086f620faa",
@@ -6353,8 +6679,8 @@
     "tx": "0x00e94786271db9bde4f6612b9e01c5eca6b24d4f4b5a4524a2988b22f510f0a7",
     "protocol": "Four.meme",
     "name": "Four.meme launchpad liquidity migration into pre-initialized pools",
-    "summary": "The launchpad's addLiquidity() migration accepted an existing PancakeSwap V3 pool without checking its initialized price, so attackers pre-created pools at manipulated sqrtPriceX96 values and swapped out the WBNB deposited during migration.",
-    "lossUsd": 233333.06,
+    "summary": "The launchpad's addLiquidity() migration accepted an existing pool without checking its price: attackers pre-created PancakeSwap V3 pools at manipulated sqrtPriceX96 values and swapped out the WBNB deposited during migration (February 2025); after the partial fix, migration fell back to an existing V2 pair, so attackers pre-funded pairs at a manipulated ratio, had the keeper add 23.52 WBNB into each, then removed their LP and sold the tokens back for the deposited WBNB (March 2025).",
+    "lossUsd": 331159.75,
     "codeAgeSeconds": 248856,
     "exploit": {
       "block": 46552826,
@@ -6373,7 +6699,7 @@
       "index": 60,
       "timestamp": 1738991019
     },
-    "claimsSha256": "92585e2670b6f4c6257cd8d8c2bc456b826a264bcc2c95953fef6b0461de1aab"
+    "claimsSha256": "188834332e805cb52d7e118f15b26c0d8d57b3b53fdb5e6b0fc94964a956398f"
   },
   {
     "id": "eip155:10:0x23dedff08b399e148874cac20026f4a12cfa5b4824cd1af4650f2c8ef0235266",
@@ -6455,6 +6781,33 @@
       "timestamp": 1771590882
     },
     "claimsSha256": "90ecfbdcec64aa6369d12dcc3d36bad3805fba73b6b167a641aa3c0a3310b68a"
+  },
+  {
+    "id": "eip155:56:0x83ad31689bcad27fa46b29696a26c5938d6b1be3b330ec9eb568f662de476c21",
+    "chainId": 56,
+    "tx": "0x83ad31689bcad27fa46b29696a26c5938d6b1be3b330ec9eb568f662de476c21",
+    "protocol": "BITDOG",
+    "name": "Scam-token template leaves changeRouterVersion() public, handing its router role and hidden balance credit to any caller",
+    "summary": "The token template behind BABY, BITDOG and their siblings declares changeRouterVersion(uint256, address) public (onlyOwner is only a comment): any caller can set the token's router and pair, and a caller that is already the router takes a hidden branch that adds the uint256 argument to any account's balance. The scavenger 0xe0dce975 made itself BABY's router, then credited 102,362 BABY to the BABY/WBNB pair 0x164467fd and swapped out its WBNB; it repeated this on BITDOG and two other copies in 2022. In 2025 another attacker installed a fake router on BITDOG and triggered swapAndLiquify with a zero transfer, so BITDOG sent its 2.1 BNB balance to the fake addLiquidityETH.",
+    "lossUsd": 1272.68,
+    "codeAgeSeconds": 272111,
+    "exploit": {
+      "block": 16821216,
+      "index": 166,
+      "timestamp": 1649586035
+    },
+    "target": {
+      "address": "0x63e769061d0c212b7b97ef95abb56a09992543a2",
+      "codeHash": "0x5d84b95af4718697b8a671be773693333d345af6eae6bd8401bf3377e994049e"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x8dad62055d0a06d36c7519ea06388ada9f2a68ae9a072529e8236765e88d5a6b",
+      "block": 16730822,
+      "index": 145,
+      "timestamp": 1649313924
+    },
+    "claimsSha256": "26005f938c1cbdc81d24fe7cb28b202e699266b76fb5249f8d486f41c8149a3e"
   },
   {
     "id": "eip155:137:0x0053490215baf541362fc78be0de98e3147f40223238d5b12512b3e26c0a2c2f",
@@ -7039,7 +7392,7 @@
     "protocol": "Split",
     "name": "Split price-triggered doubling rebase dumped through spot-priced StakingRewards sells",
     "summary": "Split's setSplit(), run on every transfer, doubles the total supply whenever the spot USDT price of Split in its KUB pair exceeds 100, and each account's stored balance doubles lazily when it is next touched. The attacker pushed KUB into the KUB/Split pair to lift that price, triggered 35 doublings with zero-value transfers, skimmed the pairs' doubled balances, and sold the inflated Split for KUB and the KUB for USDT through two StakingRewards contracts whose sell() pays out at the manipulable spot rate of the token's pair, removing their liquidity to cover the payouts.",
-    "lossUsd": 95850.54,
+    "lossUsd": 249825.92,
     "codeAgeSeconds": 347602,
     "exploit": {
       "block": 32021100,
@@ -7057,7 +7410,35 @@
       "index": 49,
       "timestamp": 1695207895
     },
-    "claimsSha256": "00d4b2e6c8a68b3dcb917ffcf6553de1be2310d5f69ddd2e43659d9de4ed2141"
+    "claimsSha256": "94517f9ab58a17b19738b2c58e44f971affc396fd82dfcf9e0a2fcb62460f978"
+  },
+  {
+    "id": "eip155:8453:0x1e8b1d4fa9a195208db46d999bfd1765b82b66dfec70b8cb7f39b673586e3974",
+    "chainId": 8453,
+    "tx": "0x1e8b1d4fa9a195208db46d999bfd1765b82b66dfec70b8cb7f39b673586e3974",
+    "protocol": "LimitOrderProtocol (Base)",
+    "name": "LimitOrderProtocol implementation exposes an unrestricted transferTokens() that spends users' approvals",
+    "summary": "The Base LimitOrderProtocol proxy 0xb5486f71 pulls makers' tokens through the allowances users grant it. Its implementation 0xce8d7cd4, installed on 2025-02-07, carries transferTokens(token, from, to, amount), an external function with no caller check that runs token.safeTransferFrom(from, to, amount) from the proxy, so anyone could move any approved user's tokens. Approval-draining bots found it on 2025-02-11: in the anchor, contract 0x0c6a8c28 (sender 0x5cc162c5) made seven transferTokens calls that moved 11,229.12 USDC, 989,712 KEYCAT, 77,671 ODOS, 25,463 HINT and 10,000 IXS from six users to itself and sold them for 6.83 WETH. It and the drainer 0xc2b2197c (one contract per call, among them the DeFiHackLabs case taking 2,800,000 BRAINS from 0xcaf77dec in 0xf16c30f5) repeated it in 20 more transactions over 2,719 blocks, 48 calls against 36 users, until the operator moved the proxy off the implementation in 0x8f54f730 (block 26232306).",
+    "lossUsd": 27044.85,
+    "codeAgeSeconds": 353458,
+    "exploit": {
+      "block": 26229008,
+      "index": 1,
+      "timestamp": 1739247363
+    },
+    "target": {
+      "address": "0xb5486f71c902fe0844bb07221fa8f47834d90b1b",
+      "code": "0xce8d7cd4ddb3fd50baae0cc59dbfd786a7f0e44e",
+      "codeHash": "0xc27ff186e1f55f8f18e6fe8d35a8e66ffaf99e8774136e61563ffc12d5a786e5"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x22944c8b08e2a807a24b047527b8b26f7c26cf8d544af3125c150a7dc14205f3",
+      "block": 26052279,
+      "index": 52,
+      "timestamp": 1738893905
+    },
+    "claimsSha256": "0cf8ac5d6b1e0f5645d4a71033df6e35c8167a5af789f4eb67adb68e6dfb1746"
   },
   {
     "id": "eip155:56:0x4a304ff08851106691f626045b0f55d403e3a0958363bdf82b96e8ce7209c3a6",
@@ -7500,6 +7881,33 @@
     "claimsSha256": "5f4a9150920a63926fc00c5ecd1174aa8b7ab01e92175b0306ed3c9fffc3ed43"
   },
   {
+    "id": "eip155:56:0xac031770f6dc5d18c209f261a08342d979937af808f4586fe09ac32aa85bb05b",
+    "chainId": 56,
+    "tx": "0xac031770f6dc5d18c209f261a08342d979937af808f4586fe09ac32aa85bb05b",
+    "protocol": "COCO",
+    "name": "COCO volume-bot order contract signature covers only the deadline",
+    "summary": "The unverified order contract 0xb4d13acf runs buy orders for users of a COCO volume bot: f9206d19(maker, deadline, path, recipients, minOut, amounts, signature) spends the maker's approved USDT through PancakeSwap and sends the output to the recipients, but checks only the maker's registered signer's signature over toEthSignedMessageHash(keccak256(deadline)). Path, amounts, minimum output and recipients are unsigned, so anyone who sees a pending order can resubmit it with its own recipient. From block 41529147 four frontrunning bots and one EOA copied the bot operator's pending orders for the makers 0x33d727b3 and 0x51057db4 with their own contract as COCO recipient (first 0xac031770 by 0xd4f04374 via 0x0ad02ce1, then 0x0cc28b80 via 0xac4fde96, 0x5a85e001 via 0xfd014413, 0xb5c54ee8 via 0x6c571415 and 0xcf09c0bc via 0x73d57941), buying COCO on the COCO/USDT pair 0xf31cb187 with the makers' USDT; the originals then reverted.",
+    "lossUsd": 458686.92,
+    "codeAgeSeconds": 450565,
+    "exploit": {
+      "block": 41529147,
+      "index": 243,
+      "timestamp": 1724158828
+    },
+    "target": {
+      "address": "0xb4d13acf8c4ef796bdc761129c31bc67130301cf",
+      "codeHash": "0xd67e926d21e365b7768f8a32da3a6449335120f8b7d6fa9c6357b9b6a0d32134"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x8a30a0a78f72b974531094d8d23bf028ea91656186f05c886bced505b2f1ba68",
+      "block": 41379292,
+      "index": 119,
+      "timestamp": 1723708263
+    },
+    "claimsSha256": "ee6b68707bbaeb306bde7a3b71f0eba5a3a48e67f616b9327c49c313ac5ced52"
+  },
+  {
     "id": "eip155:56:0x8e1775cbfd44db29744cc6687ff1822d2c47321de6e94062f789ad6181ad5514",
     "chainId": 56,
     "tx": "0x8e1775cbfd44db29744cc6687ff1822d2c47321de6e94062f789ad6181ad5514",
@@ -7826,6 +8234,33 @@
     "claimsSha256": "0bb66b0186cb31ea22fd8be7b1b5b043ba5a8a646e6cddf5fd489ce4f4a311a2"
   },
   {
+    "id": "eip155:56:0x00c5a772a58b117f142b2cbc8721b80d145ef7a910043ad08439863d0e78e300",
+    "chainId": 56,
+    "tx": "0x00c5a772a58b117f142b2cbc8721b80d145ef7a910043ad08439863d0e78e300",
+    "protocol": "LPMine",
+    "name": "LPMine extractReward resets the wrong accrual clock and prices rewards from the pair's live balance",
+    "summary": "LPMine 0x6bbef6df pays WTO and ZF rewards on staked LP from getCanClaimed, which values a position from the LP pair's current USDT balanceOf and accrues it from the position's own reward clock (coarRewardTime for a ZF LP stake), while extractReward(tokenId) only resets the clock of the reward token claimed (wtoRewardTime for tokenId 1). After staking 348.71 USDT of ZF/USDT LP (tokenId 2) through its contract 0x0557f67b (0x11c1ef2c), the attacker 0x593749d5 flash-borrowed 5m USDT, transferred it into the ZF/USDT pair 0xbe2f4d0c to inflate the stake's value and called extractReward(1) 804 times in one transaction, each call paying the full WTO accrued since the stake from LPMine's reward pool 0x3200be83; it took 379.52m WTO, sold it into the WTO/USDT pair 0x6f9070d4 for 26,630 of its 41,666 USDT, skimmed its 5m USDT back and repaid the loan.",
+    "lossUsd": 26710.13,
+    "codeAgeSeconds": 543709,
+    "exploit": {
+      "block": 45586331,
+      "index": 0,
+      "timestamp": 1736340230
+    },
+    "target": {
+      "address": "0x6bbef6df8db12667ae88519090984e4f871e5feb",
+      "codeHash": "0xbc9af7f71ac66f786f091f22f06b35d4baf5894d624450bab186dbf903b48779"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x02528da4bedbac24fd7e25725a6398f7ca36c1ea032866e1d63b9b6e77ff2e0a",
+      "block": 45405120,
+      "index": 42,
+      "timestamp": 1735796521
+    },
+    "claimsSha256": "680ac353235687bbdf59ce6b31d609dd8c22ea312a582250b632da60d708f2b8"
+  },
+  {
     "id": "eip155:1:0x8d33d688def03551cb77b0463f55ae5a670f5ebf3bbb5b8aa0e284c040ae7139",
     "chainId": 1,
     "tx": "0x8d33d688def03551cb77b0463f55ae5a670f5ebf3bbb5b8aa0e284c040ae7139",
@@ -8017,6 +8452,33 @@
       "timestamp": 1663818700
     },
     "claimsSha256": "e161598adf3e66037f8aaf3f1480c7119e5b49ab4e64862e423b04892f28a638"
+  },
+  {
+    "id": "eip155:56:0xd02e444d0ef7ff063e3c2cecceba67eae832acf3f9cf817733af9139145f479b",
+    "chainId": 56,
+    "tx": "0xd02e444d0ef7ff063e3c2cecceba67eae832acf3f9cf817733af9139145f479b",
+    "protocol": "Crosswise",
+    "name": "Crosswise MasterChef public setTrustedForwarder lets anyone spoof the owner",
+    "summary": "Crosswise's MasterChef (0x70873211, BNB Chain) is an ERC2771-style contract whose _msgSender() takes the last 20 calldata bytes as the sender whenever msg.sender is the trusted forwarder, but setTrustedForwarder() has no access control. In the anchor the attacker 0x74834611's contract 0x530b3382 made itself the forwarder, appended the owner's address to transferOwnership(0x530b3382) to take ownership, changed pool 0's settings, deposited 1 CRSS and withdrew 692,184 CRSS staked by users, handed ownership back, reset the forwarder to 0xdead, and sold the CRSS for BUSD and WBNB from the Crosswise CRSS/BUSD and CRSS/WBNB pairs in the anchor and three more transactions. Copycats repeated it within days: 0xfd3002ce took ownership, re-pointed emissions and treasury and emergency-withdrew pools, 0x22216a34 emergency-withdrew a hundred times the LP it deposited, and others drew CRSS; later callers set the forwarder again from 2022 to 2026.",
+    "lossUsd": 446574.72,
+    "codeAgeSeconds": 556863,
+    "exploit": {
+      "block": 14465249,
+      "index": 119,
+      "timestamp": 1642486085
+    },
+    "target": {
+      "address": "0x70873211cb64c1d4ec027ea63a399a7d07c4085b",
+      "codeHash": "0x45b15b8aecce2563fcf0e6e60f9b76e7d0b3fe1d5ca1e467c5ea94d3d69255b3"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x64e1797f0b56ac748e0036303e2c2eb1fc3bb989dc780509b5da7e9cb31226fd",
+      "block": 14280384,
+      "index": 0,
+      "timestamp": 1641929222
+    },
+    "claimsSha256": "e210b52ab1b625385ee44699b18f98a73b54cdc3c1c80444736df433f7e29d79"
   },
   {
     "id": "eip155:56:0xbcaecea2044101c80f186ce5327bec796cd9e054f0c240ddce93e2aead337370",
@@ -8838,6 +9300,34 @@
     "claimsSha256": "61639957569387325f25c06cffc142323cd736fd927049bacb1bf89f27847f14"
   },
   {
+    "id": "eip155:56:0x4f477e941c12bbf32a58dc12db7bb0cb4d31d41ff25b2457e6af3c15d7f5663f",
+    "chainId": 56,
+    "tx": "0x4f477e941c12bbf32a58dc12db7bb0cb4d31d41ff25b2457e6af3c15d7f5663f",
+    "protocol": "Venus",
+    "name": "Venus vTHE exchange rate inflated by direct THE donations past the supply cap",
+    "summary": "Venus core pool's vTHE 0x86e06eaf prices its shares from its raw THE balance, so THE transferred straight to the market raises the value of every vTHE without minting, and the Comptroller 0xfd36e2c2 checks the 14.5m THE supply cap only on mint. The attacker had supplied about 12.2m THE, 84% of the cap, from its account 0x1a35bd28 over nine months and delegated borrowing to its future attack contract. In the anchor, the transaction deploying that contract 0x737bc98f pulled 36.10m THE from six pre-approved wallets and donated it to vTHE, borrowed 1.58m USDC on 0x1a35bd28's account and supplied it to vUSDC, borrowed 4.63m THE against that and donated it too, lifting vTHE's exchange rate 3.81x, then borrowed 913,858 CAKE and 1,972.53 WBNB against the inflated collateral. Within the next hour 48 more attack-contract calls donated THE again while 0x1a35bd28 borrowed BNB, CAKE and BTCB directly; THE's collapse left Venus with about 2.15m USD of bad debt.",
+    "lossUsd": 13017595.94,
+    "codeAgeSeconds": 791301,
+    "exploit": {
+      "block": 86731941,
+      "index": 58,
+      "timestamp": 1773575718
+    },
+    "target": {
+      "address": "0x86e06eafa6a1ea631eab51de500e3d474933739f",
+      "code": "0x1be1ce8352328278ac4e0488436c0f1607282550",
+      "codeHash": "0xca72282dd37866a40f40e9f08724fb20de212f8a4ca280fa171da245752a14c0"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0xe73a3859a1722ba12144db8c127695a94bd01eb81bf153fb024f67a6db9cb4c5",
+      "block": 84974006,
+      "index": 52,
+      "timestamp": 1772784417
+    },
+    "claimsSha256": "2919e1f29d7bc983f6926221670f029ef4209d1b6f61f1105adf341b8592491f"
+  },
+  {
     "id": "eip155:56:0xee10553c26742bec9a4761fd717642d19012bab1704cbced048425070ee21a8a",
     "chainId": 56,
     "tx": "0xee10553c26742bec9a4761fd717642d19012bab1704cbced048425070ee21a8a",
@@ -8947,6 +9437,34 @@
     "claimsSha256": "ebc6d5081a0ce1a0802bb1eef983eb07d3f5c672f5bcf1d8b60f8b3b6dcbd3bb"
   },
   {
+    "id": "eip155:56:0x49898a3327242a6aa7c5d9566df35c662ec486ccdb98fcb1c8292f604f3868cf",
+    "chainId": 56,
+    "tx": "0x49898a3327242a6aa7c5d9566df35c662ec486ccdb98fcb1c8292f604f3868cf",
+    "protocol": "AutoShark",
+    "name": "AutoShark SwapFeeReward rebates swap fees at ten times the fee the FinsSwap pair charges",
+    "summary": "SwapFeeReward.swap(), called by the FinsSwap router on every swap through a listed pair, credits the trader FINS worth amount * pair.swapFee() / 1000 of the output token at the oracle price, times the pair's percentReward. FinsPair charges swapFee in basis points of 10,000, so the reward is ten times the fee actually paid; the WBNB/USDC pair 0x84d455d0 (swapFee 3, percentReward 100) paid out 0.3% for a 0.03% fee. The attacker's contract 0x9f67b982 wash-traded about 200 WBNB/USDC round trips per transaction with Venus-borrowed capital (0x49898a33 and five repeats), withdrew the accrued FINS with withdrawAll() into the FINS staking pool 0xee8c659c, then unstaked and sold 3.1m FINS into the FINS/WBNB pair 0x14b5a6d2 in seven sales.",
+    "lossUsd": 1640778.58,
+    "codeAgeSeconds": 829518,
+    "exploit": {
+      "block": 11403613,
+      "index": 63,
+      "timestamp": 1633122643
+    },
+    "target": {
+      "address": "0xb817f55bff9e8a3bf50601fc089cd439d3480084",
+      "code": "0x5f9cf289df23bc93855bb0e3adfd7b40c2ef11c1",
+      "codeHash": "0xa4b7b84a95716a2600f6537c3a1b8ffe255680ca8830f34a73b2084b08da18d5"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x272e13f687cf509a6af0d95d873cc7340caf0e7933acf1fb4d4a11d5bde0816d",
+      "block": 11129426,
+      "index": 114,
+      "timestamp": 1632293125
+    },
+    "claimsSha256": "01eb5e1a7ab74ab09e6cbaee044a68db7aa824cb22c31450f28389e8d4e8a3ee"
+  },
+  {
     "id": "eip155:56:0x50da0b1b6e34bce59769157df769eb45fa11efc7d0e292900d6b0a86ae66a2b3",
     "chainId": 56,
     "tx": "0x50da0b1b6e34bce59769157df769eb45fa11efc7d0e292900d6b0a86ae66a2b3",
@@ -9028,6 +9546,33 @@
       "timestamp": 1770917001
     },
     "claimsSha256": "56b2a4e2c5fda8f5fe6364f33248d8279d361fdf01fd8e6acc075a1eb258d035"
+  },
+  {
+    "id": "eip155:1:0x452c4dd7221a3920673d440cdf4e769bc5429008df8ff5ca93e30c081883452d",
+    "chainId": 1,
+    "tx": "0x452c4dd7221a3920673d440cdf4e769bc5429008df8ff5ca93e30c081883452d",
+    "protocol": "LiquidX",
+    "name": "LiquidXv2Zap deposit spends any account's approval",
+    "summary": "LiquidXv2Zap 0x364f17a2 deposit(account, token, ...) pulls amount[0] of token from the caller-supplied account with safeTransferFrom and never checks that account is msg.sender, so anyone can spend an approval a user granted the zap. The attacker's contract 0x34893cab created two worthless tokens and a pair of them, seeded a SushiSwap pair of one fake token against the WETH/LQDX LP token 0x1884c3d0, then called deposit with account set to 0x7dd37f26, which had approved its LP tokens to the zap. The zap pulled that account's 99 WETH/LQDX LP tokens, swapped them through SwapPlus into the attacker's SushiSwap pair for the fake token and added fake-token liquidity, returning worthless LP to the victim. The attacker bought the LP tokens back out of its pair with the fake token, removed liquidity for 0.686 WETH and 14,403 LQDX, and sold the LQDX for 0.592 WETH minutes later.",
+    "lossUsd": 3032.58,
+    "codeAgeSeconds": 866772,
+    "exploit": {
+      "block": 18974374,
+      "index": 3,
+      "timestamp": 1704863447
+    },
+    "target": {
+      "address": "0x364f17a23ae4350319b7491224d10df5796190bc",
+      "codeHash": "0x98feeba4142fb79ffd9cdf35d6f1f40baac113e7ad5f31b991921155f803f9ab"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0xb160ca652f31666334a69e5389bfcf95bd3ea5ddb9385af72527a26e4ae7ef9d",
+      "block": 18903066,
+      "index": 60,
+      "timestamp": 1703996675
+    },
+    "claimsSha256": "5891e0c467705e66f3d1022cc1dc3b9d159e11032c8eb548366bdc6f56ada249"
   },
   {
     "id": "eip155:1:0xebaaab69baa3cd2543eb80ecfb8e3ed226b9e5a6f5694891a8adf4edbcbd8107",
@@ -10260,6 +10805,60 @@
     "claimsSha256": "fff161c0e4ac391f1f43d617f5b601661274d892d2b233457acda6fff1713183"
   },
   {
+    "id": "eip155:1:0xef3fc934bc7dcdc5d68c66ab1cba7ac572411a1671a0a7c88d1cbaa114ac3b70",
+    "chainId": 1,
+    "tx": "0xef3fc934bc7dcdc5d68c66ab1cba7ac572411a1671a0a7c88d1cbaa114ac3b70",
+    "protocol": "Omnipus",
+    "name": "Omnipus OFT _payNative override skips the msg.value check",
+    "summary": "Omnipus, a LayerZero OFT that also took the OPUS presale's ETH, overrides OAppSender._payNative with the msg.value != nativeFee check commented out, so every message function (stakeRewards, redeem, claimRewards, buyPresale) forwards the caller-declared MessagingFee.nativeFee to the LayerZero endpoint from the contract's own balance and names the caller as refund address. The attacker called stakeRewards with nativeFee equal to the contract's whole ETH balance and no msg.value; the endpoint kept its small fee and refunded the excess to the attacker. On Ethereum a contract created in the attacking transaction took 0.637 ETH from 0x314bd747, and direct stakeRewards calls from another EOA took 11.879 ETH on Base and 0.267 ETH on Arbitrum three hours later.",
+    "lossUsd": 29816.24,
+    "codeAgeSeconds": 1280184,
+    "exploit": {
+      "block": 20725359,
+      "index": 83,
+      "timestamp": 1726033415
+    },
+    "target": {
+      "address": "0x314bd7473cb9d4ca23d3407e36cc781f4dc91db1",
+      "codeHash": "0xc12b62287c0d0f30cdada458a92693bdceba15940ebfd848ab6df9a530f96a65"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x2c789f476b875f197cf951d5085f70673ff4ac7fd0a0e7df2a5e6fde99492110",
+      "block": 20619218,
+      "index": 117,
+      "timestamp": 1724753231
+    },
+    "claimsSha256": "ca6ef5cfb3a27c0190053cd97db979243713fc5b269195da5e85dd43149e59de"
+  },
+  {
+    "id": "eip155:56:0x3278b9ee1391269a22742d6b4a1289426d1245220ce8994fe32837cd251598f1",
+    "chainId": 56,
+    "tx": "0x3278b9ee1391269a22742d6b4a1289426d1245220ce8994fe32837cd251598f1",
+    "protocol": "Nexo-related contract",
+    "name": "Unverified swap contract 0x0851ae80 lets anyone make it buy through a manipulated PancakeSwap v3 pool",
+    "summary": "The unverified contract 0x0851ae80, which held USDT, WBNB, BTCB and ETH, exposes 0x94f82f54, a function taking a caller-supplied path, output amount and maximum input that makes the contract run exactOutput on PancakeSwap v3 SwapRouter 0x1b81d678 with its own balance and itself as recipient. It has no caller check: an eth_call from 0x...dEaD one block before the anchor executes it. The attacker's contract 0xf6080145 flash-swapped USDT from 0x16b9a828, pushed up the price of TT 0xea8b6009 in its USDT/TT v3 pool 0x4c1750a3, and in the anchor 0x3278b9ee called 0x94f82f54 four times: three calls made the victim sell its WBNB, BTCB and ETH for USDT, and the fourth made it buy TT with 31,684 USDT at the inflated price, which the attacker then sold back. The victim's operator refilled it with USDT several times and the attacker's contracts (0xca74a583, 0x4a32e497, 0x26b0fccc, 0xf8a99613, 0x6e355d12) drained each refill the same way; five other senders copied the call for small amounts.",
+    "lossUsd": 147094.03,
+    "codeAgeSeconds": 1285621,
+    "exploit": {
+      "block": 50067784,
+      "index": 238,
+      "timestamp": 1747845114
+    },
+    "target": {
+      "address": "0x0851ae80e137c53a8dbc48fce82efd1f50f3b9f2",
+      "codeHash": "0x34b54814335b9d70b5b825928ba91c726ec873ad573f9fe0b08a0c2abc0a0a5f"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x32095fb87b2f424697c9aff01f8db985bb35924818e8a9df7e17b78d7fbb5636",
+      "block": 49210942,
+      "index": 29,
+      "timestamp": 1746559493
+    },
+    "claimsSha256": "fee18d9dc04e1b8dc325d1c781f3c31fe84107cb6b42f2b5e9725f272d2541ca"
+  },
+  {
     "id": "eip155:1:0x8b74995d1d61d3d7547575649136b8765acb22882960f0636941c44ec7bbe146",
     "chainId": 1,
     "tx": "0x8b74995d1d61d3d7547575649136b8765acb22882960f0636941c44ec7bbe146",
@@ -10560,6 +11159,34 @@
     "claimsSha256": "a7917b4e1ea8e80f5a14c4c40862ef6539c3e9a55088fc5674559c63b625adfd"
   },
   {
+    "id": "eip155:56:0x144ff5661f5ce3391ba5b1c5e53366b61b8079d95d9fe8ca19ad87c6bbffc84f",
+    "chainId": 56,
+    "tx": "0x144ff5661f5ce3391ba5b1c5e53366b61b8079d95d9fe8ca19ad87c6bbffc84f",
+    "protocol": "ACB",
+    "name": "ACB staking values stakes at the manipulable PancakeSwap spot price",
+    "summary": "ACB's staking proxies (0x2f5cd394 running unverified 0xd3dd93bc, 0xbca23b49 running 0x286e8429) take stakes through 0x382e227f(plan, usdAmount): they price ACB with PancakeSwap router getAmountsIn(1 USDT, [ACB, USDT]), which reads the ACB/USDT pair's spot reserves, pull usdAmount times that many ACB from the staker and record the stake at usdAmount, and rewards are paid by that recorded value. The attacker contract 0xdd9a85fd flash-borrowed 28,000,000 USDT from two PancakeSwap V3 pools, bought 32.47bn ACB from the pair 0xa5ea35c4, staked 1.21bn ACB as 200,000,000 USD in 0x2f5cd394, 181.6M ACB as 30,000,000 USD in 0xbca23b49 and 60.5M ACB in a third proxy, 0x43da65a1, sold the rest back and repaid. Over the next two and a half hours six claim transactions collected the rewards on those inflated values (claim() pays the project's 'USDC' 0xed13e70d, which 0x0ab1b114 exchanges for ACB at the restored price) and sold the ACB into 0xa5ea35c4, which paid out 93,318.40 USDT.",
+    "lossUsd": 93356.6,
+    "codeAgeSeconds": 1390909,
+    "exploit": {
+      "block": 48615876,
+      "index": 1,
+      "timestamp": 1745429897
+    },
+    "target": {
+      "address": "0x2f5cd394b111ae54092617a302cd612ad2796d0a",
+      "code": "0xd3dd93bc0c2c493ee30dab97f07ebde641c23843",
+      "codeHash": "0x3385c63b59fb6b514f0352eb0262c497d550e82da49cdbf504e93caaec0c5494"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x605b6ccb11385b2b9c8aa0507745d20fbbe39e38415b29584d5be20e883a8469",
+      "block": 48152389,
+      "index": 53,
+      "timestamp": 1744038988
+    },
+    "claimsSha256": "5b5257af100cca62c11157bd6e184fe020512bae35215d4f87bfdf90db5885e9"
+  },
+  {
     "id": "eip155:1:0x59faab5a1911618064f1ffa1e4649d85c99cfd9f0d64dcebbc1af7d7630da98b",
     "chainId": 1,
     "tx": "0x59faab5a1911618064f1ffa1e4649d85c99cfd9f0d64dcebbc1af7d7630da98b",
@@ -10722,6 +11349,33 @@
       "timestamp": 1678202440
     },
     "claimsSha256": "2a1ef4c366ea282019de5398ac83df737bb98d7470a4f4954b5bb7b71dc088a2"
+  },
+  {
+    "id": "eip155:1:0x83bac5d4b222b97f9734637c072589da648941b8a884ce1a61324dc0449e6a06",
+    "chainId": 1,
+    "tx": "0x83bac5d4b222b97f9734637c072589da648941b8a884ce1a61324dc0449e6a06",
+    "protocol": "Gondi",
+    "name": "Gondi PurchaseBundler executeSell gives back any approved NFT to the caller",
+    "summary": "Gondi's Sell & Repay PurchaseBundler 0xc10472ac, deployed 2026-02-20, exposes executeSell(currencies, amounts, collections, tokenIds, marketplace, executionData, swapData). It only checks that each executionData entry decodes to a LoanRepaymentData naming the same collection and token id, then sends executionData to MultiSourceLoan 0xf41b389e's multicall and finally runs _givebackNFT, which transfers the NFT from whoever owns it to the caller. It never checks that the entry is a repayLoan call, that the loan exists or that the caller is its borrower. The attacker's contract 0xe95e3cfc passed a getUsedCapacity(address,uint256) view call (0xacb1dfdb) whose arguments decode as the wanted collection and id, so the multicall did nothing and the bundler moved the NFT out of any wallet that had approved it for Sell & Repay. The anchor ran 39 such calls and took 39 NFTs (22 Art Blocks, 5 KnownOrigin, 5 Doodles, a BAYC, a Beeple Spring Collection piece and others); three more transactions took five more.",
+    "lossUsd": 107294.93,
+    "codeAgeSeconds": 1493268,
+    "exploit": {
+      "block": 24618641,
+      "index": 68,
+      "timestamp": 1773043931
+    },
+    "target": {
+      "address": "0xc10472ac1bf9f2e58ff2c83596b4535334c90814",
+      "codeHash": "0x3ee1c907e81418d952a34126258c3655bd03184758d0194db6e295ea2f24e932"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xbe7201e675e7c7dbb3533160a976e42d9bcbdcb61f78ac2a1cd5aac17af1898b",
+      "block": 24494754,
+      "index": 125,
+      "timestamp": 1771550663
+    },
+    "claimsSha256": "e46355bd1137baa55b8728a44ffb5f1c8b875f7f32f4f9335a779617df94cf38"
   },
   {
     "id": "eip155:1:0x871ce0518bef66595ad5885a07d5699cbc71bffa7f8be732fc2565d087cb78ad",
@@ -11136,6 +11790,34 @@
     "claimsSha256": "56e1c6107c3729d429309788f8451a025b3eef13e559bcb0892e525134aecbf6"
   },
   {
+    "id": "eip155:4153:0xc52560bec154a3d5533a321bd9805305a5076194573ddb2fbb059059ace3e987",
+    "chainId": 4153,
+    "tx": "0xc52560bec154a3d5533a321bd9805305a5076194573ddb2fbb059059ace3e987",
+    "protocol": "RISEx",
+    "name": "XLP RWA strategy adapter left on a PermissiveAuthority that lets anyone call emergencyWithdraw",
+    "summary": "The RISExAdapter 0xd29d002b holds the RISEx exchange collateral of the XLP vault's RWA market-making strategy 0xa7103502 on RISE. Its admin functions, among them emergencyWithdraw(asset, amount, receiver), are AccessManaged restricted, but the adapter was initialized with authority 0xdc599373, a PermissiveAuthority whose canCall() returns (true, 0) for every caller and which was meant to be replaced by the real AccessManager through transferAuthority(); for this adapter that never happened. Attacker EOA 0xaab85f96 deployed contract 0x04a79342 and in one call had it run emergencyWithdraw on the adapter, so the exchange 0x2c03c7d7 sent the strategy's 673,011.57 USDC.e of collateral to the contract, which bridged it out through RISE's bridge 0xe5e62689.",
+    "lossUsd": 672901.3,
+    "codeAgeSeconds": 1786373,
+    "exploit": {
+      "block": 18135959,
+      "index": 101,
+      "timestamp": 1785741718
+    },
+    "target": {
+      "address": "0xd29d002b1126077670d716772fc49f3fd44ceecb",
+      "code": "0x9f5d175e44398fd259c988ec47b34f83634291dd",
+      "codeHash": "0x9c0989ca0bbd1324f976a035b91189d257e4c6027e95032c69f96ad63901ce56"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xd33b1906a6654411999a410a15a6a8436554ac49d6662f2a6bdd8eca3a8686d7",
+      "block": 16349586,
+      "index": 62,
+      "timestamp": 1783955345
+    },
+    "claimsSha256": "99d1f220fd7f2a0b03d86439c94b7cc2ef8a0b020d80612151061dc3f7c5e768"
+  },
+  {
     "id": "eip155:56:0xc09678fec49c643a30fc8e4dec36d0507dae7e9123c270e1f073d335deab6cf0",
     "chainId": 56,
     "tx": "0xc09678fec49c643a30fc8e4dec36d0507dae7e9123c270e1f073d335deab6cf0",
@@ -11438,6 +12120,34 @@
     "claimsSha256": "09d6c32b065a44f2ec5ca8e5c991993ff56d9d91a45d74c39e2f04316dec9cf8"
   },
   {
+    "id": "eip155:1116:0xe1947f325e1f0bc22290ea97dc5b2ce44827fbb56e1cc40abaeda1d2ed04f62c",
+    "chainId": 1116,
+    "tx": "0xe1947f325e1f0bc22290ea97dc5b2ce44827fbb56e1cc40abaeda1d2ed04f62c",
+    "protocol": "b14g",
+    "name": "b14g vault zero-amount withdrawal undelegates the whole vault",
+    "summary": "b14g's dual-staking marketplace 0x04ea61c4 lets a CORE staker withdraw through vault proxies, which hold the stakers' CORE delegated to Core validators through Core's CoreAgent system contract 0x1011. The vault code (0xcd2c2f6e, and 0x465abc30 in older vaults; both unverified) only checks the requested amount against the caller's recorded stake, calls CoreAgent.undelegateCoin(candidate, amount) with it, and sends the CORE it receives to the caller. CoreAgent treats amount 0 as the delegator's whole realtime stake, so a zero-amount request passes the check for a caller with no stake and undelegates the entire vault. In its first transaction, EOA 0xc556ed20 called the marketplace's batch withdrawal (0x94923c60) with 99 (vault, candidate, 0) entries over 91 vaults; each vault undelegated its whole delegation and forwarded it, 97,045,563.31 CORE in total.",
+    "lossUsd": 1467936.09,
+    "codeAgeSeconds": 1956351,
+    "exploit": {
+      "block": 40042125,
+      "index": 0,
+      "timestamp": 1793438991
+    },
+    "target": {
+      "address": "0x4b904a98bfa4c8e29de833c93ceca19d6ee820c6",
+      "code": "0xcd2c2f6e7ca2c08de30d2a19337aae3ecd138d3e",
+      "codeHash": "0x338d8faf03d5cc5603c9a5277ed18d7392f49c9b8c684c80a99b791040971e90"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x5cabe5bed8f408c1efb7717697a299ed74ff7fb1be6730c6aec3abda0667d950",
+      "block": 39390559,
+      "index": 1,
+      "timestamp": 1791482640
+    },
+    "claimsSha256": "02f4554098866baa6a0c6eee88125f86da66d864ceb160ebeec79e36a3415fb1"
+  },
+  {
     "id": "eip155:137:0xf95fd54b4b1ed0bc109a04df16d1d75106a4d007b186543467c975df94cd3276",
     "chainId": 137,
     "tx": "0xf95fd54b4b1ed0bc109a04df16d1d75106a4d007b186543467c975df94cd3276",
@@ -11685,6 +12395,33 @@
     "claimsSha256": "baac53335525867a1a6a389c6dd58fd28be4001e6df637629cde3be5a2a1e3d5"
   },
   {
+    "id": "eip155:42161:0x51293c1155a1d33d8fc9389721362044c3a67e0ac732b3a6ec7661d47b03df9f",
+    "chainId": 42161,
+    "tx": "0x51293c1155a1d33d8fc9389721362044c3a67e0ac732b3a6ec7661d47b03df9f",
+    "protocol": "The Standard",
+    "name": "The Standard SmartVaultV2.swap with amountOutMinimum 0 strips minted vault collateral",
+    "summary": "The Standard's SmartVaultV2 lets a vault owner mint EUROs against deposited collateral and swap that collateral through the Uniswap V3 router with swap(), which sends exactInputSingle with amountOutMinimum 0 and never re-checks that the vault still covers its minted EUROs. The attacker 0x09ed480f created a WBTC/PAXG 0.3% pool 0x29046f8f holding only its own dust liquidity, flash-borrowed 10 WBTC, opened vault 0x2e9f9cc4 through SmartVaultManagerV2 0xba169cce, deposited the WBTC, minted 290,000 EUROs and called swap(WBTC, PAXG, 10 WBTC). The vault's 9.95 WBTC went into the attacker's pool for 1e-7 PAXG, and the attacker took it back by removing its liquidity, leaving the minted EUROs unbacked. It sold 10,000 EUROs for USDC.e in the same transaction and 37,180 more later. A copycat, 0x85d231c2, repeated the trick through the same pool 15 hours later and minted 210,000 EUROs.",
+    "lossUsd": 52122.2,
+    "codeAgeSeconds": 2274455,
+    "exploit": {
+      "block": 147817766,
+      "index": 1,
+      "timestamp": 1699306292
+    },
+    "target": {
+      "address": "0xcf0cff5283ca10cb44a68417165530b5e8cffa14",
+      "codeHash": "0x265fdcf9f74a9607e0f4d5ca9ef96ab989f267269de28e5d2ac7cef0f698f059"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x2d93c6695936bb4ffc5546192155dc80d86e91aaa2563b07114b3b919ef76290",
+      "block": 139682103,
+      "index": 2,
+      "timestamp": 1697031837
+    },
+    "claimsSha256": "70e35ae95f94b60162d43a9bbcf74f5e9acfb3782ed599a2091ca9630afdc32c"
+  },
+  {
     "id": "eip155:1:0xe8277ef6ba8611bd12dc5a6e7ca4b984423bc0b3828159f83b466fdcf4fe054f",
     "chainId": 1,
     "tx": "0xe8277ef6ba8611bd12dc5a6e7ca4b984423bc0b3828159f83b466fdcf4fe054f",
@@ -11710,6 +12447,33 @@
       "timestamp": 1715768795
     },
     "claimsSha256": "d183093276fa1dc65596b64f6b95664eb9d04a4e1a688a6a508dc9c75f4295d2"
+  },
+  {
+    "id": "eip155:42161:0xa8033db417f4c2bfdc173fe06b2c309c20157c6a0bb0c6e96fcabd699d5bb6f4",
+    "chainId": 42161,
+    "tx": "0xa8033db417f4c2bfdc173fe06b2c309c20157c6a0bb0c6e96fcabd699d5bb6f4",
+    "protocol": "Magpie Protocol",
+    "name": "MagpieRouterV2 checks a custom call's last registered selector, not its first four bytes, letting swap() spend users' approvals",
+    "summary": "MagpieRouterV2 builds each command's calldata from sequences in the swap() input: raw data slices, addresses, amounts and selectors looked up in an owner-set registry. For a generic Call it only checks that the last selector sequence used was registered and was not transferFrom (0x23b872dd); it never checks that this selector sits at the start of the calldata. Its TransferFrom command requires the source to be msg.sender, but a Call can bypass it. The attacker's recipient address 0xe8eda9df…eb2 begins with 0xe8eda9df, a registered selector. In the anchor 0xa8033db4 on Arbitrum, the Call's calldata was a data slice holding transferFrom's selector, the victim and 12 zero bytes, then the registered selector, then the rest of the recipient address and the amount. The check passed, and the router called USDC.transferFrom(0x0606320e, 0xe8eda9df…, 9,207.88 USDC) on the victim's approval to the router. EOAs 0xa32e94f9 and 0xc14cd93b repeated it within three hours on Arbitrum, Optimism, Polygon, Ethereum, Base, Avalanche and BSC, against the March 2024 router 0xcf32c5bb and older deployments of the same contract. A copycat followed the next day.",
+    "lossUsd": 127519.7,
+    "codeAgeSeconds": 2309724,
+    "exploit": {
+      "block": 203933172,
+      "index": 1,
+      "timestamp": 1713859075
+    },
+    "target": {
+      "address": "0xcf32c5bb41f7a302298a2d2072155800871baad3",
+      "codeHash": "0x32f415b6a6cc19cd6bd142a5a8d83d75f9a161540875935b2ca795937ea4a29a"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0xa03d3c42b60c0ae2ec22a1c72bb025c4541038855ebb10f372adc672df372d4c",
+      "block": 194774004,
+      "index": 5,
+      "timestamp": 1711549351
+    },
+    "claimsSha256": "f9b88732674e5a6ee631605604b13b54ed02fb49800b2a8c6030c5e444e61b36"
   },
   {
     "id": "eip155:787:0x73ea5ad193f381e5868b1f5edfcaf5195f9f3988ad4b925247fcd53081411ed6",
@@ -12206,6 +12970,33 @@
       "timestamp": 1663402248
     },
     "claimsSha256": "9ef0958fb95c97d20a55e905357fc2c350bba65d38b94538d7b875b9f093c95b"
+  },
+  {
+    "id": "eip155:56:0x11a5740c5fff435e92cc3aef57d5b0526cca9ae3c96f299d7b0442c938ace132",
+    "chainId": 56,
+    "tx": "0x11a5740c5fff435e92cc3aef57d5b0526cca9ae3c96f299d7b0442c938ace132",
+    "protocol": "IEXCBP",
+    "name": "IEXCBP spot-priced deposits and IEX payouts",
+    "summary": "IEXCBP, a referral investment contract, swaps each USDT deposit into IEX through PancakeSwap at whatever price the depositor's own minimum accepts, credits USD income on the deposit's face value (5% of it at once to the referrer as direct bonus, plus level and ROI income), and pays withdrawals in IEX converted with router.getAmountsOut over the IEX/USDT pair's spot reserves. In the anchor the attacker contract 0x98a78ac4 and a referral chain of eleven helpers deposited 597.88m USDT in total, recycling about 130m of flash-borrowed USDT, so each deposit credited the previous account about 2.3m USD of bonus; the contract's buys put those deposits into the IEX/USDT pair, and the attacker sold the 791k IEX it had withdrawn back into the pair for 597.98m USDT, recovering its deposits plus 97.4k of the pair's own USDT. With IEX crashed from about 1.63 to 0.011 USDT, six further transactions withdrew the helpers' accrued income at the crashed spot price, taking 4.77m IEX from the contract, which the attacker sold for 7.6k USDT.",
+    "lossUsd": 103775.29,
+    "codeAgeSeconds": 2602012,
+    "exploit": {
+      "block": 97943965,
+      "index": 17,
+      "timestamp": 1778628882
+    },
+    "target": {
+      "address": "0x575f30b2e7b7711be16d49a50786c8edabd755f1",
+      "codeHash": "0xa83d74c6fc30cdae1f31b33602c3ecc337d675b9b32d90c9f9831fd384155158"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x657a22866ba91278456b1302bf6e1fb1e945ade2a55fc2077d8f1165d2481e79",
+      "block": 92169631,
+      "index": 44,
+      "timestamp": 1776026870
+    },
+    "claimsSha256": "27eb27232a20b575196bdb1f149feba1596eec889457d4470e6a48471687b537"
   },
   {
     "id": "eip155:1:0x013be97768b702fe8eccef1a40544d5ecb3c1961ad5f87fee4d16fdc08c78106",
@@ -13280,6 +14071,34 @@
     "claimsSha256": "11bf4ed8fca32a38904077cdaca4386fa618349dcd736f883708de142562b7e5"
   },
   {
+    "id": "eip155:42161:0xb91c4e0debaf0feb1f20c979eebc1282c8024ae299ef5903591badcf1f4938bb",
+    "chainId": 42161,
+    "tx": "0xb91c4e0debaf0feb1f20c979eebc1282c8024ae299ef5903591badcf1f4938bb",
+    "protocol": "Ramses Exchange",
+    "name": "Ramses FeeDistributor getPeriodReward pays next-period bribes to votes that can be withdrawn",
+    "summary": "Ramses' FeeDistributor, one TransparentUpgradeableProxy per gauge running implementation 0x570c3a5e, records a vote in the next period's veShareByPeriod when Voter.vote() deposits it, but getPeriodReward(period, tokenId, token) accepts any period, including that unfinished next period. A claim there pays the veNFT's share of tokenTotalSupplyByPeriod at once, and only veWithdrawnTokenAmountByPeriod of that tokenId records it; Voter.reset() later removes the vote without taking the payout back. Thirty seconds into the epoch starting 2024-10-24, attacker 0x1d8b0ee3 (contract 0xc7102775) flash-borrowed WETH, USDC and ARB, bribed amount X of each into 47 FeeDistributors for the next period, voted with veNFT 18785 as the period's only voter, claimed X from each with getPeriodReward, reset the vote, split the lock into a fresh veNFT and voted and claimed again, so each FeeDistributor paid 2X against the X deposited and the surplus came out of fees and bribes held for other voters. Two more transactions in the next 102 blocks repeated it on 45 FeeDistributors with other reward tokens.",
+    "lossUsd": 94509.94,
+    "codeAgeSeconds": 3603770,
+    "exploit": {
+      "block": 266982810,
+      "index": 1,
+      "timestamp": 1729728030
+    },
+    "target": {
+      "address": "0x4f900da7d820670b1bb1b8405e6b83c3a0c57c4f",
+      "code": "0x570c3a5e6ebd8daecab2637b9d3f2a5d15c8624a",
+      "codeHash": "0x57a8bc7ee261d5f6d4b090be1d774b482e9afe6b8f826ed87180aa528168cc19"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0xa3371a4dd3dfdcd482d4b464a1f1860336048449b205e3417afcc2137c2323bd",
+      "block": 252663488,
+      "index": 3,
+      "timestamp": 1726124260
+    },
+    "claimsSha256": "544fae95be5edbf0bfa09554630cace210299246bb775c6fe3d75a5296d73c4a"
+  },
+  {
     "id": "eip155:42161:0xfaf84cabc3e1b0cf1ff1738dace1b2810f42d98baeea17b146ae032f0bdf82d5",
     "chainId": 42161,
     "tx": "0xfaf84cabc3e1b0cf1ff1738dace1b2810f42d98baeea17b146ae032f0bdf82d5",
@@ -13390,6 +14209,33 @@
     "claimsSha256": "a4f7763488eb9ebce2fb18963bffdf16e5ca606c0c6662f389b9a5d40a6e5fb0"
   },
   {
+    "id": "eip155:1:0xda0ea3144ec530d0212091e3be4a8cc234646e73940402ca817594398406dbef",
+    "chainId": 1,
+    "tx": "0xda0ea3144ec530d0212091e3be4a8cc234646e73940402ca817594398406dbef",
+    "protocol": "SharedStake",
+    "name": "SharedStake sgETH transferOwnership lets anyone grant itself the admin role",
+    "summary": "SharedStake's sgETH token 0x9e52db44 has transferOwnership(newOwner) call the unguarded internal _grantRole(DEFAULT_ADMIN_ROLE, newOwner) and then renounceRole(DEFAULT_ADMIN_ROLE, msg.sender), which only checks that the account is the caller, so anyone can make any address an admin. The admin can grant the MINTER role, mint sgETH and redeem it for ETH at SharedDepositMinterV2 0x85bc06f4, which burns sgETH 1:1 for its ETH buffer. The attacker 0xbbac1508's helper contracts made themselves admins three times; the third (0x0e57d49c) also granted itself MINTER and minted 100 sgETH, which 0x1261aed4 redeemed for 100 ETH. A second actor, 0x98536dbd, minted about 2^256 sgETH and redeemed the minter's remaining 2.36 ETH.",
+    "lossUsd": 169211.83,
+    "codeAgeSeconds": 3783180,
+    "exploit": {
+      "block": 18039284,
+      "index": 50,
+      "timestamp": 1693542083
+    },
+    "target": {
+      "address": "0x9e52db44d62a8c9762fa847bd2eba9d0585782d1",
+      "codeHash": "0x757598fc0f9c1299824d3e3826fd18d97d732491b30fad79e24c1e0a81141fd7"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x5cccee1ddd5fe6700f5fe0f36f76d2141f1789437ac7e74e91ef10216f4351b6",
+      "block": 17726345,
+      "index": 56,
+      "timestamp": 1689758903
+    },
+    "claimsSha256": "dac01d6a11307c0b6f846cd07d87982cc727edbac6879e9148d72eb6945756e7"
+  },
+  {
     "id": "eip155:1:0x256979ae169abb7fbbbbc14188742f4b9debf48b48ad5b5207cadcc99ccb493b",
     "chainId": 1,
     "tx": "0x256979ae169abb7fbbbbc14188742f4b9debf48b48ad5b5207cadcc99ccb493b",
@@ -13470,6 +14316,33 @@
       "timestamp": 1639449711
     },
     "claimsSha256": "1eb76938943cee6739cb49a3f6aa954de3de89206a0723c53aea83772b325462"
+  },
+  {
+    "id": "eip155:56:0x1427d8e6f543710413886a1624e08f0b1cff8e62e9aa3e00eb04a61b86c30872",
+    "chainId": 56,
+    "tx": "0x1427d8e6f543710413886a1624e08f0b1cff8e62e9aa3e00eb04a61b86c30872",
+    "protocol": "GDC",
+    "name": "GDC v2 reserve-floor sell burns from the pair after referral callbacks",
+    "summary": "When the GDC/WBNB pair 0xe3349ca6 holds at most 21m GDC at the start of a taxed sell, GDCToken v2 0x39a90d08 enters reserve-floor mode: after swapping the 70% tax, it pays referral BNB through GDCMain 0x8955be30's onSellRewards, which sends raw calls to the seller's uplines, then burns from the pair as much GDC as the reserve distributor 0x3cf55c7c paid out (up to the full sell) and syncs, and only then credits the seller's 30% to the pair, unsynced. Neither the burn size nor the pair's balance is rechecked after the callbacks. With flash-borrowed WBNB the attacker bought the pair down to exactly 21m GDC and sold 41,048 GDC from an account bound to two EIP-7702-delegated uplines; inside their reward calls one pushed 1,520 WBNB into the pair and the other swapped the pair's GDC out to 0xdead until it held just over the sell amount. The floor burn left the pair 1,000 wei of GDC against all its WBNB, the 30% credit arrived as unsynced input, and one swap took the pair's 51.23 WBNB.",
+    "lossUsd": 34581.31,
+    "codeAgeSeconds": 3890745,
+    "exploit": {
+      "block": 132546183,
+      "index": 6,
+      "timestamp": 1794210032
+    },
+    "target": {
+      "address": "0x39a90d082e19bd2ac30da6964d3d2fda50077777",
+      "codeHash": "0x64695465ca960f2a852e8e97f501bc1f0bf0127957f5f8fca0b1fda752141525"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0xe3115e4ed671f68da47c82efab4727c35e1c0ead6ca26f1de5091d363995e2f0",
+      "block": 123904453,
+      "index": 54,
+      "timestamp": 1790319287
+    },
+    "claimsSha256": "d78886f2553b4e2a33668d358298c4f7402e9d3e3a41840a6d9e4c23d784b440"
   },
   {
     "id": "eip155:56:0x247f4b3dbde9d8ab95c9766588d80f8dae835129225775ebd05a6dd2c69cd79f",
@@ -14567,6 +15440,33 @@
     "claimsSha256": "0f3d8e7ee001eb036bdbd7d3b355767e2a059310760a27e8af2a6aff7f02503b"
   },
   {
+    "id": "eip155:1:0x03543ef96c26d6c79ff6c24219c686ae6d0eb5453b322e54d3b6a5ce456385e5",
+    "chainId": 1,
+    "tx": "0x03543ef96c26d6c79ff6c24219c686ae6d0eb5453b322e54d3b6a5ce456385e5",
+    "protocol": "Affine DeFi",
+    "name": "Affine LidoLevV3 strategy accepts Balancer flash loans it did not request",
+    "summary": "Affine's LidoLevEthStrategy 0xcd6ca2f0, the leveraged wstETH/Aave position behind the vault 0x1196b60c, acts on any Balancer flash loan sent to it: receiveFlashLoan checks only that msg.sender is the Balancer Vault and decodes the action and a destination from userData. Anyone can call Balancer's flashLoan with the strategy as recipient. The attacker's contract 0x12d85e58 first sent it a 318.97 WETH loan with the divest action, which repaid the strategy's 353.95 WETH Aave debt and swapped its wstETH collateral back to ETH. A second, empty loan with the upgrade action and the attacker as the new strategy then made it transfer its remaining 33.70 aEthwstETH to the attacker. Five hours later a copycat used the same path to take the strategy's leftover 0.70 ETH.",
+    "lossUsd": 91513.93,
+    "codeAgeSeconds": 5271144,
+    "exploit": {
+      "block": 19132935,
+      "index": 6,
+      "timestamp": 1706782595
+    },
+    "target": {
+      "address": "0xcd6ca2f0d0c182c5049d9a1f65cde51a706ae142",
+      "codeHash": "0xf2084b4c1c2c1c728036f03a5645aa064c3ed5224bbb54fa3622fc212dd92ebd"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x4e64782cbf9f13036594300ad69a474ba8ad588bc313e61174b10b4082e6e780",
+      "block": 18698002,
+      "index": 89,
+      "timestamp": 1701511451
+    },
+    "claimsSha256": "7c8f74ebcf34a1b38af84c81989e42eda7d867f2b2df573618499de4bc6cca64"
+  },
+  {
     "id": "eip155:56:0x380cd298a607d4422edc640b7f5a907ec0792841ee5fc963d265b1189397c905",
     "chainId": 56,
     "tx": "0x380cd298a607d4422edc640b7f5a907ec0792841ee5fc963d265b1189397c905",
@@ -14756,6 +15656,61 @@
       "timestamp": 1763702185
     },
     "claimsSha256": "c4a0bd0acdd3ae1f249f7a5a2dbe777d4d56d8a78693589e214fe5bbc1c85130"
+  },
+  {
+    "id": "eip155:137:0x9e08775105dda237cbea307a8160c15dc9d30e8906cff4ccfae62825c44fcdb8",
+    "chainId": 137,
+    "tx": "0x9e08775105dda237cbea307a8160c15dc9d30e8906cff4ccfae62825c44fcdb8",
+    "protocol": "Wrapped BANANO (wBAN)",
+    "name": "wBAN mintWithReceipt receipts replayable across BNB Chain and Polygon",
+    "summary": "The wBAN token proxy 0xe20b9e24 has the same address on BNB Chain and Polygon, and on both it runs WBANToken 0x7a654d7b, whose mintWithReceipt(recipient, amount, uuid, v, r, s) mints to anyone who presents a receipt signed by a MINTER_ROLE holder. The signed payload is keccak256(abi.encode(recipient, amount, uuid)): it binds neither the chain id nor the contract, and the used-receipt mapping is per chain. Both deployments granted MINTER_ROLE to the same deployer key 0xfd1dc8bf, which signed the bridge's receipts, so a receipt redeemed on one chain could be redeemed again on the other. In the anchor 0x70ebc8b2 redeemed on Polygon a 7 wBAN receipt it had already used on BNB Chain on 2021-10-21. Within five hours 0xad5f324f replayed 19 BNB Chain receipts on Polygon, growing them from 13,420 to 650,000 wBAN by swapping the minted wBAN back to BAN and depositing it again, 0xeca9d9cc replayed 500,001 wBAN, and 0x70ebc8b2 replayed a 669,094 wBAN Polygon receipt on BNB Chain: 3,807,288 unbacked wBAN in 22 transactions. They swapped 1,338,193 of it to BAN through swapToBan and sold the rest into the SushiSwap wBAN/WETH pair on Polygon and the wBAN/BUSD pair on BNB Chain.",
+    "lossUsd": 103060.79,
+    "codeAgeSeconds": 5780112,
+    "exploit": {
+      "block": 21001389,
+      "index": 123,
+      "timestamp": 1636093019
+    },
+    "target": {
+      "address": "0xe20b9e246db5a0d21bf9209e4858bc9a3ff7a034",
+      "code": "0x7a654d7baa1445b55f626d07e5816ce5bd2d853c",
+      "codeHash": "0x1b78b54db894af71620568722ae223e482d6067cdf0f986c3121a0506532076a"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x8a87d6b2922bcfe359eb432e0b6a4fdeef031f51a74f470210299c66e00b94ab",
+      "block": 18548281,
+      "index": 45,
+      "timestamp": 1630312907
+    },
+    "claimsSha256": "6c0829cb58c3ccc7cc44b78bbad45b9971be272f03c6e533c979f917d5848516"
+  },
+  {
+    "id": "eip155:56:0xe64530857e64e9be1c5ef669ed883770edc6cef005e9464eeb54072ee925ebba",
+    "chainId": 56,
+    "tx": "0xe64530857e64e9be1c5ef669ed883770edc6cef005e9464eeb54072ee925ebba",
+    "protocol": "AutoChain Global",
+    "name": "AutochainMining converts USDT-denominated rewards to ATC at the ATC/USDT pair's spot price",
+    "summary": "AutochainMining 0xf9046653 records each 100 USDT mining() stake with a reward of 130 USDT and, after 30 days, claimMiningReward pays it in ATC 0x6db03464 at the ATC/USDT pair 0x01deba36's current getReserves() ratio, so anyone who lowers ATC's spot price before claiming receives more ATC. On 2024-05-15 the attacker 0x762fac58 staked through 900 helper accounts (via 0x5beda519, transactions 0x9c484803, 0x8f797710 and 0x8d1127ce). Thirty days later its contract 0x355e3f1a claimed for 10 accounts at a time and sold the received ATC into the pair after each batch, 90 rounds in one transaction; the first claims paid 205.85 ATC each and the last 46,046 ATC, 3.12m ATC in all from AutochainMining's reward pool, which the attacker sold for 113,111.94 of the pair's 120,048 USDT.",
+    "lossUsd": 113338.16,
+    "codeAgeSeconds": 5808968,
+    "exploit": {
+      "block": 39606244,
+      "index": 103,
+      "timestamp": 1718371481
+    },
+    "target": {
+      "address": "0xf904665324542eeb3323334fdaa8fa526106af36",
+      "codeHash": "0x8632cd6359ace1ecd3f8079fa2f72ca35c4c828c18e7c6d7a74c3a3cadd3c568"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x4ee8acc89f26090118587b8323a43a2dedbe9e687da6d608ecc5887fb54246d2",
+      "block": 37674534,
+      "index": 0,
+      "timestamp": 1712562513
+    },
+    "claimsSha256": "190197d74bef625f64e4bbbbe0bfdd490285607c60019ff281a2702f65d666b6"
   },
   {
     "id": "eip155:56:0xe15d261403612571edf8ea8be78458b88989cf1877f0b51af9159a76b74cb466",
@@ -15581,6 +16536,60 @@
     "claimsSha256": "1ac372d56318ff54b28cb1e578071157cbf59597e147b13200da13e620ca9df2"
   },
   {
+    "id": "eip155:1:0xcb50ee90731b6485bda8865006bc07df26d2ef18371e87ee23c3f1a5fa1bdcea",
+    "chainId": 1,
+    "tx": "0xcb50ee90731b6485bda8865006bc07df26d2ef18371e87ee23c3f1a5fa1bdcea",
+    "protocol": "Zapper",
+    "name": "Deprecated Zapper Polygon Bridge zap lets anyone spend users' approvals",
+    "summary": "Zapper_Matic_Bridge_V1_2 (0x1f0d1927), Zapper's Polygon bridge zap on Ethereum, pulls fromToken from the caller and then, for each leg, approves the caller-chosen swapTarget and calls it with caller-supplied swapData, checking only that the zap's balance of the output token did not fall below minTokensRec. With swapTarget set to a token and swapData to transferFrom(victim, attacker, amount), the zap spends the allowances users had granted it. Zapper replaced it with 0xe34b087b on 2021-05-25 and turned on its emergency flag, which ZapBridge does not check, so the old allowances stayed exposed. On 2021-06-13 Zapper began rescuing the allowances through 0x7284e5cd (block 12627272); a MEV bot copied the rescue 25 seconds later and returned what it took. The anchor, by the generalized bot 0x0000fee6 at block 12627322, used the Matic leg with a 1-wei USDT input to take 0.7366 WETH from 0x859a8e0a (and dust from 0x5a3db3d8). From 2021-06-16 the bot operator 0xe37742f2 drained remaining allowances through 0x17a0534b and 0x0aabebda in 57 transactions until 2023-01-21, mostly selling the tokens straight into Uniswap and SushiSwap pairs, and eight other senders followed from 2022 to 2026: 72 transactions over 65 approvers.",
+    "lossUsd": 361169.14,
+    "codeAgeSeconds": 7613140,
+    "exploit": {
+      "block": 12627322,
+      "index": 0,
+      "timestamp": 1623603171
+    },
+    "target": {
+      "address": "0x1f0d1927498fbd4f9e8558704ce5b658929527ec",
+      "codeHash": "0x1c30a8f95cf57e0548fa61b94cd872038ab65b26ff1f7aa421db970c89fc5cd6"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x585f05169e9873fe099061358a8057dac9df3eebac33ccd1fb562bca7f8149e2",
+      "block": 12056631,
+      "index": 124,
+      "timestamp": 1615990031
+    },
+    "claimsSha256": "504cde4304ca517ec53822bb14e95812ae9f1df50ed5763cdd7f31996f434313"
+  },
+  {
+    "id": "eip155:1:0x2716c50e450272240f68f2827bcb4a336c2ac520951e0e530154566c295b732d",
+    "chainId": 1,
+    "tx": "0x2716c50e450272240f68f2827bcb4a336c2ac520951e0e530154566c295b732d",
+    "protocol": "Pennysia",
+    "name": "Pennysia Settlement executeSwap venue call spends users' approvals",
+    "summary": "PennysiaSettlement 0x3aad97e5 pulls the sell token from the caller with transferFrom, so app users approve it directly. Its SYNC route then calls a caller-chosen venue with caller-chosen calldata from the Settlement and only checks that the Settlement's balance of the caller-chosen spend token fell and its buy-token balance rose, crediting the rise to the caller as swap output. Attacker contract 0x96bb89e3 ran four executeSwap calls, each selling 1 unit of a freshly deployed fake token whose balanceOf it controls, with the victim's token as venue and transferFrom(victim, Settlement, amount) as calldata. The Settlement pulled 5,000 USDC from 0xf2ff84d4, 6.13 USDC from 0x61081de9, 0.05 wstETH from 0x56ebc608 and 101,000 YUNO from 0x40a86e91 through their standing approvals and paid each amount to the attacker as the swap's output.",
+    "lossUsd": 5129.19,
+    "codeAgeSeconds": 7619220,
+    "exploit": {
+      "block": 26399314,
+      "index": 168,
+      "timestamp": 1794491951
+    },
+    "target": {
+      "address": "0x3aad97e5a91b8e43b7dc830aceb004307678795e",
+      "codeHash": "0xfdfa6d9caa67893b522eb6ae94bb708ca63be742d565d11fd597e94eba9b130d"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xb2252be5b63c938ebae1fe572684a7b63b68f23e1f866565976137c7ebb77207",
+      "block": 25766741,
+      "index": 96,
+      "timestamp": 1786872731
+    },
+    "claimsSha256": "e7ad7d96dcf036620704092b6dd728094d1230bcf57b8cd63eadf8265b1d8981"
+  },
+  {
     "id": "eip155:1:0x4764dc6ff19a64fc1b0e57e735661f64d97bc1c44e026317be8765358d0a7392",
     "chainId": 1,
     "tx": "0x4764dc6ff19a64fc1b0e57e735661f64d97bc1c44e026317be8765358d0a7392",
@@ -15914,6 +16923,33 @@
     "claimsSha256": "aab0d020b9bfe65192034f2fb5a7119a8dcdb71644f2468e60bb5025edcf5a63"
   },
   {
+    "id": "eip155:56:0xf2288882d3f48d457669416e9acde80b66bffa7b2dd519fe51257b7f58e7dba9",
+    "chainId": 56,
+    "tx": "0xf2288882d3f48d457669416e9acde80b66bffa7b2dd519fe51257b7f58e7dba9",
+    "protocol": "Min Token",
+    "name": "MIN burnPairToken lets anyone burn a time-accrued amount from the pair, regardless of its reserve",
+    "summary": "MIN 0x90f7a75a's public burnPairToken(), once the owner has enabled it, removes (block.timestamp - lastBurnTime) * 180 MIN straight from the MIN/USDT pair 0xe691e7f0's balance and calls sync() whenever one MIN quotes at or below 1 USDT, as it did at the anchor (about 0.000047 USDT). The amount does not depend on the pair's reserve, so after the attacker 0xa499688d's contract 0xd37781c3 flash-borrowed 25.1m USDT from four pools and bought 3.49bn of the pair's 3.51bn MIN for 23.86m USDT, the 6.39m MIN accrued over the 9.9 hours since the owner's last burn was 26.6% of the 24m MIN left; it burned them, sold 2.83bn MIN back for 23.87m USDT and 282m more for 12,001 USDT, repaid the loans and kept 26,611 USDT of the pair's 164,318 USDT. A contract it created earlier in block 47847386 had registered the attacker's accounts as each other's referrers so they collected MIN's referral fees on these trades.",
+    "lossUsd": 26598.7,
+    "codeAgeSeconds": 8372014,
+    "exploit": {
+      "block": 47847916,
+      "index": 16,
+      "timestamp": 1743125505
+    },
+    "target": {
+      "address": "0x90f7a75afc82f1e86c37e72ac6e572a8823dc067",
+      "codeHash": "0xd4afda07a4bf8e59943d77fe32b0f108dee325580949b233cb235629ecbe9076"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x5fa5a5a28e251c00453c50c7420dfaf3cf10c8a90ae0949daedc731091501107",
+      "block": 45057485,
+      "index": 18,
+      "timestamp": 1734753491
+    },
+    "claimsSha256": "17cef2b732e53cd4ac019d8d6b164b525ba4f2c997234560269c3699a2c31713"
+  },
+  {
     "id": "eip155:56:0xa9b4cead820eaa750d72cd4ba4ba4d926c2db867746c637a1642ea4ab9721399",
     "chainId": 56,
     "tx": "0xa9b4cead820eaa750d72cd4ba4ba4d926c2db867746c637a1642ea4ab9721399",
@@ -16131,6 +17167,37 @@
       "timestamp": 1663037518
     },
     "claimsSha256": "97a277e26c49def031106a37c681fc034656d1435a5b21da20cc50867301d36b"
+  },
+  {
+    "id": "eip155:295:0xd50c55e24eb8483ec55bf74e84fc9853d0f0fe36f64abdb812a2d9afa2a10a60",
+    "chainId": 295,
+    "tx": "0xd50c55e24eb8483ec55bf74e84fc9853d0f0fe36f64abdb812a2d9afa2a10a60",
+    "protocol": "Bonzo Lend",
+    "name": "Supra pull-oracle verifier accepts a zero BLS signature for an unpopulated committee",
+    "summary": "Supra's pull oracle 0x41ab2059 on Hedera writes any pair price whose Merkle root passes requireHashVerified_V2(root, sigs, committee_id) in the verifier 0x2fa6dbfe, and takes committee_id from the caller's proof. The verifier implementation 0x63e0a27b reads committee_public_key[committee_id] without checking that the committee exists or that the key and signature are non-zero curve points; for committee 2, never populated, the key is all zeros, and the alt_bn128 pairing check of a zero signature against a zero key returns true. Attacker 0x9a496615 (Hedera 0.0.10633526) deposited 250 SAUCE into Bonzo Lend, then called verifyOracleProofV2 (0x03a02dfd) with committee 2, signature [0,0] and a SAUCE/WHBAR (pair 425) price of 1e30 in 0xd50c55e2, which Bonzo's Supra adapter read as SAUCE's price. Ten and twenty seconds later it borrowed 6,634,528.20 USDC (0xa62a9b77) and 34,518,389.36 WHBAR (0xf45426fe) from the Bonzo LendingPool 0x236897c5 against the 250 SAUCE. While the forged price was live, until Supra's relayer restored it in 0xdd8b5865 at 01:36 UTC, a second wallet borrowed HBARX, WETH, xSAUCE and BONZO against 98 SAUCE, and a liquidation bot seized 9.26m HBARX from three SAUCE borrowers by repaying a few micro-SAUCE of debt that the forged price valued above their collateral.",
+    "lossUsd": 11011730.95,
+    "codeAgeSeconds": 8786430,
+    "exploit": {
+      "block": 97504678,
+      "index": 0,
+      "timestamp": 1783731098
+    },
+    "target": {
+      "address": "0x2fa6dbfe4291136cf272e1a3294362b6651e8517",
+      "code": "0x63e0a27bc77ca817c89f5231d568c4e58100fbf0",
+      "codeHash": "0x170c4b0fbdb8840c64a165e234c7038eeda806d470fd1bae2e12fdf67ece3003"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x6bfcc87cca123cd70df19b65067e7999ab971ea93a4c9110063c388ec04043cd",
+      "block": 93115721,
+      "index": 1,
+      "timestamp": 1774944668
+    },
+    "unverified": [
+      "exploit trace"
+    ],
+    "claimsSha256": "78b4ed57a9347c7dba734309d80ba770cea9349b843a8aabd13191f0a191b0b4"
   },
   {
     "id": "eip155:56:0x04673c95054247588bb8380dbc7d361f08f8f0baa319366f48ad46e51d08422d",
@@ -16677,6 +17744,33 @@
     "claimsSha256": "76da9e4d37afd2e5fb6489a0783ed707900038387ba5b268fd5a6da835ad812e"
   },
   {
+    "id": "eip155:56:0x9b406b5267c7d6a36cf3cca19b01dee2c79b18a87f74ae30579a1617b946e026",
+    "chainId": 56,
+    "tx": "0x9b406b5267c7d6a36cf3cca19b01dee2c79b18a87f74ae30579a1617b946e026",
+    "protocol": "MAAT",
+    "name": "MAAT StargateV2Strategy redeem burns rounded-down shares",
+    "summary": "Strategy._withdraw paid convertToAssets(shares) but burned convertToShares(assets) recomputed with floor rounding from msg.sender, ignoring the owner argument and never checking that a share was burned. After the vault's withdrawal left 1 share (block 44461556) and the vault deposited 287,103 USDT for 3,624 more, one share was worth 79.2 USDT and converted back to 0, so anyone could call redeem(1) on the BSC StargateV2Strategy 0x090f315d and receive 79.2 USDT without holding or burning shares. MEV bots, first 0x5a85e001 through 0x05046935, looped this until the strategy was empty.",
+    "lossUsd": 239977.46,
+    "codeAgeSeconds": 9666083,
+    "exploit": {
+      "block": 44636738,
+      "index": 1,
+      "timestamp": 1733491080
+    },
+    "target": {
+      "address": "0x090f315d54ea6c309c3556081eb2be0d7a9c7ca5",
+      "codeHash": "0xeaa6db620f12dd519e4505a1f26274350e03a4414cd235d526796583aac249aa"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x300b7fa3de08a8b88f8fc7979ccfb70c3a15293bffd40d3b99614390de9ce6ca",
+      "block": 41418119,
+      "index": 100,
+      "timestamp": 1723824997
+    },
+    "claimsSha256": "0e2e5f91415b34060ee5c688cb22d6d852d4431c6df75a7e2b3fc07089fb98fd"
+  },
+  {
     "id": "eip155:8453:0x9f906fcd8fceaa6745e8d1c004861dcfa9b5e6a893fe1e8c5d0013a4e982e6a8",
     "chainId": 8453,
     "tx": "0x9f906fcd8fceaa6745e8d1c004861dcfa9b5e6a893fe1e8c5d0013a4e982e6a8",
@@ -16975,6 +18069,33 @@
       "timestamp": 1781973297
     },
     "claimsSha256": "ca1c16ef4fb3f68109afa3893643888bde863ba45e3023a08b0bf766e003851b"
+  },
+  {
+    "id": "eip155:1:0xa0dcf9b177702c58c5d0353aff2caeab12589bce204fb2d0e62ccbf5717f1798",
+    "chainId": 1,
+    "tx": "0xa0dcf9b177702c58c5d0353aff2caeab12589bce204fb2d0e62ccbf5717f1798",
+    "protocol": "Vestra DAO",
+    "name": "Vestra DAO LockedStaking unStake never closes the position",
+    "summary": "Vestra DAO's LockedStaking.unStake(maturity) pays out stakeAmount plus yield and sets isActive to false, but it checks only stakeAmount > 0 and never clears the stake, so the same matured position can be unstaked again and again. The attacker's contract 0x81ad996a staked 500,000 VSTR in the 1-month maturity on 2024-11-04 (0x99b7ca13). After it matured, the anchor called unStake(1) 91 times, each paying 520,000 VSTR, until the maturity's totalStaked counter underflowed. 22 follow-up transactions refilled totalStaked by staking 500,000 VSTR through each of 60 fresh helper contracts and unstaked the attacker's position 60 more times, netting 1.2m VSTR each. The 73.72m VSTR was sold into the VSTR/WETH Uniswap V3 pool for 139.05 ETH.",
+    "lossUsd": 511473.03,
+    "codeAgeSeconds": 10625652,
+    "exploit": {
+      "block": 21329625,
+      "index": 0,
+      "timestamp": 1733321231
+    },
+    "target": {
+      "address": "0x8a30d684b1d3f8f36b36887a3deca0ef2a36a8e3",
+      "codeHash": "0x2fef6fe7216e6c1b92ca048b9246d6d000cb4017dde6871335986f45f38184ab"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0xa4aba9e327ad3f12c628f6ca6b04f303f825b863ddc1a525bc85f02c085fb08e",
+      "block": 20448636,
+      "index": 19,
+      "timestamp": 1722695579
+    },
+    "claimsSha256": "1706f4dfe64ee1103aeb0367b2af3a0ac42bf765d961dcaa5ffd43ea8ab4d6c2"
   },
   {
     "id": "eip155:1:0x4ab68b21799828a57ea99c1288036889b39bf85785240576e697ebff524b3930",
@@ -17329,6 +18450,33 @@
       "timestamp": 1654130135
     },
     "claimsSha256": "80ba6e6030ce0e3dc9a9ff13b2769a826df7ec6ed255e3bf6ea8a0e6bc0496f6"
+  },
+  {
+    "id": "eip155:252:0xd8ae4f2a66d059e73407eca6ba0ba5080f5003f5abbf29867345425276734a32",
+    "chainId": 252,
+    "tx": "0xd8ae4f2a66d059e73407eca6ba0ba5080f5003f5abbf29867345425276734a32",
+    "protocol": "dTRINITY dLEND",
+    "name": "dLEND Odos swap adapter spends any user's aToken approval",
+    "summary": "dLEND's OdosLiquiditySwapAdapter, a collateral-swap helper for dTRINITY's Aave v3 fork, takes the position owner as a caller-supplied field (liquiditySwapParams.user) of swapLiquidity() and never checks it against msg.sender. Any caller can therefore pull that user's aTokens through the approval the user gave the adapter, withdraw the collateral and route it through caller-supplied Odos swapData, which only has to return the newCollateralAmount the caller also chooses. The attacker's contract 0xde8558c9 flash-minted 40,000 dUSD and ran three such swaps on Fraxtal: it took 25,660.57 ddUSD from 0x48a906fc, repaid 31,175.78 dUSD of debt for 0xc51fefb9 and took its 9.47 dsfrxETH, and repaid 6,726.37 dUSD of debt for 0xc5f87926 and took its 7,092.03 dsUSDe, depositing back only 387.14 ddUSD, 1 wei of dsfrxETH and 1.00 dsUSDe respectively. 871 seconds later the same EOA and contract repeated it on Sonic against the OdosLiquiditySwapAdapterV2 0x9ee939dd, which carries the same unchecked user field, taking 35,125 dLEND-wstkscUSD from 0xc51fefb9 and 0xf0ab950c after repaying their dUSD and dS debt.",
+    "lossUsd": 46197.04,
+    "codeAgeSeconds": 11369036,
+    "exploit": {
+      "block": 26100307,
+      "index": 1,
+      "timestamp": 1759011325
+    },
+    "target": {
+      "address": "0x95c0afea3f48d4e3a5fe51b62e8b9f8538b8ff11",
+      "codeHash": "0x249f6868c99269ae546ef330367b1b3f77b0ff52f01cb9067b1451a0f0fccef0"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xb9eef52e5f22d46db2dc412fe1fc645a59b1fe8f5f67b7600251aea604d2e581",
+      "block": 20415789,
+      "index": 1,
+      "timestamp": 1747642289
+    },
+    "claimsSha256": "0321ed3e52436a1aaf2122243e942aeefca00484e19ada94daa53db8bd455c33"
   },
   {
     "id": "eip155:1101:0xfae6b77c409ccbf54e8c78aed650ed9cec58eefb844209453543eb88427879c5",
@@ -18237,6 +19385,34 @@
     "claimsSha256": "7a0d5ff0f5e95ae4a59b0a19dbb3997f25570b448fa67495ca7160d26acfd112"
   },
   {
+    "id": "eip155:42161:0x3dec73c9cfac55b3c219d153a77048747c515f418f7c59a80ec205929d169828",
+    "chainId": 42161,
+    "tx": "0x3dec73c9cfac55b3c219d153a77048747c515f418f7c59a80ec205929d169828",
+    "protocol": "Perpy Finance",
+    "name": "Perpy liquid-staking proxy: upgradeTo without access control",
+    "summary": "Perpy's PRY liquid-staking contract, ERC1967 proxy 0x8f354057 running the unverified UUPS implementation 0x4e3b2692 since 2023-11-24, let any caller run upgradeTo: the call reads only the implementation and rollback slots and never the owner slot, so _authorizeUpgrade enforced nothing although the proxy had an owner. The attacker deployed implementation 0xb494a175, and a contract it created in 0x3dec73c9 called upgradeTo(0xb494a175) on the proxy. Its next transaction called the new code's 0x963cd92c(PRY, ...), which transferred the proxy's entire 58,489,594 staked PRY to the attacker, who sold it through 1inch for 41.895 ETH.",
+    "lossUsd": 132705.72,
+    "codeAgeSeconds": 14143378,
+    "exploit": {
+      "block": 208329732,
+      "index": 4,
+      "timestamp": 1714972513
+    },
+    "target": {
+      "address": "0x8f35405732c0e6026a849f87aa5e60878f53ffdd",
+      "code": "0x4e3b2692c054f367a1347b6cc83f9af82fc8fcc6",
+      "codeHash": "0x32b20b0cdd9e50edc800a11cf6d186b2177092e7d18dcb2af5ce94e746bd6680"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xb936e7515fa94b0bbbabee0b34bbed4a7d138c2b3198ae4eeb09d8dd5d8575e2",
+      "block": 153603162,
+      "index": 1,
+      "timestamp": 1700829135
+    },
+    "claimsSha256": "dce6ff46ead5e2614c2e4466b81d5e2f35ce1a88150cca2e23304ae2c9188b75"
+  },
+  {
     "id": "eip155:1:0x6e6e556a5685980317cb2afdb628ed4a845b3cbd1c98bdaffd0561cb2c4790fa",
     "chainId": 1,
     "tx": "0x6e6e556a5685980317cb2afdb628ed4a845b3cbd1c98bdaffd0561cb2c4790fa",
@@ -18650,6 +19826,33 @@
     "claimsSha256": "0b91a7dc020145fc95382ea5b72abe194b2255c63afd0ecb9afc0ef3889424d5"
   },
   {
+    "id": "eip155:56:0xfaf450571541b95f924024ac3febd5cf6c16695ce787217ca8870350309051c1",
+    "chainId": 56,
+    "tx": "0xfaf450571541b95f924024ac3febd5cf6c16695ce787217ca8870350309051c1",
+    "protocol": "Port3 Network",
+    "name": "PORT3 CATERC20 owner-signature check passes zero-address recovery after renounce",
+    "summary": "Port3's PORT3 token 0xb4357054 (CATERC20, a Wormhole-bridged ERC20) gates registerChain, registerChains and updateFinality with onlyOwnerOrOwnerSignature, which accepts a signature when ecrecover's result equals owner() and never rejects address(0). Once the owner renounced ownership, any malformed signature, which ecrecover maps to address(0), authorised a caller to register its own emitter for a Wormhole chain. bridgeIn then minted PORT3 for any genuine Wormhole message from that emitter. Attacker 0xb13a503d registered its Arbitrum contract 0x92d7af0a as chain 23's PORT3 with an all-zero signature in the anchor, minted 1,000,000,000 PORT3 with bridgeIn 0x34c17a91 two hours later, and sold about 162.75m through 0x2102ab11 into the PORT3/WBNB PancakeSwap v3 pool 0x24814dfc. Over the next days more than a dozen other senders registered emitters the same way and minted up to 1e59 PORT3, selling it into every PORT3 pool on BSC.",
+    "lossUsd": 464173.86,
+    "codeAgeSeconds": 16807430,
+    "exploit": {
+      "block": 69114275,
+      "index": 17,
+      "timestamp": 1763837032
+    },
+    "target": {
+      "address": "0xb4357054c3da8d46ed642383f03139ac7f090343",
+      "codeHash": "0x3c0dddaf642620262cfe4e5a27f13eaaed9390fcf4d0404ce0251611a68ae8b2"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x1ba2d3e89083adb93cdd306b3d74cb1ec6d7c0e5a33e1803f0abd255a5c117db",
+      "block": 49524278,
+      "index": 51,
+      "timestamp": 1747029602
+    },
+    "claimsSha256": "6060baa0ced512b03077516d2ed2f24164393debd099ffc9453650bb91668451"
+  },
+  {
     "id": "eip155:56:0x70fb4c6a27445bb638618e801a792135638effa1d24b3ec37b0225736fae2567",
     "chainId": 56,
     "tx": "0x70fb4c6a27445bb638618e801a792135638effa1d24b3ec37b0225736fae2567",
@@ -18683,7 +19886,7 @@
     "protocol": "TIME",
     "name": "TIME ERC-2771 Multicall sender spoof",
     "summary": "TIME combined a trusted-forwarder ERC-2771 context with self-delegatecall Multicall. A forwarded multicall could append an attacker-chosen address to an inner call, making burn() treat the TIME/WETH pair as the sender; the attacker burned the pair's TIME reserve, synchronized the pool, and drained WETH at the distorted price.",
-    "lossUsd": 200324.41,
+    "lossUsd": 201940.1,
     "codeAgeSeconds": 17091096,
     "exploit": {
       "block": 18730463,
@@ -18702,7 +19905,7 @@
       "index": 99,
       "timestamp": 1684813223
     },
-    "claimsSha256": "4e1032201ed4450110c306fe18f12c486dffb3b4ac60f3c098afae94b1e16311"
+    "claimsSha256": "dec9fe4faa13f6a16dddbb007f20532db592602b2f8bfe1722365ba21d2077b8"
   },
   {
     "id": "eip155:56:0x943c2a5f89bc0c17f3fe1520ec6215ed8c6b897ce7f22f1b207fea3f79ae09a6",
@@ -18787,6 +19990,33 @@
     "claimsSha256": "e4ee2b81650b65a3ee70ff22fce7b5baa9ec2744bd914ac880b7cfe25f5b50fc"
   },
   {
+    "id": "eip155:1:0x59446b1f58457c83d18864bbfaa8930c9438da33017ad41f08397cf79a8c63e5",
+    "chainId": 1,
+    "tx": "0x59446b1f58457c83d18864bbfaa8930c9438da33017ad41f08397cf79a8c63e5",
+    "protocol": "IntelliQuant / Aventa",
+    "name": "AventaRewardClaim sizes the migration claim from the caller's current IntelliQuant balance",
+    "summary": "AventaRewardClaim 0x33b860fc lets IntelliQuant (IQ) holders claim the successor token AVENTA, paid by transferFrom out of its Owner's wallet 0x3b068f4f. claim(user) only requires user == msg.sender and computes the amount in getClaimableAmount() from IntelliQuant.balanceOf(user) at call time, a 25% one-time share plus time-based ROI since launchTime, with no snapshot, so any fresh address that holds IQ for the length of a call is paid as a migrating holder. The attacker's contract, created in the anchor, flash-swapped 0.01 WETH from Uniswap V2 pair 0xa2107fa5 and had twelve fresh helpers each buy IQ, call claim(), and sell the IQ and the AVENTA back to WETH, taking 16,019,528.48 AVENTA out of the Owner's 32.17m AVENTA allowance and 4.10 WETH out of the AVENTA/WETH pair 0xb664b3d6. A c0ffeebabe executor copied it twice in the next block and another bot once 43 minutes later.",
+    "lossUsd": 8054.63,
+    "codeAgeSeconds": 17737656,
+    "exploit": {
+      "block": 22358983,
+      "index": 65,
+      "timestamp": 1745739959
+    },
+    "target": {
+      "address": "0x33b860fc7787e9e4813181b227eaffa0cada4c73",
+      "codeHash": "0x1aa92516c034b79f61ab9d557870ce07110b52af9399a48e07429ee18cfe1f69"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x5fabdce1c66f86d689c2a86076fd1c437773f675934e57e11e65b7334b7f05ef",
+      "block": 20888616,
+      "index": 30,
+      "timestamp": 1728002303
+    },
+    "claimsSha256": "19e58e96a3d92b962e99cb2183523e75bad533e766185c8dbb42a7487607fdd4"
+  },
+  {
     "id": "eip155:1:0xc310a0affe2169d1f6feec1c63dbc7f7c62a887fa48795d327d4d2da2d6b111d",
     "chainId": 1,
     "tx": "0xc310a0affe2169d1f6feec1c63dbc7f7c62a887fa48795d327d4d2da2d6b111d",
@@ -18840,6 +20070,33 @@
       "timestamp": 1771522751
     },
     "claimsSha256": "d3d1aa775a0ab92f081786a7f44d1697e1134113d3833e7b07ae9d1e13ed35ea"
+  },
+  {
+    "id": "eip155:1:0xb588210ec8a7b69d8123d2bb7a52c288a4dec1940dae373c952af10e50321312",
+    "chainId": 1,
+    "tx": "0xb588210ec8a7b69d8123d2bb7a52c288a4dec1940dae373c952af10e50321312",
+    "protocol": "Compound v2",
+    "name": "Compound v2 UniswapAnchoredView serves the last price when its anchor guard rejects Chainlink",
+    "summary": "Compound v2's UniswapAnchoredView stores a Chainlink reporter price only when it lies within 15% of a 30-minute Uniswap v3 TWAP; otherwise validate() emits PriceGuarded and getUnderlyingPrice keeps returning the last accepted price, and the Comptroller keeps lending and liquidating at it. In the 17 Aug 2023 crash SUSHI stayed at $0.6059 against a $0.567 reporter, and a liquidation bot liquidated 0x800e41ef, solvent at the reporter price, seizing 6.08 ETH for 8,773 USDC (0xb588210e). On 23 Feb 2024 UNI stayed at $8.34 while its reporter rose to $9.71-10.50; four borrowers supplied stablecoin collateral, borrowed the most UNI the $8.34 price allowed in ten transactions (0xaee0f8d1 first) and sold it, leaving bad debt.",
+    "lossUsd": 4372192.43,
+    "codeAgeSeconds": 18349008,
+    "exploit": {
+      "block": 17937299,
+      "index": 34,
+      "timestamp": 1692308723
+    },
+    "target": {
+      "address": "0x50ce56a3239671ab62f185704caedf626352741e",
+      "codeHash": "0x6073f62eef16ba34ad127def4c68782b43edd58605066c5c02cfa66da2c526df"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x93d3c9556b2695031fd68b467af90d385cfc8637466ba6ceb810a9b7ecdf8249",
+      "block": 16426621,
+      "index": 32,
+      "timestamp": 1673959715
+    },
+    "claimsSha256": "67a1738d2e1a5a2be5b17bf92bd0084d5e78d4abc35ef0250ae32f956c884cca"
   },
   {
     "id": "eip155:1:0xd07c0f40eec44f7674dddf617cbdec4758f258b531e99b18b8ee3b3b95885e7d",
@@ -18948,6 +20205,33 @@
       "timestamp": 1716675523
     },
     "claimsSha256": "9a1bd4d9d2988701888bfb3af4fd5dc8993b8195be4b6bbcd24147882ec0c3b8"
+  },
+  {
+    "id": "eip155:56:0x619e1cae53f1e7f903344e8c0d2e4b1c160583c7ce1fc10eeb34fa3f21b570b1",
+    "chainId": 56,
+    "tx": "0x619e1cae53f1e7f903344e8c0d2e4b1c160583c7ce1fc10eeb34fa3f21b570b1",
+    "protocol": "Unverified swap router 0x378c6a65 / 0xb86e490e",
+    "name": "Trading-bot swap routers wrap their own native balance for a caller's wrapped-native swap",
+    "summary": "Two unverified swap routers of one operator (0x378c6a65 on BNB Chain and 0x4933e0e4 on Base, deployed by 0xc9870f60 and entered through 0xb9d384fa; 0xb86e490e on Ethereum, Avalanche and Base, deployed by 0xe21318b1 and entered through 0xa6efca62) accumulate the native-coin fees of their users. Their public exact-input V3 swap takes the factory, amount, recipient and path from the caller, and when the path starts with the wrapped native token the swap callback (0xfa461e33) wraps the contract's own native balance to pay the pool instead of the caller's msg.value, then sends the output to the caller's recipient. In the anchor the attacker 0x6c88be3f's contract 0xd737c1c5 minted liquidity in a WBNB pool of its own token 0xd737c1c5, called 0xb9d384fa with amountIn 151.11 WBNB and the path WBNB->0xd737c1c5, so the router wrapped 151.11 of its BNB into that pool, and removed the liquidity with the BNB. The attacker repeated it on Avalanche (945.76 AVAX, same second), Ethereum and Base and every ten minutes as the BNB Chain router refilled; seven copycat senders then drained the refills on all four chains for two days until the routers stopped being used.",
+    "lossUsd": 197380.58,
+    "codeAgeSeconds": 18775393,
+    "exploit": {
+      "block": 46635657,
+      "index": 10,
+      "timestamp": 1739488402
+    },
+    "target": {
+      "address": "0x378c6a65ff0c8a4c8561936a5610aa855961935f",
+      "codeHash": "0x57e97d59cddc0fdc6341e9b4dc9ac21ea53d50b6e362d10811993eb312c47b13"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xaf0dc79f456c984bdd14a46e54fd40cd96f10b446cf1a04171ef9626fb2c9fea",
+      "block": 40383434,
+      "index": 99,
+      "timestamp": 1720713009
+    },
+    "claimsSha256": "d266c215f59e528c6d371446fd70e2784bbc68c2958fe2505bff9825017d49cf"
   },
   {
     "id": "eip155:56:0x098e7394a1733320e0887f0de22b18f5c71ee18d48a0f6d30c76890fb5c85375",
@@ -19249,6 +20533,33 @@
     "claimsSha256": "5e59d15b1353d63b83aa4c2135e87bde80bd630fa07e035b6a574cd921bc0a01"
   },
   {
+    "id": "eip155:42161:0x61a37afac7991e25391d72846819644a0938ce20ebab25ccf3a1123e1bb9459d",
+    "chainId": 42161,
+    "tx": "0x61a37afac7991e25391d72846819644a0938ce20ebab25ccf3a1123e1bb9459d",
+    "protocol": "Zoo Finance LNT (Aethir vault)",
+    "name": "VTSwapHook books the full pre-fee specified amount into its reserves",
+    "summary": "VTSwapHook 0xbf4b4a83 is a Uniswap v4 custom-curve hook that makes the market between Zoo Finance's Aethir vault token vATH 0x24ef95c3 (VT) and ATH 0xc87b37a5 (T). For each swap, _getUnspecifiedAmount asks the protocol's VTSwapHookHelper 0xa341e92b for the amounts, which the helper prices on the fee-adjusted input along a nonlinear curve, and then writes the full pre-fee specified amount into the reserves as if it were always the input. Alternating an exact-input ATH->vATH swap with an exact-output vATH->ATH swap therefore moves the curve's reserves away from what was paid and leaves the caller with positive PoolManager deltas in both currencies. In one contract-creation transaction the attacker 0xf378840d ran 13 such swaps inside a PoolManager unlock and took 2,007,935.14 ATH and 4,507,034.03 vATH, nearly all of the hook's liquidity.",
+    "lossUsd": 14420.6,
+    "codeAgeSeconds": 21223170,
+    "exploit": {
+      "block": 446382720,
+      "index": 5,
+      "timestamp": 1774661830
+    },
+    "target": {
+      "address": "0xbf4b4a83708474528a93c123f817e7f2a0637a88",
+      "codeHash": "0x8246ecf089e02968ba5ef023a32e9610607c4e5f6e39811b6448740802c6c999"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x19ac7deb7af217e48a00ffac6b6980225f491d5d574d9b9e1d6bd9589c3bf9ce",
+      "block": 361384451,
+      "index": 1,
+      "timestamp": 1753438660
+    },
+    "claimsSha256": "0081a0fd9659d91d7bff0dc8b089d424c5544c0748f1f9ac9903209818dbeb0a"
+  },
+  {
     "id": "eip155:56:0xac8a739c1f668b13d065d56a03c37a686e0aa1c9339e79fcbc5a2d0a6311e333",
     "chainId": 56,
     "tx": "0xac8a739c1f668b13d065d56a03c37a686e0aa1c9339e79fcbc5a2d0a6311e333",
@@ -19301,6 +20612,34 @@
       "timestamp": 1649430239
     },
     "claimsSha256": "b9779deb2597bf55b7c9e0258ff6412163f5ed086cfcd04039126dd158acb804"
+  },
+  {
+    "id": "eip155:42161:0x7fca5abba1e2a60a06495105e23b9a3f7604735b9af8045d93abf3f86413376a",
+    "chainId": 42161,
+    "tx": "0x7fca5abba1e2a60a06495105e23b9a3f7604735b9af8045d93abf3f86413376a",
+    "protocol": "Pool Party",
+    "name": "Pool Party SnapshotManager investor position rewrite",
+    "summary": "SnapshotManager.syncInvestor(address, uint128 _initUniswapLiquidity, uint256) had no access control and, for an investor whose recorded uniswapLiquidity was zero, stored the caller-supplied _initUniswapLiquidity as that investor's position. After a normal 10 USDC deposit and withdrawal had zeroed its record, the attacker called it on each pool's snapshot contract (e.g. 0x3f720cfb, initUniswapLiquidity 0x2df608bd0bd53), deposited 10 USDC again through PoolPartyPositionManager and withdrew the whole pool position, swapped to USDC, from 12 pools on Arbitrum and 3 on Base.",
+    "lossUsd": 202731.13,
+    "codeAgeSeconds": 21821280,
+    "exploit": {
+      "block": 523731740,
+      "index": 1,
+      "timestamp": 1794536012
+    },
+    "target": {
+      "address": "0x3f720cfb30a7f696479b4ba4a3bf0f114093a1d1",
+      "code": "0xdcd1f04107c41bde837d159b1de97aa547dd6368",
+      "codeHash": "0x7a6b0bb59754b5965c76cf30f23460de46dd1cf134e34716690144988df79de3"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x7f2744d23028a34fede9978366399f1f06e2b219c7b737275b3c32ecf9636baa",
+      "block": 438595007,
+      "index": 15,
+      "timestamp": 1772714732
+    },
+    "claimsSha256": "c1df46f55e740cdaea8128f60606de4780cf171ca0d787994dae95e86dccb255"
   },
   {
     "id": "eip155:56:0xa0ff1de61793b0915038e644a2b45372be8d49e1060b6b2cd5e3482d7d4325ba",
@@ -19388,6 +20727,33 @@
     "claimsSha256": "eefaa46c800caaea599cc5dd27bdcdf13e7796f100fc0e739186148019c4d4a2"
   },
   {
+    "id": "eip155:1:0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962",
+    "chainId": 1,
+    "tx": "0xe80324eb3aaf2c955e83059d7bc1092eac255fe83cfcfc727a09fca24d095962",
+    "protocol": "Vara Bridge",
+    "name": "Vara Bridge MessageQueue accepted proofs of non-canonical Vara merkle roots",
+    "summary": "MessageQueue.submitMerkleRoot is permissionless and relies only on PlonK verifier 0xb7142e82 to prove that a Vara block's message-queue merkle root was finalized. The verifier accepted the attacker's proofs for roots at Vara blocks 37,070,000, 37,071,000 and 37,072,000, about 38k blocks past finality, which canonical Vara never had; processMessage then released bridged WETH and USDT from ERC20Manager 0x16fcff97 against messages under those roots.",
+    "lossUsd": 12877.12,
+    "codeAgeSeconds": 22388616,
+    "exploit": {
+      "block": 26229601,
+      "index": 247,
+      "timestamp": 1792448807
+    },
+    "target": {
+      "address": "0xb7142e82ceead0df5d0b3507240a503e99e1881e",
+      "codeHash": "0x28726b00541eea6e5240cbf27d03dc9e95882946b8b9463e57acac41f2d65041"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0xd3a73abf0b038fef7e9544e29c62dce62aaa08317aca47225372d19254497d87",
+      "block": 24371238,
+      "index": 18,
+      "timestamp": 1770060191
+    },
+    "claimsSha256": "ca9a006046afaa3d6231f20545d85cc93b374629033594fe04a2bd8dce247364"
+  },
+  {
     "id": "eip155:56:0xcc71a3bb131c73462b0f25533070113a63c85e942a22e18bc945eec184eb5799",
     "chainId": 56,
     "tx": "0xcc71a3bb131c73462b0f25533070113a63c85e942a22e18bc945eec184eb5799",
@@ -19413,6 +20779,33 @@
       "timestamp": 1766126061
     },
     "claimsSha256": "c75506df9cb17196de8747eaf64b925630373af4b825800300778c6f3ce232b9"
+  },
+  {
+    "id": "eip155:1:0x0a61a67f99501113c373284b6b6d52d128cf1b2926716774685e5a7ef82b12bc",
+    "chainId": 1,
+    "tx": "0x0a61a67f99501113c373284b6b6d52d128cf1b2926716774685e5a7ef82b12bc",
+    "protocol": "BasketDAO",
+    "name": "BasketDAO BMIZapper unvalidated aggregator call spends users' approvals",
+    "summary": "BasketDAO's BMIZapper 0x4622aff8 lets zapToBMI's caller name an _aggregator and _aggregatorData, and when the input token is not DAI, USDC or USDT, _primitiveToBMI makes the low-level call _aggregator.call(_aggregatorData) from the zapper without checking either. Users approve the zapper to pull their stablecoins, so an attacker who zaps 1 BUSD with USDC as the aggregator and transferFrom(victim, attacker, amount) as the data spends any user's remaining approval. The anchor's contract 0xec4574ea did this six times, taking 1.10m USDC from six wallets. Minutes later it used the same call on BMIBurner 0x01a903c1, which inherits BMIZapper, to pull 33,618 BMI from holders who had approved it for burning. Other attackers repeated the drain on both contracts from 2022 to 2026, including the January 2024 attack (0x97201900) that took 114k USDC.",
+    "lossUsd": 2135689.11,
+    "codeAgeSeconds": 22844399,
+    "exploit": {
+      "block": 14469082,
+      "index": 17,
+      "timestamp": 1648394888
+    },
+    "target": {
+      "address": "0x4622aff8e521a444c9301da0efd05f6b482221b8",
+      "codeHash": "0x73bbf14699c124a1684f9124d41b598398969a130a48e240df1b8d219f11e951"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x51830bbc9f88af68d2341977b2b109045d21409993712b4c183adcf1f2ca9e51",
+      "block": 12772139,
+      "index": 12,
+      "timestamp": 1625550489
+    },
+    "claimsSha256": "7e5031397ca4b76dc2d3995cdfd1ee83dcf6c6ae332b3b40ba5cbec50e326cf4"
   },
   {
     "id": "eip155:137:0xf90407e2be3834d8534869af41849f72e9fea666cd7e23bf5c52a2fc0a497a75",
@@ -19633,6 +21026,34 @@
       "timestamp": 1750939115
     },
     "claimsSha256": "8976c3085791f7cd61b7787cefb482a81aba089f7c4ee87f1b9e1c1c6edab562"
+  },
+  {
+    "id": "eip155:56:0x6031c73c264874c1eaf6e36f4806907e7cc6c6343b6fe5aa3e0aada805eff621",
+    "chainId": 56,
+    "tx": "0x6031c73c264874c1eaf6e36f4806907e7cc6c6343b6fe5aa3e0aada805eff621",
+    "protocol": "TGAI",
+    "name": "TGAI Computility (TGing) permissionless sync and fee-exempt swap",
+    "summary": "TGing, the Computility staking contract of the TGAI token (TGtoken), has a permissionless sync() that transfers the contract's entire USDT balance into the TG/USDT PancakeSwap pair and syncs it, and public swapUsdtToTG/swapTGToUSDT helpers that route any caller's tokens through TGing, which TGtoken exempts from its sell and profit taxes. The attacker flash-borrowed 2.42m USDT, bought 181,843 TG through 25 fresh helper contracts, called sync() to push TGing's 17,540.12 USDT into the pair, then sold all the TG through swapTGToUSDT tax-free for 2.31m USDT, keeping 11,939.32 USDT after repaying the loan.",
+    "lossUsd": 17540.12,
+    "codeAgeSeconds": 25237362,
+    "exploit": {
+      "block": 91117997,
+      "index": 47,
+      "timestamp": 1775552984
+    },
+    "target": {
+      "address": "0xadd14a5474b63743cd9f85b6f2f7e543d23a9c1d",
+      "code": "0x4e52d6e7d7d60aef9d5c7558a0509862228b8a09",
+      "codeHash": "0xd196333de9a3552d9d47188dba4f4dcb5238792e932c4a32a5b874cdd5cc5611"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x33b1c4de6e9eefc4c3e3a0b3760c4e045f2fdd98b0f14906588af672e219a63e",
+      "block": 51714306,
+      "index": 66,
+      "timestamp": 1750315622
+    },
+    "claimsSha256": "15d51f1ba80af1d48b1f097582648c62000c96e1ffe2f38734f5d79ee7d95bf1"
   },
   {
     "id": "eip155:1:0x81e9918e248d14d78ff7b697355fd9f456c6d7881486ed14fdfb69db16631154",
@@ -20293,6 +21714,34 @@
     "claimsSha256": "1de795c7a6b55e9806df45397db8cb8ff55da769445c86544489feaa1a625bd7"
   },
   {
+    "id": "eip155:56:0xbac614f4d103939a9611ca35f4ec9451e1e98512d573c822fbff70fafdbbb5a0",
+    "chainId": 56,
+    "tx": "0xbac614f4d103939a9611ca35f4ec9451e1e98512d573c822fbff70fafdbbb5a0",
+    "protocol": "Dyson Money",
+    "name": "Dyson Thena USD+/USDT+ vault: unharvested rewards captured by a deposit before a public harvest",
+    "summary": "Dyson's Beefy-style vault 0x2836b64a prices shares from the LP it and its strategy 0x2b9bda58 hold, without the THE rewards pending in the Thena gauge, and anyone may call the strategy's harvest(), which claims those rewards, swaps them to USDT+ and USD+ and compounds them as LP for all shareholders; harvestOnDeposit was off. The strategy was last harvested in November 2023 and the vault's last large holder left in February 2024, leaving about 1e12 LP (a few dollars) staked as the gauge's only position while 87,797 THE accrued. In the same block the attacker's contract 0x00db7239 minted about 1,800 USD of USD+/USDT+ LP and deposited it at the stale share price (0x86710f1f), then called harvest(), which compounded 16.3e15 LP into the vault, withdrew 17.14e15 LP (95% of the vault) and redeemed it for 52 BNB. It repeated a smaller round three hours later on the strategy's leftover USDT+ and USD+.",
+    "lossUsd": 35419.53,
+    "codeAgeSeconds": 30711750,
+    "exploit": {
+      "block": 39684703,
+      "index": 2,
+      "timestamp": 1718607508
+    },
+    "target": {
+      "address": "0x2836b64a39d5b73d8f534c9fd6c6abd81df2beb7",
+      "code": "0x6e668080ff8fa5f606cdc200229d054aa5b8fb13",
+      "codeHash": "0x581816354f1c185f60fe09e8a41225caeb83e63b2c8bf355a87284c67bca93d9"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x5c13b698b21a57e8814b4bdea8b3c81c142aadee4f9ae1982d1bf81f2926883b",
+      "block": 29476425,
+      "index": 70,
+      "timestamp": 1687895758
+    },
+    "claimsSha256": "f0d44499816d2adf69d7ddf1c63f43264b297b322eabe780ac96abba2270a704"
+  },
+  {
     "id": "eip155:42161:0xf65796553b20ce44f6248951af4f4612965b2fe5ce8254433cb4022729f26d01",
     "chainId": 42161,
     "tx": "0xf65796553b20ce44f6248951af4f4612965b2fe5ce8254433cb4022729f26d01",
@@ -20617,6 +22066,33 @@
       "timestamp": 1689173807
     },
     "claimsSha256": "b84275811ea3e792dca32df8b7fdb00a5a2c5a7ab318025c05b6f8f857e00c76"
+  },
+  {
+    "id": "eip155:8453:0x5ff6dbc33e77fab8dc086bb9ea3c88f1ba81df198d24ec9fc0c5b50fb1a4a17d",
+    "chainId": 8453,
+    "tx": "0x5ff6dbc33e77fab8dc086bb9ea3c88f1ba81df198d24ec9fc0c5b50fb1a4a17d",
+    "protocol": "Veil Cash",
+    "name": "Veil Cash 0.1 ETH pool Groth16 verifier with gamma equal to delta accepts forged proofs",
+    "summary": "Veil Cash's legacy Tornado-style pool Veil_01_ETH 0xd3560ef6 on Base checks withdrawals with the snarkJS Groth16 Verifier 0x1e65c075, fixed as an immutable in its constructor. The verifier's verification key sets delta2 to the same point as gamma2, so the pairing check collapses and anyone can build a proof that verifies for arbitrary public inputs. The pool also accepts any nullifier hash it has not seen and any known root. In one contract-creation transaction the attacker 0x49a7ca88 made 29 withdraw() calls with fabricated nullifier hashes 0xdead0000 to 0xdead001c and the current root, each paying 0.1 ETH to itself, and emptied the pool of 2.9 ETH without having deposited.",
+    "lossUsd": 5699.91,
+    "codeAgeSeconds": 35756324,
+    "exploit": {
+      "block": 42410817,
+      "index": 98,
+      "timestamp": 1771610981
+    },
+    "target": {
+      "address": "0xd3560ef60dd06e27b699372c3da1b741c80b7d90",
+      "codeHash": "0x89831ec209bac0f3fabd4e9022f3585477908106d8a077d5b30c5a381622ff64"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xfc7ee62ed8ab1ffa4d56e7f2176389bd8befb6fcb23b5619dee67ab6a5cce71f",
+      "block": 24532655,
+      "index": 165,
+      "timestamp": 1735854657
+    },
+    "claimsSha256": "b183a5fa8fe61a2b8348ab027f5da132cd3611fe0666a7b80e3a55ad9b8ca9fb"
   },
   {
     "id": "eip155:43114:0x738f9498935e509d73449cb9f5a0154cf56560cfeb639ece95a12c2a1f5af267",
@@ -21112,6 +22588,33 @@
     "claimsSha256": "b37e014a277fefbb84d893f23936241ebbdde4c76ae72fcbdbb3bcd27e4e74b7"
   },
   {
+    "id": "eip155:1:0x02dc4409af99de400b2427dad525c31467a8fd2ac6cb251f885d33c073510ba2",
+    "chainId": 1,
+    "tx": "0x02dc4409af99de400b2427dad525c31467a8fd2ac6cb251f885d33c073510ba2",
+    "protocol": "Scorch",
+    "name": "Scorch OTC scorch() pays ETH at a manipulable Uniswap V2 spot quote",
+    "summary": "Scorch's OTC token 0xa3d0e72c pays ETH from its own balance to anyone who burns OTC through scorch(amount), at the Uniswap V2 router's getAmountsOut quote for amount OTC on the OTC/WETH pair 0xbb67277f, capped per call at 0.1 ETH while it holds at most 1 ETH. The quote is the pair's spot price within the caller's transaction, so a buy first inflates every burn. The attacker's contract 0x60e1a571 flash-borrowed 4 WETH from Uniswap V3 pool 0xe0554a47, bought OTC, called scorch() eight times for 0.7428 ETH, sold the remaining OTC and repaid; the contract's ETH fell from 0.7441 to 0.2174. Three later contract-driven transactions drained the ETH the contract had since collected the same way.",
+    "lossUsd": 2859.3,
+    "codeAgeSeconds": 45586716,
+    "exploit": {
+      "block": 21822424,
+      "index": 0,
+      "timestamp": 1739266571
+    },
+    "target": {
+      "address": "0xa3d0e72c8a2fe9127a77412bf34bee5e4945bd49",
+      "codeHash": "0x86806ed56f919355b7972d108896254a9c7202e4303ed1e1c648dbc1dd7fcc5e"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x4aede386bb071f1602e189d78b239613bc656848bfa7bada3020df20a5ff0a3e",
+      "block": 18050657,
+      "index": 83,
+      "timestamp": 1693679855
+    },
+    "claimsSha256": "326be612d4d36f582a81d97283ea955cf4c96de98a8fe051bc0369f22207119c"
+  },
+  {
     "id": "eip155:1:0xedc214a62ff6fd764200ddaa8ceae54f842279eadab80900be5f29d0b75212df",
     "chainId": 1,
     "tx": "0xedc214a62ff6fd764200ddaa8ceae54f842279eadab80900be5f29d0b75212df",
@@ -21139,6 +22642,34 @@
     "claimsSha256": "48d2fb415fa3f7cb0b9eae6a37de646ab79e2325d740de6d620a57670338dd37"
   },
   {
+    "id": "eip155:137:0xd9df0f0865bcd670cbd43a660714f80b1850d228c6ae73d69b9e5873dbc19fa9",
+    "chainId": 137,
+    "tx": "0xd9df0f0865bcd670cbd43a660714f80b1850d228c6ae73d69b9e5873dbc19fa9",
+    "protocol": "Chain Games",
+    "name": "Chain Games ValidatorShare pays rewards to transferred shares",
+    "summary": "Chain Games runs a fork of Polygon's delegation staking for CHAIN: each validator has a ValidatorShare proxy running implementation 0x8e6e4194, whose shares are transferable ERC20s, and the StakeManager 0x1cb1f66b holds the staked CHAIN and pays rewards. A holder's reward is (rewardPerShare - initialRewardPerShare[holder]) x balance, but a share transfer does not set the recipient's checkpoint, so every fresh address that receives shares is paid the validator's whole accrued rewardPerShare on them, through the transfer's own reward payout or through restake(), which mints it as new shares. On 2026-10-05 the contract 0xdb462f9a of 0x86e75303 bought 129,817 shares of validator 8's ValidatorShare 0x7cc676d0 and passed them through 40 fresh addresses in one transaction, each collecting 4,041 CHAIN from the StakeManager, then unbonded its stake. On 2026-10-28 0x648508c5 and 0x98c01d37 repeated it on eight validators in 16 transactions. On 2026-11-15 0x571d0ec1 bought 1,000 shares of validator 13 and, in eight transactions, routed them through fresh contracts that each called restake(), compounding them to 36.0m shares, then unbonded and claimed 36,007,148 CHAIN, which it sold for 20,345.51 USDC.",
+    "lossUsd": 22978.7,
+    "codeAgeSeconds": 46084331,
+    "exploit": {
+      "block": 94980118,
+      "index": 57,
+      "timestamp": 1791175328
+    },
+    "target": {
+      "address": "0x7cc676d002d3d4e3376f91fb625e83c7ee08e265",
+      "code": "0x8e6e4194804951d8fb79d2c98a69beee72d1f07e",
+      "codeHash": "0x3bc6507d62a1dc2026cd02afc43554ac94b7848ceabe84e4368941f949b2dadf"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xf245a5de7d79de5dc0c06191f184d15fb41eae31a26b0db36557d07077fe3377",
+      "block": 70504740,
+      "index": 2,
+      "timestamp": 1745090997
+    },
+    "claimsSha256": "ebebcccffc9eac9e5c28689b80f9b2e3ac07706a5ada5d2830046311ff933db5"
+  },
+  {
     "id": "eip155:1:0xf72f1d10fc6923f87279ce6c0aef46e372c6652a696f280b0465a301a92f2e26",
     "chainId": 1,
     "tx": "0xf72f1d10fc6923f87279ce6c0aef46e372c6652a696f280b0465a301a92f2e26",
@@ -21164,6 +22695,33 @@
       "timestamp": 1637338987
     },
     "claimsSha256": "28b5312091b2e4d9c284ba7af59783773f9ea40c2f232ad3e7cdfdb099fc3686"
+  },
+  {
+    "id": "eip155:1:0xe69bfbefac02c14062047d5db9082fa06444fbbc87baf39fa69a3e91906666a5",
+    "chainId": 1,
+    "tx": "0xe69bfbefac02c14062047d5db9082fa06444fbbc87baf39fa69a3e91906666a5",
+    "protocol": "Quaternion (QTN)",
+    "name": "QTN pair self-skim doubles the pair's recorded balance",
+    "summary": "QUATERNION 0xc9fa8f4c reports the QTN/WETH pair 0xa8208da9's balance from a separate counter, uniswapV2PairAmount, which _tokenTransfer raises when to is the pair and lowers only in an else-branch when from is the pair, so a transfer from the pair to itself adds the amount without subtracting it. The attacker 0x62407f86 bought 268.19 QTN for 0.0003175 ETH through its contract 0x8a75d2b8 (0x64df460a), sent it to the pair and called skim(pair) 16 times, each skim moving the pair's surplus to the pair and doubling the recorded balance, then swapped against the phantom QTN for 6.52 of the pair's 9.54 WETH.",
+    "lossUsd": 9322.05,
+    "codeAgeSeconds": 46286473,
+    "exploit": {
+      "block": 16392919,
+      "index": 39,
+      "timestamp": 1673553071
+    },
+    "target": {
+      "address": "0xc9fa8f4cfd11559b50c5c7f6672b9eea2757e1bd",
+      "codeHash": "0x7b4ea213a3112e77584d0ce856a39280398c7b7a062b95224ef44e4b5f2a41ed"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xb0f6a4094a4e050e842009b2db5b4a134f7b33ccfdb17cc6809081521b91bb7b",
+      "block": 12899166,
+      "index": 156,
+      "timestamp": 1627266598
+    },
+    "claimsSha256": "b85c8508717cbbe8c0404c7d6921ef9be3da7ae152ec139534c386a3fb71c9cb"
   },
   {
     "id": "eip155:1:0xf37ae0a3ba160c2c33e98800f6fae583e9d7d893e4314e7651bdfb84c9f310de",
@@ -21739,6 +23297,33 @@
     "claimsSha256": "cd714b4835a6b927056a2c9c4218c65b6954952ba0b45ffa91dbf299f3ad7265"
   },
   {
+    "id": "eip155:8453:0x37987c6c821c4a6c3fbb5c294ffd81b14bd6e1e5d94f71e7da8590a6fb646c78",
+    "chainId": 8453,
+    "tx": "0x37987c6c821c4a6c3fbb5c294ffd81b14bd6e1e5d94f71e7da8590a6fb646c78",
+    "protocol": "StackMarket",
+    "name": "StackMarket bonding-curve buy refunds the unused ETH with its fees but still pays the fees",
+    "summary": "StackMarket keeps every account token's bonding-curve ETH in one contract. _buyFor takes 2% fees on msg.value and quotes the curve on the rest, but when the quote exceeds the market's remaining tokens _executeBondingCurveSwap refunds msg.value minus the ETH used, fee share included, and _distributeFees still pays the fees on the whole msg.value, so the fees on the refunded ETH come out of other accounts' liquidity. In one contract-creation transaction from 0xb00b527d, helper 0x5c6edbd5 flash-borrowed 334.82 WETH from Morpho, created a token 0x4cb3360d for itself as account and called referredBuyFor with 334.774 ETH naming itself as referrer: the buy took the last 6,374,267.53 market tokens for 27.4204 ETH, refunded 307.354 ETH and paid 6.6955 ETH of fees, 3.3477 ETH to the protocol fee recipient and 3.3477 ETH to the attacker as owner and referrer. That was exactly the market's balance before the transaction; the attacker sold its tokens back into the freshly graduated pool and kept 3.3436 ETH.",
+    "lossUsd": 15129.01,
+    "codeAgeSeconds": 53659776,
+    "exploit": {
+      "block": 50210091,
+      "index": 168,
+      "timestamp": 1787209529
+    },
+    "target": {
+      "address": "0x555555555a4161c1c0ba310fc1c993086d3de042",
+      "codeHash": "0xd57cff9bcbbe06182a7c8a645117e04a39f5f2bdf280c02096f4c800c34c44e9"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x0118c6a173c11ab0b8f16ec0b7eef5044f7832ce1de7cafa2177932e373ad4f5",
+      "block": 23380203,
+      "index": 226,
+      "timestamp": 1733549753
+    },
+    "claimsSha256": "a8d670c32acd50009fd647e86011bf3e7a8af17673f37aebd3861d271008956f"
+  },
+  {
     "id": "eip155:1:0x2e7d7e7a6eb157b98974c8687fbd848d0158d37edc1302ea08ee5ddb376befea",
     "chainId": 1,
     "tx": "0x2e7d7e7a6eb157b98974c8687fbd848d0158d37edc1302ea08ee5ddb376befea",
@@ -21875,6 +23460,34 @@
     "claimsSha256": "e08efe09a5de69897d4c4f6fe4d7c0e610e859b1533d61948d739759cbcc8aea"
   },
   {
+    "id": "eip155:1:0x19142ec9ed9030b70ba6fa1f353b69db4559982a2923aba26941d98376d880d7",
+    "chainId": 1,
+    "tx": "0x19142ec9ed9030b70ba6fa1f353b69db4559982a2923aba26941d98376d880d7",
+    "protocol": "Flooring Protocol",
+    "name": "Flooring V2 BT404 fpToken mirror transfers resolve ownership from a truncated NFT id",
+    "summary": "Flooring Protocol V2 wraps floor NFTs of 33 collections into BT404 fpTokens: a base ERC20 proxy and an ERC721 mirror proxy per collection, the mirror holding the original NFTs, one NFT per 1e18 fpTokens. BT404's exchange(idX, idY) checks the lock bitmap under the full idX but resolves idX's owner and owned index through the packed 32-bit ownership map, which drops an id's high bits, so an oversized id is accepted as the caller's unlocked NFT of the truncated id. The attacker contract 0xc831d1ca bought 1.025 fpES and received mirror NFT 4643, called the fpES mirror 0xf6d6d178's exchange(2^255 + 4643, 3688) to take NFT 3688 while keeping 4643, sent 4643 away and unwrapped 3688 for the original ElectricSheep NFT. With two NFTs for one unit of balance, the unwrap left it with billions of unbacked fpES; it sold 40 billion fpES into the fpES/WETH Uniswap v3 pool for its 0.56 WETH and bought back 244 fpES to unwrap another NFT. The attacker 0x5a0416fb and thirteen other senders repeated this against 18 of the collections in 207 further transactions over about twelve hours, draining 146.22 WETH from the fpToken pools and unwrapping 1,971 original NFTs, until the protocol upgraded all 33 mirrors.",
+    "lossUsd": 930948.52,
+    "codeAgeSeconds": 57750132,
+    "exploit": {
+      "block": 25266606,
+      "index": 14,
+      "timestamp": 1780848431
+    },
+    "target": {
+      "address": "0x000000002df8b5c1deb6a6637f4ff4e449860b83",
+      "code": "0x00000000ecbb8edc9c6871c36df6ff577a248d4a",
+      "codeHash": "0x44352b7fba526b08cadde4a950053f9cdea3d4aa189e45f08c8168e08cd6d0b1"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x74f00a3c7d68a03367ea3acda9d44201806c1e378e004a639c12e4b626bdd7d1",
+      "block": 20482055,
+      "index": 150,
+      "timestamp": 1723098299
+    },
+    "claimsSha256": "459638ba6bec4ff7a681e1b6108f6b7cef885c10e623f2a9663cc27b1185913e"
+  },
+  {
     "id": "eip155:747:0xdf9e3ed4858103569f684166d9833e1980b6ba96334c9a8ec172b4e2aa1d15d8",
     "chainId": 747,
     "tx": "0xdf9e3ed4858103569f684166d9833e1980b6ba96334c9a8ec172b4e2aa1d15d8",
@@ -21983,6 +23596,62 @@
       "timestamp": 1622825669
     },
     "claimsSha256": "71c5f0929e9d9b31a83949a11e1a0b46120091152fe2c83586061b7763005ece"
+  },
+  {
+    "id": "eip155:8453:0x577b50a857919b11999be385eba62b4dd0402d2056487d318358a09e39b1097d",
+    "chainId": 8453,
+    "tx": "0x577b50a857919b11999be385eba62b4dd0402d2056487d318358a09e39b1097d",
+    "protocol": "Aramid Bridge",
+    "name": "Aramid bridge claim() replay through an unsigned proof tuple",
+    "summary": "Aramid's Base bridge proxy 0xc7faa8f8 (unverified implementation 0xfc7cf290) pays an Algorand/Voi-to-Base transfer through claim(id, srcTx, proof, chainId, token, amount, recipient, note, signatures). The two validator signatures cover the transfer fields but not the proof tuple (uint32, bytes, uint256, bytes), while the duplicate-claim guard keys on the decoded tuple. Re-cutting the same proof bytes into a different tuple gives a new guard key that the unchanged signatures still validate, so one signed transfer can be paid again and again to its signed recipient. On 2026-08-24 EOA 0x33c993a6 bridged four small amounts from Algorand and replayed each claim 30-39 more times (146 replays of USDC, cbBTC and WBTC), starting with 0x577b50a8. On 2026-11-21 EOA 0x99ed4bed did the same with 19 transfers (190 replays), compounding through aAlgo and aVoi: it bridged replayed tokens out and back to obtain ever larger signed transfers, sold 24.42bn aVoi into the aVoi/USDC Uniswap v3 pool 0x11dee176 and redeemed aAlgo for ALGO on Algorand.",
+    "lossUsd": 13863.66,
+    "codeAgeSeconds": 60237774,
+    "exploit": {
+      "block": 50375826,
+      "index": 37,
+      "timestamp": 1787540999
+    },
+    "target": {
+      "address": "0xc7faa8f8c6d9dc05abf3c5aa741a38f9a6d1c263",
+      "code": "0xfc7cf290ede96621ee0d99f8000ee0fe868fd634",
+      "codeHash": "0xcf1599b8c575d9bc198a71285f038206d8974090316013ac060c4089414deb4b"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x739b7511d657401270e16dd8f843223e2717f51cd1640dedd9609ddc91af03a6",
+      "block": 20256939,
+      "index": 1,
+      "timestamp": 1727303225
+    },
+    "claimsSha256": "0d261afd12a16609763b37c41fe85886ee9094eac93b6d0ee2f1a2a1a3f1d2d2"
+  },
+  {
+    "id": "eip155:1:0x0f9126aa1c9280845c7b453f29fc178a15a6dd9c684c7fa5ca05bb0ac4fba52f",
+    "chainId": 1,
+    "tx": "0x0f9126aa1c9280845c7b453f29fc178a15a6dd9c684c7fa5ca05bb0ac4fba52f",
+    "protocol": "SmartCredit",
+    "name": "SmartCredit Leveraged Lido position unwind with zero minimum output",
+    "summary": "SmartCredit's Leveraged Lido position contract 0xda0ff1c5, an EIP-1167 clone of the unverified implementation 0x03e33b89, unwinds a loan through 0x55c2a77d, which sells the position's stETH on the Curve stETH/ETH pool named in SmartCredit's address registry with a minimum output set by a caller-supplied slippage percentage and repays the lenders from the proceeds; it accepts the call from any caller and any percentage up to 100, i.e. a zero minimum. The attacker flash-borrowed about 2,000 wstETH from Morpho, unwrapped it and sold about 2,470 stETH into the pool 0x21e27a5e, called 0x55c2a77d with 100% slippage so the position sold 8.24 stETH for 6.24 ETH, then bought its stETH back; it repeated this 16 times in four transactions in block 25018941, selling the position's 136.25 stETH for 102.69 ETH, and withdrew 26.38 ETH.",
+    "lossUsd": 79796.05,
+    "codeAgeSeconds": 60544668,
+    "exploit": {
+      "block": 25018941,
+      "index": 19,
+      "timestamp": 1777865195
+    },
+    "target": {
+      "address": "0xda0ff1c55bc0c41ac89fe37cbcbdd6dff36a28a3",
+      "code": "0x03e33b89c6ba724d10165871a78b6f85d33f8fff",
+      "codeHash": "0xeed07d0dc80599c647682f7b985808b48e05c431b082dee58fdf2c39b1bbfdd5"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xbe9b0db21af9c212d31bb7219312f4a7dd43809ebc7dfc5769a9321d0c87d318",
+      "block": 20003243,
+      "index": 141,
+      "timestamp": 1717320527
+    },
+    "claimsSha256": "55fb4c782773f6167c5449a80cb7426529ea292dd69b0c7c130c77a11b3318a7"
   },
   {
     "id": "eip155:1:0x6ed07db1a9fe5c0794d44cd36081d6a6df103fab868cdd75d581e3bd23bc9742",
@@ -22643,6 +24312,33 @@
     "claimsSha256": "d53a3736006d4fbf7a14abb0a45481d30e01fb0684bd552d1e361314c13c8858"
   },
   {
+    "id": "eip155:1:0x1b4c0fe616a35217ad177169eab7e2331a0c27632d8cdd61e689db8a923100e1",
+    "chainId": 1,
+    "tx": "0x1b4c0fe616a35217ad177169eab7e2331a0c27632d8cdd61e689db8a923100e1",
+    "protocol": "Curve",
+    "name": "Curve CowSwapBurner isValidSignature ignores the order hash",
+    "summary": "Curve DAO's CowSwapBurner 0xc0fc3ddf holds the fee tokens its FeeCollector 0xa2bcd1a4 sends it and sells them through CoW Protocol as ComposableCoW conditional orders, approving CoW's vault relayer for each token. Its ERC-1271 isValidSignature decodes an order from the signature bytes and passes it to ComposableCoW.isValidSafeSignature, whose callback to the burner's own verify() checks only that this decoded order matches the burner's template (sell token, buy crvUSD, receiver the FeeCollector, buy amount at least the threshold); the hash of the order the settlement actually executes is ignored. The attacker settled 138 CoW orders owned by the burner that bought USDC for the attacker's address 0x356e0178, each signed with a decoded template order, and sold the burner's balances of 135 fee tokens for 38,205.76 USDC on 2026-11-10, starting with 8,531 YB for 417.74 USDC.",
+    "lossUsd": 38886.86,
+    "codeAgeSeconds": 76065540,
+    "exploit": {
+      "block": 26380820,
+      "index": 35,
+      "timestamp": 1794269243
+    },
+    "target": {
+      "address": "0xc0fc3ddfec95ca45a0d2393f518d3ea1ccf44f8b",
+      "codeHash": "0x01dfb1a531b63f6f4c44dfa3dcba92b57c041f9a9a321fbddf5988f92990bf34"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x0cef8cf4b9df9d1f5ae80ca785bca36fdc062f5005c50424fb663bf193ecbe6f",
+      "block": 20076444,
+      "index": 50,
+      "timestamp": 1718203703
+    },
+    "claimsSha256": "f80e719e10801afe0a4b86140168ca675680698f6b1a3253e4d59ec22845de19"
+  },
+  {
     "id": "eip155:56:0xfe031685d84f3bae1785f5b2bd0ed480b87815c3f23ce6ced73b8573b7e367c6",
     "chainId": 56,
     "tx": "0xfe031685d84f3bae1785f5b2bd0ed480b87815c3f23ce6ced73b8573b7e367c6",
@@ -23243,6 +24939,34 @@
     "claimsSha256": "411aea3f2306a151a6611db793d35cadcb5c7c7602ab3bcbc2e5aa67d6b70200"
   },
   {
+    "id": "eip155:137:0x4f8e10bbe21c20abc89cbc235c333c3aee1489622f2248553e1cb92f2061a20b",
+    "chainId": 137,
+    "tx": "0x4f8e10bbe21c20abc89cbc235c333c3aee1489622f2248553e1cb92f2061a20b",
+    "protocol": "Ember Sword",
+    "name": "Ember Sword land SaleProxy re-initializable through a storage collision, draining bidders' WETH approvals",
+    "summary": "Ember Sword's land SaleProxy 0x6f7b4c01 on Polygon is itself Ownable, so its owner address sits in storage slot 0, where the implementation SaleImplementation 0x2372919b keeps Initializable's _initialized and _initializing flags. The owner's second byte (0x6c) reads as _initializing = true, so initialize(nftAddress, tokenAddress, trustedForwarder) 0xc0c53b8b passes the initializer modifier for any caller. Three years after the 2021 land sale, 0x2ee30f9f re-initialized it in 0x4f8e10bb, and in 0x11a62441 attacker 0x268a6635's contract 0xf423d93d deployed 0x8869e6a1, which re-initialized it with itself as NFT contract and trusted forwarder and WETH as payment token, listed its own NFTs with sellProperty priced at what each approver could pay, and called purchaseProperty through itself as forwarder with each victim's address appended, so _msgSender() made the victim the buyer: 160 sale-contract approvers paid 60.37 WETH. Copycats repeated it in 578 more transactions until September 2026, taking 81.45 WETH in all.",
+    "lossUsd": 262114.4,
+    "codeAgeSeconds": 92292648,
+    "exploit": {
+      "block": 56321176,
+      "index": 54,
+      "timestamp": 1714241871
+    },
+    "target": {
+      "address": "0x6f7b4c0121e68c06a22f46b3f7f3004c76c7d8ff",
+      "code": "0x2372919b17954d3415f6c5b543162215d6961453",
+      "codeHash": "0xe92361222abbedf94896d01c6466b951be8134fcef322b4b6ca906d5b758d167"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x5dd7054b681e79c56279d234b97714cc693f7c793e4a3b1ba23796a0e58f783b",
+      "block": 14913572,
+      "index": 0,
+      "timestamp": 1621949223
+    },
+    "claimsSha256": "8899cdbd11272eee9ff37a134e60d4cee70a0f90b67d09f45eaaac152630ee3a"
+  },
+  {
     "id": "eip155:137:0xac0666c534dcad575cdb1fbcbe5b74e8bba418e35f4273933f62167d5143d55d",
     "chainId": 137,
     "tx": "0xac0666c534dcad575cdb1fbcbe5b74e8bba418e35f4273933f62167d5143d55d",
@@ -23488,6 +25212,34 @@
       "timestamp": 1595549070
     },
     "claimsSha256": "a3355b7a9f7df4896fc452a5fc63450b903a797962da96c9ac4346c49d97995b"
+  },
+  {
+    "id": "eip155:137:0xf1540bfd7f55b59bcabcc3595fd78b561d5b969f0cbfea6f8b6a20e2af529af2",
+    "chainId": 137,
+    "tx": "0xf1540bfd7f55b59bcabcc3595fd78b561d5b969f0cbfea6f8b6a20e2af529af2",
+    "protocol": "Next Earth",
+    "name": "Next Earth marketplace acceptOffer reentrancy refunds the offer before paying the seller",
+    "summary": "Next Earth's Polygon marketplace (proxy 0x2ca5281d, implementation 0x863bdbc3) transferred the NFT with safeTransferFrom in acceptOffer() before settling the offer, so the bidder's onERC721Received could call cancelOffer() and take its escrowed POL back, after which acceptOffer() still paid the seller and fees from the marketplace's pooled escrow. The attacker flash-borrowed WPOL from Balancer, offered it on its own NFT, accepted through its helper 0xd1004228, re-entered to cancel, and kept the seller payment.",
+    "lossUsd": 13162.62,
+    "codeAgeSeconds": 103160495,
+    "exploit": {
+      "block": 70015726,
+      "index": 65,
+      "timestamp": 1744046673
+    },
+    "target": {
+      "address": "0x2ca5281d1968635e60dbd44d653a0caa4ff84b82",
+      "code": "0x863bdbc33a9d2f53e662804a229ee241bcf20fb0",
+      "codeHash": "0x1732375029fb8e1be0b693cb87cc9d1befa6a61e6cf66ef4e45b2f2a0a2daec1"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0x72f12573fac4314d366ee076a287e7dadb2c41e98657f7d49096f92db0cd31f9",
+      "block": 23150237,
+      "index": 44,
+      "timestamp": 1640886178
+    },
+    "claimsSha256": "cdc445d9581bdce157845f385fb57fa4965c477e2e05278dc2211dcfd835b43b"
   },
   {
     "id": "eip155:1:0xc4ef3b5e39d862ffcb8ff591fbb587f89d9d4ab56aec70cfb15831782239c0ce",
@@ -24060,6 +25812,34 @@
       "timestamp": 1639789717
     },
     "claimsSha256": "d8b148a8c640932d66d0b06d786e577a41754aa1f0ea5089d4bdc06c5b918fe7"
+  },
+  {
+    "id": "eip155:42161:0xd1f5c93e75c0ba56de5ff1a74b14e21278ae35a39ed4151df83d9dfc88e70aee",
+    "chainId": 42161,
+    "tx": "0xd1f5c93e75c0ba56de5ff1a74b14e21278ae35a39ed4151df83d9dfc88e70aee",
+    "protocol": "Futureswap",
+    "name": "Futureswap exchange addLiquidity reentrancy over-mints LP",
+    "summary": "The Futureswap v4 exchange implementation's addLiquidity (0x5308fcb1) sizes the LP tokens to mint from the pool's balances before it is paid, then calls the caller back (0x0be2c2f9) to pull the deposit, with no reentrancy guard. From the callback the attacker's EIP-7702 account 0x2732e0a4 re-entered addLiquidity 50 levels deep on the ETH/USDC exchange 0xf7ca7384 and paid 2,030 USDC.e and 0.656 WETH only once, in the innermost frame, while every frame minted 1,558,454,710 LP tokens against the unchanged balances, multiplying its share of a pool whose supply was 189.4bn; it did the same on the WBTC/ETH exchange 0x85dde4a1, and after the LP lock's three days redeemed the LP for the pools' assets. Copycats repeated the reentrant mint and redemption in over 100,000 transactions until both exchanges were empty.",
+    "lossUsd": 182940.69,
+    "codeAgeSeconds": 128261935,
+    "exploit": {
+      "block": 419901024,
+      "index": 9,
+      "timestamp": 1768051652
+    },
+    "target": {
+      "address": "0xf7ca7384cc6619866749955065f17bedd3ed80bc",
+      "code": "0x010659727ad7716c239e206acd3ebee0fdc9e207",
+      "codeHash": "0x0c1816fc2f6b0dd845aa0f78a863c59ab4295806bdc4222ab81e5ad0c6b1394e"
+    },
+    "reset": {
+      "kind": "upgrade",
+      "tx": "0xf4299d1225d46bc8981a74842d851726ac48eeadf6fc8631ec829b0c27453f3c",
+      "block": 3928151,
+      "index": 1,
+      "timestamp": 1639789717
+    },
+    "claimsSha256": "7c659ecad949108c8dbf4763c06941eb3da5161e6a46a4b1c5ced25d40f73753"
   },
   {
     "id": "eip155:1:0xa02b159fb438c8f0fb2a8d90bc70d8b2273d06b55920b26f637cab072b7a0e3e",
@@ -24944,6 +26724,33 @@
     "claimsSha256": "964eac85d51cae6ce7feea85cc04583ff8bc6c730e8c83a62edad90ab2664eed"
   },
   {
+    "id": "eip155:56:0xd5a678978cfece2a1a6d31696d2e92af4be6a0e57e29f12000d138296a8679fd",
+    "chainId": 56,
+    "tx": "0xd5a678978cfece2a1a6d31696d2e92af4be6a0e57e29f12000d138296a8679fd",
+    "protocol": "EYEONTHESKY",
+    "name": "EOS reflection token burn() subtracts reflection units from the token supply",
+    "summary": "The EOS reflection token 0x6b9fb752 has a public burn() whose _burn bounds the amount by the caller's reflection balance _rOwned and subtracts it from _rOwned, but subtracts the same raw amount from the token-unit supply _tTotal, leaving _rTotal untouched. A reflection balance is about 1.4e55 times its token balance, so a holder of 0.066 EOS can burn almost the whole 700,000 EOS supply. The attacker burned 692,849.68 EOS-units, leaving _tTotal 2 wei above the token balance of the excluded account 0x44691b3f, so the rate collapsed the EOS/WBNB pair 0x8835e925 to 1 wei, and called the pair's sync(); a second burn(3) dropped _tTotal below the excluded balance, so _getCurrentSupply fell back to the full supply and the pair's balance reflated to 6,821 EOS over a reserve of 1. The pair's swap took that as input and paid out its whole 124.70 WBNB.",
+    "lossUsd": 68523.27,
+    "codeAgeSeconds": 174368143,
+    "exploit": {
+      "block": 136510891,
+      "index": 15,
+      "timestamp": 1795995102
+    },
+    "target": {
+      "address": "0x6b9fb752ac6b37c20e975b2f5ffb38806be16a7e",
+      "codeHash": "0xc5a2fbc93288b495fc9ffcb3d334ac19c75142323ff099b8bca44949b0a8931a"
+    },
+    "reset": {
+      "kind": "config",
+      "tx": "0x617fd3f4aadf30ce65332cfac4ab98bfa0c20dcf758e15b81e09dfd9fcd60d34",
+      "block": 7610459,
+      "index": 225,
+      "timestamp": 1621626959
+    },
+    "claimsSha256": "889d252ebb3c7240017a326fdb77d6e0636f78845d754c2e4be4c3b204ed5ccf"
+  },
+  {
     "id": "eip155:1:0xbfed8d33561ed5f9cbd0f4e62a5bbd20187a64f3e22180148dcb58ed6ebaa795",
     "chainId": 1,
     "tx": "0xbfed8d33561ed5f9cbd0f4e62a5bbd20187a64f3e22180148dcb58ed6ebaa795",
@@ -25054,6 +26861,88 @@
     "claimsSha256": "f70a77d3a2b81dcfb1222e5d28ee978880b9ae8f37f13addf2d33b643f0fb7de"
   },
   {
+    "id": "eip155:1:0xf195b139fce90df6094e877e448d6df3da2b92dc83255d489ed098d86a5adca8",
+    "chainId": 1,
+    "tx": "0xf195b139fce90df6094e877e448d6df3da2b92dc83255d489ed098d86a5adca8",
+    "protocol": "Value DeFi",
+    "name": "Value Liquid BPool single-join rounding drain",
+    "summary": "Value Liquid's BPool fork (factory 0xebc44681, pools created by BPoolCreator 0x58bab52a) keeps Balancer V1's single-asset join math, with no minimum-balance or rounding guard. In 0xf195b139 the attacker swapped the WETH/VALUE pool 0xb8098e1c's VALUE reserve down to dust, ran 100 joinswapPoolAmountOut calls that each minted BPT below cost and 139 exitswapExternAmountOut calls, taking 4.3 WETH and 441 VALUE; 29 senders repeated it on 13 Value Liquid pools.",
+    "lossUsd": 89919.28,
+    "codeAgeSeconds": 186162275,
+    "exploit": {
+      "block": 25873968,
+      "index": 282,
+      "timestamp": 1788163691
+    },
+    "target": {
+      "address": "0xb8098e1cb8645da67238e340558ec1c8625b10db",
+      "codeHash": "0x1d340697248fde87d96a4df38fde008bcfebd44f28f216a3d12c85fd4aa33282"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xf6bc053d61f65533bb891b42ddfe78c8f0b298443f01d6a3b7d2a4fd3c259454",
+      "block": 11003218,
+      "index": 14,
+      "timestamp": 1602001416
+    },
+    "claimsSha256": "c7218c19163db66defda2f12a0624549b2bf99edd86bfff01e59644ab885e0d5"
+  },
+  {
+    "id": "eip155:56:0x1496ef7ab87bf9694dadb74103987c5fa070dd109c78e2a0e12e037adaecc6d5",
+    "chainId": 56,
+    "tx": "0x1496ef7ab87bf9694dadb74103987c5fa070dd109c78e2a0e12e037adaecc6d5",
+    "protocol": "BSC BFactory 0x4d55 (Balancer V1 copy)",
+    "name": "BSC Balancer V1 copy BPool single-join rounding drain",
+    "summary": "BFactory 0x4d55a7d6 on BNB Chain deployed Balancer V1's BPool source unchanged (compiled separately), so its single-asset joins (joinswapPoolAmountOut) have no minimum-balance or rounding guard. In 0x1496ef7a the attacker bought the WBNB/PUMK pool 0x24b1983b's 2%-weight PUMK reserve down to a few wei, ran 80 joins that each minted BPT below cost and 100 exits, taking 25.6 WBNB and 801 PUMK; 44 senders repeated it across five of the factory's pools.",
+    "lossUsd": 44324.2,
+    "codeAgeSeconds": 186956461,
+    "exploit": {
+      "block": 119094499,
+      "index": 1,
+      "timestamp": 1788153665
+    },
+    "target": {
+      "address": "0x24b1983b230b11cc3fa9ff75c73ace7cb73e1795",
+      "codeHash": "0x0ca3b41f19662cf2cea88fb04a5acced6791c97e8b4bfb8d3790c2e745011c55"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xcca9adad4c15aa31223c384e89af52c765c1f7f99dbf190fe0731a0eb794af9a",
+      "block": 841808,
+      "index": 6,
+      "timestamp": 1601197204
+    },
+    "claimsSha256": "7642a85d1bd5f210c1596a3883b91af571c9d1643af7c9dec5b7e71a0a4cac6f"
+  },
+  {
+    "id": "eip155:1:0x8b0183907ee1a2658201a8ec0bbc21a900785c94e89c41be2ef44de22003230b",
+    "chainId": 1,
+    "tx": "0x8b0183907ee1a2658201a8ec0bbc21a900785c94e89c41be2ef44de22003230b",
+    "protocol": "Unifund",
+    "name": "Unifund group swap books a cyclic WETH path as a WETH gain",
+    "summary": "Unifund's core 0x152ad66b holds the pooled ETH of every investment group and lets a group's manager swap the group's funds along any Uniswap V2 path through its swap facet 0x489176b3 (swapExactTokensForTokens, selector 0x079a41a7). The facet accepts a path whose first and last token are both WETH and books the input and output legs as separate deltas on the group's WETH balance, so a round trip that returns the core's own WETH is credited to the group as a gain; finish() and withdraw() then pay that balance from the core's shared ETH. Anyone can create a token list and a group. The attacker bought iFUND, listed two tokens of its own, created group 41, joined it with 1 ETH and swapped 0.001 WETH along WETH -> 0x97c3663b -> 0x9c3021a9 -> WETH through pools it had seeded, then withdrew 8.98 ETH (calling finish() from inside the swap through its token's transfer hook). Three more transactions with fresh groups followed within six minutes on 2026-11-11, emptying the core from 8.12 ETH to 0.15 ETH and WETH.",
+    "lossUsd": 16347.11,
+    "codeAgeSeconds": 187742831,
+    "exploit": {
+      "block": 26388549,
+      "index": 184,
+      "timestamp": 1794362327
+    },
+    "target": {
+      "address": "0x152ad66bd57da8d539abaaf98d7c378621c36227",
+      "code": "0x489176b37cb9da4149940707ce39135adc41cec5",
+      "codeHash": "0x7754915f4a452a55bffe18be1a187c079f1a123e81cd92a879e8dec2d9fa24ed"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0xc9ae02a6664bf276e1ca97b8f246f5b41abe9995dbae7d85bb466951ff9b683c",
+      "block": 11351093,
+      "index": 48,
+      "timestamp": 1606619496
+    },
+    "claimsSha256": "ac6e17a3c1e788e1117e940361095c38ad123ccdab375d41accd3fdb73bdbed0"
+  },
+  {
     "id": "eip155:1:0x7fcc82228a8517f45e87eb8a6f1ba044e21918dffe6c83340e9471a8e75873e8",
     "chainId": 1,
     "tx": "0x7fcc82228a8517f45e87eb8a6f1ba044e21918dffe6c83340e9471a8e75873e8",
@@ -25161,6 +27050,33 @@
       "timestamp": 1582811665
     },
     "claimsSha256": "c5b013106e54f28b7f6c42e928f5b9827a76f8f31169d520a42c662f563a52b3"
+  },
+  {
+    "id": "eip155:1:0x586a2a4368a1a45489a8a9b4273509b524b672c33e6c544d2682771b44f05e87",
+    "chainId": 1,
+    "tx": "0x586a2a4368a1a45489a8a9b4273509b524b672c33e6c544d2682771b44f05e87",
+    "protocol": "ChiSale",
+    "name": "ChiSale pays the referral share on the refunded part of a capped purchase",
+    "summary": "ChiSale 0x05016359 sells CHI at 0.001 ETH and, in buy(referralAddress), sends the referrer 22% of the whole msg.value and refunds the buyer whatever the capped purchase did not use, so a buyer who names itself as referrer and overpays gets back the excess plus 22% of it. The attacker's contract 0x931b8905 flash-borrowed 25,000 WETH from Balancer, had a helper 0x83f015cf spend 1,993.49 ETH on 1,993,493 CHI plus bonus (2,456,112 CHI) with 0x931b8905 as referrer (438.57 ETH back), which left 32,505 CHI in the sale, then called buy(itself) with 18,457.75 ETH: tokensToBuy was capped at maxBonusThreshold, 2,500,000 CHI for 2,500 ETH, so 15,957.75 ETH came back as remainder and 4,060.71 ETH as referral share. The two purchases took out 5.78 ETH more than they paid in, all but 12 wei of the sale's ETH.",
+    "lossUsd": 16360.94,
+    "codeAgeSeconds": 209835302,
+    "exploit": {
+      "block": 21132838,
+      "index": 25,
+      "timestamp": 1730947091
+    },
+    "target": {
+      "address": "0x050163597d9905ba66400f7b3ca8f2ef23df702d",
+      "codeHash": "0x4ca0ca65293c4401a34543aff6a2a4299d68c56d5f696a2f113091b556c3e060"
+    },
+    "reset": {
+      "kind": "deployment",
+      "tx": "0x3ce5267002ea02e519d1668de531ef7c7927c63622cad66860ea9341040973fb",
+      "block": 5259241,
+      "index": 70,
+      "timestamp": 1521111789
+    },
+    "claimsSha256": "2ce617d2b727d338473b22ed480059c693d22dd00ee366daa5b709f6fb59badd"
   },
   {
     "id": "eip155:1:0x0cfa357e9e4db1540246f17cb6bfa0634ff8727d7cf241b63fb22605021c8844",

@@ -1,0 +1,79 @@
+{
+  "$schema": "../../schema/incident.schema.json",
+  "protocol": "Futureswap",
+  "name": "Futureswap exchange addLiquidity reentrancy over-mints LP",
+  "summary": "The Futureswap v4 exchange implementation's addLiquidity (0x5308fcb1) sizes the LP tokens to mint from the pool's balances before it is paid, then calls the caller back (0x0be2c2f9) to pull the deposit, with no reentrancy guard. From the callback the attacker's EIP-7702 account 0x2732e0a4 re-entered addLiquidity 50 levels deep on the ETH/USDC exchange 0xf7ca7384 and paid 2,030 USDC.e and 0.656 WETH only once, in the innermost frame, while every frame minted 1,558,454,710 LP tokens against the unchanged balances, multiplying its share of a pool whose supply was 189.4bn; it did the same on the WBTC/ETH exchange 0x85dde4a1, and after the LP lock's three days redeemed the LP for the pools' assets. Copycats repeated the reentrant mint and redemption in over 100,000 transactions until both exchanges were empty.",
+  "targets": [
+    {
+      "address": "0xf7ca7384cc6619866749955065f17bedd3ed80bc",
+      "code": "0x010659727ad7716c239e206acd3ebee0fdc9e207",
+      "reset": {
+        "kind": "upgrade",
+        "tx": "0xf4299d1225d46bc8981a74842d851726ac48eeadf6fc8631ec829b0c27453f3c"
+      }
+    }
+  ],
+  "loss": {
+    "usd": 182940.69,
+    "assets": [
+      {
+        "token": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+        "symbol": "WETH",
+        "amount": "32.277316431070590261",
+        "usd": 105625.56
+      },
+      {
+        "token": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+        "symbol": "WETH",
+        "amount": "7.737371366320675888",
+        "usd": 23206.46
+      },
+      {
+        "token": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "symbol": "WBTC",
+        "amount": "0.603551",
+        "usd": 54108.67
+      }
+    ]
+  },
+  "campaign": [
+    "eip155:42161:0x22842726e2fc76c99454def54a002819d17fbbbcd7920cb95ad7f1b13c5ded18",
+    "eip155:42161:0x24dfa4065d7b9a2312cdf26d00ebf054ecfe7bcebb7ea48203f08ca13c17e711",
+    "eip155:42161:0x8d2f170a3859825e3c4fa04f6c88ef20276474dca455f3f744302e2434968915",
+    "eip155:42161:0xb9fabf1e53185fb6e0b6b432e19a0aae6eab9433bf6b7ead738940d3b6a27099",
+    "eip155:42161:0x20db1d3a1b2117b2e4f2c429805f0fd9810302215b18a9102a52fa1716e3e589",
+    "eip155:42161:0x43781b9c8e8de9111a2bbaaeb7f457e7d16a271c72ef0105b09f8ad958394622",
+    "eip155:42161:0x86c262d17b8604e0872f78b504c41039bba66c9be4d089f2b5f5d6a88dedd5b1",
+    "eip155:42161:0x1f01e687365d71ff4fc4796fddb50ff7f07cb487838fc6e52ef4588384249d0a",
+    "eip155:42161:0x48131f51268cb8af3d8ac141b55e1cfa617d4af4ce56f5075bada3a3e2758027",
+    "eip155:42161:0x87954888d3c504eba00392f30858f11dfea836b4d64ebf08abc1dbe0fcea6302",
+    "eip155:42161:0xd30a056df1c084b8169bf8578e0f19bceb042192607066025953c21c8e53ad70",
+    "eip155:42161:0x28c961e0dc3e24c0ac3e94cf6261b4fea761e8cd18f1b358760248bc5b8b21fb",
+    "eip155:42161:0x0ec88df0d972e71c82289cb45b4818f25b1fd33c1811efc1b1f682f5e3d352f4",
+    "eip155:42161:0xda665df125f2c76afa6e0b2a80d6384cffd01bbdf4b040cab60bfdc6567fb85e",
+    "eip155:42161:0xa7ec52e9670849b3b5954c13bf3871901031c2196ac4dee2707e15de982f82e5",
+    "eip155:42161:0xdc26fe7ba65e0915aa42b99b4c781d358bc825366c1dc4da835c4a28838a08c6",
+    "eip155:42161:0xe12891b35f71b5e42b23536d0d1cada80021803e6565fdcd80332882ab49e1cb",
+    "eip155:42161:0x7853b8a72953aad53c0a9658d1efaff26bb36b4f6f8d28b67b15d2dd965b962b",
+    "eip155:42161:0xbff4bdd0864a8f9b2ecafa5ee7c1d78742ed8ff2a6c2baf780f3c7b9e1eb92d5",
+    "eip155:42161:0x30b88e71d0ab88827fa40db045b79864d6b24a78a9cf73b0677218916d660242",
+    "eip155:42161:0x6abcf458731098ba641157aa45cb5135d553f4239eb7ad8ec3312dbe52309a3c",
+    {
+      "chainId": 42161,
+      "count": 106820,
+      "from": 420609088,
+      "to": 425932659,
+      "selection": "every other transaction with a WETH or WBTC Transfer log to or from the WBTC/ETH exchange 0x85dde4a11cf366fb56e05cafe2579e7119d5bc2f in these blocks (eth_getLogs on WETH and WBTC with the exchange as from or to topic): reentrant addLiquidity calls minting 70-80 LP tranches each and the later removeLiquidity burns of that LP"
+    }
+  ],
+  "refs": [
+    "https://www.cryptopolitan.com/hackers-hit-futureswap-again/",
+    "https://www.kucoin.com/news/flash/futureswap-on-arbitrum-chain-suffers-reentrancy-attack-losing-74-000"
+  ],
+  "notes": [
+    "Target and reset are those of the existing Futureswap changePosition record (incidents/42161/0xe1e6aa53...): the ETH/USDC exchange proxy 0xf7ca7384 has run implementation 0x01065972 since the 2021 upgrade 0xf4299d12, and resets.mjs finds no configuration change after it, only the live-state writes of the changePosition exploit at block 419829771. The WBTC/ETH exchange 0x85dde4a1 runs the same implementation behind its own proxy and is reached only by campaign transactions. The implementation is unverified; the reentrancy is read from the anchor's events: fifty 0x30a25bf1 events and fifty LP mints of equal size against a single USDC.e and WETH payment.",
+    "Earlier exploits: no transaction minted LP more than once on either exchange before its first reentrant mint (ETH/USDC LP 0xe8e2c10f, 431 mint transactions from block 2191798; WBTC/ETH LP 0xa522a5bb, 47 from block 4379030), so the anchor (block 419901024, 2026-01-10) is the earliest exploit. The changePosition wraparound two hours earlier is a different defect and stays a separate incident.",
+    "Campaign: on ETH/USDC, 0x8c4d3d81's 77-deep mint 0x22842726, fifteen 71-deep mints by 0x28db4b15, and the four LP burns, all by reentrancy minters (the attacker's 0xdc26fe7b and 0x8c4d3d81's 0xe12891b3, 0x7853b8a7 and 0xbff4bdd0); every pre-exploit ETH/USDC LP token sat in the lock 0x30074a33 and none of it was redeemed in the window. On WBTC/ETH, the attacker's 0x30b88e71, 0x8c4d3d81's mint through 0x83d5a580 (0x6abcf458) and the bundle: 106,823 transactions moved WETH or WBTC to or from that exchange between blocks 419909363 and 425932659, after which it held 0.0013 WETH and 0.00009 WBTC; samples are 70-78-deep reentrant mints (e.g. 0x14fb4d80 by 0x4a81af86) and mass burns of their LP (e.g. 0x16056335 burning 420 tranches). Pre-exploit WBTC/ETH LP was 7.21 of a supply the campaign inflated to about 1.5e46, and every LP burn in the window is larger than that, so no pre-exploit holder redeemed. The 0x8c4d3d81 redemptions that the changePosition record set aside belong here.",
+    "Loss rule: for each exchange, its WETH, WBTC and USDC.e balance just before its first reentrant mint minus its balance after the last campaign transaction. Every transfer in between belongs to a campaign transaction, so the difference is the pre-exploit pool the campaign took; deposits the reentrancy minters made and took back, including the attacker's 2,030 USDC.e and the copycats' USDC.e (net 0.000001 USDC.e), are thereby excluded (rule 11). ETH/USDC: 32.278351334 WETH at block 419901023 to 0.001034903 at block 421207330. WBTC/ETH: 7.738682142 WETH and 0.60363755 WBTC at block 419909362 to 0.001310775 WETH and 0.00008655 WBTC at block 425932659. Each depletion is priced at DefiLlama's price on the days it left, weighting by the transactions that took more than they paid in: ETH/USDC by its four redemptions on 2026-01-13 and 2026-01-14 (3,156.65-3,336.86 USD per WETH), WBTC/ETH by day from 2026-01-14 to 2026-01-28 (WETH 2,889-3,350 USD, WBTC 87,444-96,393 USD). Press reports of about 74k USD count the attacker's own redemption only."
+  ]
+}
