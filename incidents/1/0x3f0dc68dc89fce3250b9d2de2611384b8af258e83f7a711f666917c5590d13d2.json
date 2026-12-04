@@ -2,7 +2,7 @@
   "$schema": "../../schema/incident.schema.json",
   "protocol": "Unverified trading bot 0x56974d5a",
   "name": "Trading bot 0x56974d5a exposes an unprotected arbitrary call that spends its operator's WETH approval",
-  "summary": "The unverified trading bot 0x56974d5a, deployed by 0x9e2cd48d, buys tokens for its whitelisted operator wallet 0x7c243e01 by pulling the wallet's WETH with transferFrom, and the wallet approved it for 1e11 WETH. Its function 0x213d8e67(target, data, a, b) calls any target with any calldata and then pays a - b wei to block.coinbase, with no check on the caller. About ten hours after the approval, the attacker EOA 0x0000daae called 0x213d8e67 with WETH as target and transferFrom(0x7c243e01, 0x0000daae, 5.0499 WETH) as data, moving the wallet's whole WETH balance to itself. Two copycats used the same call seven hours later to take the bot's own leftover USDC and CEICEI.",
+  "summary": "The unverified trading bot 0x56974d5a, deployed by 0x9e2cd48d, buys tokens for its whitelisted operator wallet 0x7c243e01 by pulling the wallet's WETH with transferFrom, and the wallet approved it for 1e11 WETH. Its function 0x213d8e67(target, data, a, b) calls any target with any calldata and then pays a - b wei to block.coinbase, with no check on the caller. About ten hours after the approval, the attacker EOA 0x0000daae called 0x213d8e67 with WETH as target and transferFrom(0x7c243e01, 0x0000daae, 5.0499 WETH) as data, moving the wallet's whole WETH balance to itself. Two copycats used the same call seven hours later to take the bot's own leftover USDC and CEICEI. In February 2025 another attacker used the same call on 0xeee455a2, a later build of the bot by the same deployer, to take its 0.02 WETH.",
   "targets": [
     {
       "address": "0x56974d5af75b1ef96722052a57735187e9b91751",
@@ -15,13 +15,13 @@
     }
   ],
   "loss": {
-    "usd": 11906.39,
+    "usd": 11950.53,
     "assets": [
       {
         "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
         "symbol": "WETH",
-        "amount": "5.049899842444876795",
-        "usd": 11881.81
+        "amount": "5.069899842444876795",
+        "usd": 11925.95
       },
       {
         "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
@@ -39,7 +39,8 @@
   },
   "campaign": [
     "eip155:1:0xa0b33dcaecfb982ab814c1f9a639d285743706963f2f38a1d9889e8788f3bf7b",
-    "eip155:1:0xbeef80395d0a41fc9dbda7604b7c9a9f4d4bb9f57402c8701a906864aee8f904"
+    "eip155:1:0xbeef80395d0a41fc9dbda7604b7c9a9f4d4bb9f57402c8701a906864aee8f904",
+    "eip155:1:0x74bbe579d262f3e971b6e6cd0da7662a7d16a09f0fc68a67ce78c0c72d52c3a7"
   ],
   "refs": [
     "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/b3719ce7fb93ee6f743853ede9471e1a8bed1de0/src/test/2024-09/unverified_5697_exp.sol",
@@ -48,7 +49,7 @@
   "notes": [
     "The bot is unverified; the defect is read from its bytecode and the anchor's trace. The 0x213d8e67 dispatch decodes (address, bytes, uint256, uint256), CALLs the address with the bytes and zero value, reverts with 'Failed to call' if that fails, and otherwise sends the difference of the two integers to COINBASE; unlike the bot's trading entry points it never reads the whitelist mapping or the owner. The anchor's trace is exactly WETH.transferFrom(0x7c243e01, 0x0000daae, 5,049,899,842,444,876,795 wei) from the bot followed by a value transfer to the Titan builder 0x4838b106.",
     "Victim and approval: the deployer 0x9e2cd48d and the operator wallet 0x7c243e01 fund each other (1.15 ETH at block 20701692, 0.1 ETH back at block 20735350), the deployer whitelisted the wallet (0x22f2e2ed in 0xa67c5349, block 20735390), and the wallet sent the bot 223 buy calls (0x638512e6, two of them successful) whose WETH the bot pulled from it, e.g. 0x919b31af and 0x184f142c. The wallet's unlimited WETH approval to the bot (0x04502afe, block 20735390, the bot's deployment was 21 blocks earlier in 0x3bde674d) is the operator granting its own contract custody of its funds, which the exploit needed, so it sets the reset (rule 8).",
-    "Earliest exploit and campaign: campaign.mjs finds no 0x213d8e67 call before the anchor; the bot's 226 transactions are its deployer's and the operator wallet's except the anchor, and the deployer's second deployment of the same code, 0xeee455a2 (block 20736218), never received such a call. Seven hours after the anchor two copycats routed 0x213d8e67 through the multicall 0x36c530a3 to have the bot transfer out its own leftover tokens: 23.22 USDC in 0xa0b33dca and 229,686.19 CEICEI in 0xbeef8039, which its sender sold in the same transaction for 0.000582 WETH.",
-    "Loss: the operator wallet's 5.0499 WETH in the anchor at DefiLlama's 2,352.88 USD, plus the bot's 23.22 USDC and its unpriced CEICEI at the 0.000582 WETH the copycat realised (rule 12) at 2,348.19 USD. DeFiHackLabs reports about 12k USD."
+    "Earliest exploit and campaign: campaign.mjs finds no 0x213d8e67 call before the anchor; the bot's 226 transactions are its deployer's and the operator wallet's except the anchor. Seven hours after the anchor two copycats routed 0x213d8e67 through the multicall 0x36c530a3 to have the bot transfer out its own leftover tokens: 23.22 USDC in 0xa0b33dca and 229,686.19 CEICEI in 0xbeef8039, which its sender sold in the same transaction for 0.000582 WETH. The deployer's second deployment 0xeee455a2 (0xc9a9ae28, block 20736218), a larger build of the bot with the same 0x213d8e67 dispatch, is a sibling (rule 4): its only token outflows are 0.0421 WETH to the operator wallet at block 20736262 and 0x74bbe579 (block 21941673, 2025-02-28), where 0x7a648834's contract 0x7ca3aa6c called 0x213d8e67 with WETH.transfer as data and took the 0.02 WETH it held.",
+    "Loss: the operator wallet's 5.0499 WETH in the anchor at DefiLlama's 2,352.88 USD, plus the bot's 23.22 USDC and its unpriced CEICEI at the 0.000582 WETH the copycat realised (rule 12) at 2,348.19 USD, and the second build's 0.02 WETH at 2,207.20 USD (loss.mjs, 0xeee455a2 as victim). DeFiHackLabs reports about 12k USD."
   ]
 }
